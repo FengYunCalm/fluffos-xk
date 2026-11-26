@@ -322,6 +322,8 @@ std::vector<VMOwnerComputeResultField> compute_result_fields(const AsyncRecord& 
 
 class VMWorkerRuntime {
  public:
+  static constexpr size_t k_max_retained_results = 4096;
+
   ~VMWorkerRuntime() {
     stop();
   }
@@ -603,8 +605,8 @@ class VMWorkerRuntime {
     auto started = std::chrono::steady_clock::now();
     {
       std::lock_guard<std::mutex> lock(results_mutex_);
-      async_results_[id] =
-          make_async_record(id, "actor_score", owner_key, input_hash, timeout_ms, ttl_ms);
+      register_result_locked(
+          id, make_async_record(id, "actor_score", owner_key, input_hash, timeout_ms, ttl_ms));
     }
 
     submit_keyed(owner_key, [this, id, owner_key, input, started] {
@@ -641,8 +643,8 @@ class VMWorkerRuntime {
     auto started = std::chrono::steady_clock::now();
     {
       std::lock_guard<std::mutex> lock(results_mutex_);
-      async_results_[id] =
-          make_async_record(id, "combat_damage", owner_key, input_hash, timeout_ms, ttl_ms);
+      register_result_locked(
+          id, make_async_record(id, "combat_damage", owner_key, input_hash, timeout_ms, ttl_ms));
     }
 
     submit_keyed(owner_key, [this, id, owner_key, input, started] {
@@ -688,7 +690,8 @@ class VMWorkerRuntime {
 
     {
       std::lock_guard<std::mutex> lock(results_mutex_);
-      async_results_[id] = make_async_record(id, "bench", "global", input_hash, timeout_ms, ttl_ms);
+      register_result_locked(id,
+                             make_async_record(id, "bench", "global", input_hash, timeout_ms, ttl_ms));
     }
 
     for (int i = 0; i < tasks; i++) {
@@ -715,8 +718,8 @@ class VMWorkerRuntime {
     auto started = std::chrono::steady_clock::now();
     {
       std::lock_guard<std::mutex> lock(results_mutex_);
-      async_results_[id] =
-          make_async_record(id, "snapshot_digest", owner_key, input_hash, timeout_ms, ttl_ms);
+      register_result_locked(
+          id, make_async_record(id, "snapshot_digest", owner_key, input_hash, timeout_ms, ttl_ms));
     }
 
     submit_keyed(owner_key, [this, id, owner_key, snapshot_text = std::move(snapshot_text), repeat,
@@ -842,6 +845,32 @@ class VMWorkerRuntime {
     return record.envelope.expires_at_ms > 0 && now_ms() > record.envelope.expires_at_ms;
   }
 
+  // Retained results must stay bounded: callers that consume a result through
+  // the owner mailbox never call poll(), so nothing else reclaims them.
+  void register_result_locked(uint64_t id, AsyncRecord record) {
+    async_results_[id] = std::move(record);
+    result_order_.push_back(id);
+    prune_results_locked();
+  }
+
+  // Caller holds results_mutex_.
+  void prune_results_locked() {
+    while (!result_order_.empty()) {
+      auto it = async_results_.find(result_order_.front());
+      if (it == async_results_.end()) {
+        result_order_.pop_front();
+        continue;
+      }
+      auto terminal = it->second.state != VMWorkerTaskState::kPending;
+      if (!terminal || (async_results_.size() <= k_max_retained_results &&
+                        !is_expired_locked(it->second))) {
+        break;
+      }
+      async_results_.erase(it);
+      result_order_.pop_front();
+    }
+  }
+
   std::function<void()> wrap_task(std::function<void()> task,
                                   std::shared_ptr<std::promise<void>> promise,
                                   std::string owner_key = "") {
@@ -957,6 +986,7 @@ class VMWorkerRuntime {
   std::atomic<uint64_t> next_task_id_{1};
   mutable std::mutex results_mutex_;
   std::unordered_map<uint64_t, AsyncRecord> async_results_;
+  std::deque<uint64_t> result_order_;
 };
 
 VMWorkerRuntime& runtime() {

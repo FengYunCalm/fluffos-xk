@@ -6,7 +6,9 @@
 #include "base/internal/rusage.h"
 
 #include <chrono>
+#include <functional>
 #include <random>
+#include <thread>
 #include <unistd.h>
 #include <cstring>
 #include <limits>
@@ -15,16 +17,24 @@
 #include <windows.h>
 #endif
 
+namespace {
+
+// Every thread owns its engine: owner workers call random_number() concurrently
+// and a shared engine would race on its state words.
+std::mt19937_64 make_thread_random_engine() {
+  std::random_device device;
+  std::seed_seq seed{
+      device(), device(),
+      static_cast<unsigned>(std::hash<std::thread::id>{}(std::this_thread::get_id())),
+      static_cast<unsigned>(std::chrono::steady_clock::now().time_since_epoch().count())};
+  return std::mt19937_64(seed);
+}
+
+}  // namespace
+
 // Returns a pseudo-random number in the range 0 .. n-1
 int64_t random_number(int64_t n) {
-  static bool called = false;
-  static std::mt19937_64 engine;
-
-  if (!called) {
-    std::random_device rd;
-    engine.seed(rd());
-    called = true;
-  }
+  thread_local std::mt19937_64 engine = make_thread_random_engine();
 
   // #1247 PORT-1: uniform_int_distribution(0, n-1) is UB when n <= 0
   // (requires a <= b).
@@ -39,10 +49,10 @@ int64_t random_number(int64_t n) {
 int64_t secure_random_number(int64_t n) {
 #ifdef __WIN32
   // On windows we trust default, since we use MINGW which is pretty recent
-  static std::random_device rd;
+  thread_local std::random_device rd;
 #else
   // On linux & osx we use urandom by default
-  static std::random_device rd("/dev/urandom");
+  thread_local std::random_device rd("/dev/urandom");
 #endif
   // #1247 PORT-2: uniform_int_distribution(0, n-1) is UB when n <= 0
   // (requires a <= b).

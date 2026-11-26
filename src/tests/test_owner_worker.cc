@@ -3422,3 +3422,44 @@ TEST_F(DriverTest, TestVmWorkerPollTasksReturnsBatchResults) {
   ASSERT_EQ(results[0].actor_score.owner_key, "actor/batch-a");
   ASSERT_EQ(results[1].actor_score.owner_key, "actor/batch-b");
 }
+
+TEST_F(DriverTest, TestWorkerRetainedResultsStayBounded) {
+  constexpr int kSubmits = 5000;
+  for (int i = 0; i < kSubmits; i++) {
+    vm_worker_submit_snapshot_digest_v2("audit/bounded", "{\"hp\":1}", 8, 1000, 600000);
+  }
+
+  VMWorkerStats stats{};
+  for (int attempt = 0; attempt < 1200; attempt++) {
+    stats = vm_worker_stats();
+    if (stats.async_pending == 0) {
+      break;
+    }
+    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+  }
+
+  ASSERT_EQ(stats.async_pending, 0u);
+  ASSERT_GT(stats.async_ready, 0u);
+  ASSERT_LE(stats.async_ready + stats.async_failed, 4096u);
+}
+
+TEST_F(DriverTest, TestRandomNumberSourcesAreThreadSafe) {
+  std::atomic<int64_t> checksum{0};
+  std::vector<std::thread> threads;
+  for (int worker = 0; worker < 4; worker++) {
+    threads.emplace_back([&checksum] {
+      int64_t local = 0;
+      for (int i = 0; i < 2000; i++) {
+        local += random_number(1000);
+        local += secure_random_number(64);
+      }
+      checksum += local;
+    });
+  }
+  for (auto& thread : threads) {
+    thread.join();
+  }
+  ASSERT_GT(checksum.load(), 0);
+  ASSERT_EQ(random_number(0), 0);
+  ASSERT_EQ(secure_random_number(0), 0);
+}
