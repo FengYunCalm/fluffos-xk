@@ -62,6 +62,9 @@ struct ref_t {
   /* F_MAKE_REF transfers an indexed lvalue box here while sv keeps the
    * referenced container alive. */
   svalue_t index_sv;
+  /* For a string-character lvalue, sv keeps the string and parent_sv keeps the
+   * container whose slot holds it: the box writes through that slot. */
+  svalue_t parent_sv;
   svalue_t* codepoint_owner;
   int32_t codepoint_index;
 };

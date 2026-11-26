@@ -1,0 +1,75 @@
+// VM lvalue memory-safety regressions (UA-20).
+class Pair {
+  int x;
+  int y;
+}
+
+class Pair make_pair() {
+  class Pair p = new(class Pair);
+  p->x = 1;
+  p->y = 2;
+  return p;
+}
+
+mapping ga = ([]);
+
+int drop_the_array() {
+  ga = ([]);
+  return 0;
+}
+
+string range_target = "abcdef";
+
+string shrink_range_target() {
+  range_target = "z";
+  return "y";
+}
+
+void do_tests() {
+  class Pair temp;
+  int *arr;
+  buffer bytes;
+  int i;
+  string s;
+  mixed err;
+
+  // 1. A member lvalue into a temporary class must keep the class alive.
+  make_pair()->x = 42;
+  temp = make_pair();
+  ASSERT_EQ(1, temp->x);
+  // Assigning through a member lvalue of a temporary must not corrupt the
+  // freshly created class either.
+  temp = make_pair();
+  temp->y = 9;
+  ASSERT_EQ(9, temp->y);
+
+  // 2. ||= must keep the container alive while the right-hand side runs.
+  arr = ({ 0, 1, 2 });
+  ga = ([ "slot": 0 ]);
+  ASSERT_EQ(0, ga["slot"] || drop_the_array());
+  ASSERT_EQ(([]), ga);
+  ASSERT_EQ(({ 0, 1, 2 }), arr);
+
+  // 3. A zero byte lvalue is falsy: b[i] ||= v must assign.
+  bytes = allocate_buffer(2);
+  bytes[0] = 0;
+  bytes[0] ||= 7;
+  ASSERT_EQ(7, bytes[0]);
+
+  // 4. A range lvalue re-validates its indices after the right-hand side runs.
+  range_target = "abcdef";
+  err = catch(range_target[0..2] &&= shrink_range_target());
+  ASSERT(stringp(err));
+  ASSERT_EQ("z", range_target);
+
+  // A range store whose right-hand side keeps the owner intact still works.
+  s = "abcdef";
+  s[0..2] = "xyz";
+  ASSERT_EQ("xyzdef", s);
+
+  // 5. String character assignment keeps the full 64-bit value and rejects
+  // out-of-range codepoints instead of silently writing a truncated one.
+  s = "abc";
+  ASSERT(stringp(catch(s[0] = 0x100000041)));
+  ASSERT_EQ("abc", s);
+}

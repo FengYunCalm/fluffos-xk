@@ -274,3 +274,5 @@ int last_instructions();
 void push_undefineds(int num);
 
 #endif /* _INTERPRET_H */
+
+void release_parked_lvalue_owner();

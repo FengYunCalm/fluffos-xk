@@ -296,6 +296,10 @@ void kill_ref(ref_t* ref) {
   /* F_MAKE_REF of s[i] / b[i] / x[a..b] parks the box here so sv can
    * still hold the container. */
   free_svalue(&ref->index_sv, "kill_ref");
+  if (ref->parent_sv.type == T_MAPPING && (ref->parent_sv.u.map->count & MAP_LOCKED)) {
+    unlock_mapping(ref->parent_sv.u.map);
+  }
+  free_svalue(&ref->parent_sv, "kill_ref");
   /* Clear the stale tags: when the last T_REF svalue holding this ref_t is
    * later freed, free_svalue() re-enters kill_ref, and the MAP_LOCKED
    * check above must not re-read the (possibly already deallocated)
@@ -306,6 +310,9 @@ void kill_ref(ref_t* ref) {
   ref->index_sv.type = T_NUMBER;
   ref->index_sv.subtype = 0;
   ref->index_sv.u.number = 0;
+  ref->parent_sv.type = T_NUMBER;
+  ref->parent_sv.subtype = 0;
+  ref->parent_sv.u.number = 0;
   if (ref->next) {
     ref->next->prev = ref->prev;
   }
@@ -344,6 +351,9 @@ ref_t* make_ref(void) {
   ref->index_sv.type = T_NUMBER;
   ref->index_sv.subtype = 0;
   ref->index_sv.u.number = 0;
+  ref->parent_sv.type = T_NUMBER;
+  ref->parent_sv.subtype = 0;
+  ref->parent_sv.u.number = 0;
   ref->codepoint_owner = nullptr;
   ref->codepoint_index = 0;
   return ref;
@@ -728,6 +738,63 @@ FLUFFOS_VM_THREAD_LOCAL svalue_t global_lvalue_byte = {T_LVALUE_BYTE};
 FLUFFOS_VM_THREAD_LOCAL int lv_owner_type;
 FLUFFOS_VM_THREAD_LOCAL refed_t* lv_owner;
 FLUFFOS_VM_THREAD_LOCAL const char* lv_owner_str;
+/* Container whose slot holds the string being indexed: `ref a[i][j]` and the
+ * logical assignments must keep THAT alive, not only the string. */
+FLUFFOS_VM_THREAD_LOCAL int lv_parent_type;
+FLUFFOS_VM_THREAD_LOCAL refed_t* lv_parent;
+
+/* A class or mapping whose LAST reference F_MEMBER_LVALUE / F_MAP_MEMBER_LVALUE
+ * just took. The lvalue they push points into it, so it cannot be freed there
+ * (heap use-after-free) and nothing later owns it (leak). Park that single
+ * reference here until the next temporary is parked, by which time the store
+ * through the previous one has completed. */
+static FLUFFOS_VM_THREAD_LOCAL svalue_t parked_lvalue_owner = {T_NUMBER};
+
+static void park_lvalue_owner(int type, refed_t* owner) {
+  free_svalue(&parked_lvalue_owner, "park_lvalue_owner");
+  parked_lvalue_owner.type = type;
+  parked_lvalue_owner.subtype = 0;
+  parked_lvalue_owner.u.refed = owner;
+}
+
+void release_parked_lvalue_owner() {
+  free_svalue(&parked_lvalue_owner, "release_parked_lvalue_owner");
+  parked_lvalue_owner = const0;
+}
+
+/* ||=, &&= and ??= keep their lvalue on the stack while arbitrary LPC runs on
+ * the right-hand side. If that LPC drops the last reference to the container
+ * the lvalue points into (`ga[0] ||= drop()`), the store would write freed
+ * memory. Push a counted reference to that container (or 0 for a plain local /
+ * global slot) above the lvalue; F_ASSIGN_VALUE releases it after the store, and
+ * an error unwind frees it like any other stack value. */
+static void push_logical_assign_keepalive() {
+  int type = lv_owner_type;
+  refed_t* owner = lv_owner;
+  if (type == T_STRING) {
+    type = lv_parent_type;
+    owner = lv_parent;
+  }
+  STACK_INC;
+  if (owner && (type == T_ARRAY || type == T_CLASS || type == T_MAPPING || type == T_BUFFER)) {
+    owner->ref++;
+    sp->type = type;
+    sp->subtype = 0;
+    sp->u.refed = owner;
+  } else {
+    *sp = const0;
+  }
+}
+
+/* A buffer byte lvalue is a T_LVALUE_BYTE, not a number, so a bare number check
+ * read every byte -- 0 included -- as true and `b[i] ||= v` never assigned. */
+static inline bool logical_lvalue_is_false(const svalue_t* lval) {
+  if (lval->type == T_LVALUE_BYTE) {
+    return *lval->u.lvalue_byte == 0;
+  }
+  return (lval->type == T_NUMBER && !lval->u.number) ||
+         (lval->type == T_REAL && !lval->u.real);
+}
 
 struct codepoint_lvalue_t {
   LPC_INT index;
@@ -738,7 +805,33 @@ struct codepoint_lvalue_t {
 struct range_lvalue_t {
   size_t ind1, ind2, size;
   svalue_t* owner;
+  uint32_t type;  // owner's type when the lvalue was pushed
 };
+
+/* A range lvalue records its indices against the owner's size at push time.
+ * `x[a..b] &&= rhs` runs arbitrary LPC in between, and an rhs that shrinks or
+ * retypes the owner left the store copying with stale indices. */
+static void check_range_lvalue_target(const range_lvalue_t* box) {
+  const svalue_t* owner = box->owner;
+  size_t current;
+  switch (owner->type) {
+    case T_ARRAY:
+      current = owner->u.arr->size;
+      break;
+    case T_STRING:
+      current = SVALUE_STRLEN(owner);
+      break;
+    case T_BUFFER:
+      current = owner->u.buf->size;
+      break;
+    default:
+      current = static_cast<size_t>(-1);
+      break;
+  }
+  if (owner->type != box->type || current != box->size) {
+    error("The value indexed by a range lvalue changed before the assignment.\n");
+  }
+}
 
 void free_indexed_lvalue(svalue_t* v) {
   if (v->type == T_LVALUE_CODEPOINT) {
@@ -917,6 +1010,11 @@ void push_indexed_lvalue(int reverse) {
         unlink_string_svalue(lv);
         arm_codepoint_lvalue(sp, lv, ind);
 #ifdef REF_RESERVED_WORD
+        /* lv_owner still names the container whose slot holds the string (or
+         * 0 for a local/global/ref slot); a ref or a logical assignment has to
+         * keep THAT alive too, since the box writes through the slot. */
+        lv_parent_type = lv_owner_type;
+        lv_parent = lv_owner;
         lv_owner_type = T_STRING;
         lv_owner_str = lv->u.string;
 #endif
@@ -1114,6 +1212,7 @@ static void push_lvalue_range(int code) {
   box->ind2 = static_cast<size_t>(ind2);
   box->size = size;
   box->owner = lv;
+  box->type = lv->type;
   sp->type = T_LVALUE_RANGE;
   sp->subtype = 0;
   sp->u.range_lv = box;
@@ -1127,6 +1226,8 @@ static void store_range_lvalue(svalue_t* lval, svalue_t* from, bool consume_rhs)
   int ind1, ind2, size, fsize;
   svalue_t* owner;
   range_lvalue_t* box = lval->u.range_lv;
+
+  check_range_lvalue_target(box);
 
   ind1 = static_cast<int>(box->ind1);
   ind2 = static_cast<int>(box->ind2);
@@ -2454,6 +2555,10 @@ void eval_instruction(char* p) {
         STACK_INC;
         sp->type = T_LVALUE;
         sp->u.lvalue = fp + EXTRACT_UCHAR(pc++);
+#ifdef REF_RESERVED_WORD
+        lv_owner_type = 0; /* a frame slot has no container to keep alive */
+        lv_parent_type = 0;
+#endif
         break;
 #ifdef REF_RESERVED_WORD
       case F_MAKE_REF: {
@@ -2565,6 +2670,10 @@ void eval_instruction(char* p) {
             STACK_INC;
             sp->type = T_LVALUE;
             sp->u.lvalue = s->u.ref->lvalue;
+#ifdef REF_RESERVED_WORD
+            lv_owner_type = 0; /* the ref owns the container already */
+            lv_parent_type = 0;
+#endif
           } else {
             error("Reference is invalid.\n");
           }
@@ -2752,8 +2861,8 @@ void eval_instruction(char* p) {
           error("Invalid Program: non-lvalue argument to ||=.");
         }
         svalue_t* lval = lvalue_target(sp);
-        if ((lval->type == T_NUMBER && !lval->u.number) ||
-            (lval->type == T_REAL && !lval->u.real)) {
+        if (logical_lvalue_is_false(lval)) {
+          push_logical_assign_keepalive();
           pc += 2;
         } else {
           replace_lvalue_with_value_on_stack(sp, "F_LOR_EQ");
@@ -2767,12 +2876,12 @@ void eval_instruction(char* p) {
           error("Invalid Program: non-lvalue argument to &&=.");
         }
         svalue_t* lval = lvalue_target(sp);
-        if ((lval->type == T_NUMBER && !lval->u.number) ||
-            (lval->type == T_REAL && !lval->u.real)) {
+        if (logical_lvalue_is_false(lval)) {
           replace_lvalue_with_value_on_stack(sp, "F_LAND_EQ");
           COPY_SHORT(&offset, pc);
           pc += offset;
         } else {
+          push_logical_assign_keepalive();
           pc += 2;
         }
         break;
@@ -2783,6 +2892,7 @@ void eval_instruction(char* p) {
         }
         svalue_t* lval = lvalue_target(sp);
         if (lval->type == T_NUMBER && !lval->u.number && (lval->subtype == T_UNDEFINED)) {
+          push_logical_assign_keepalive();
           pc += 2;
         } else {
           replace_lvalue_with_value_on_stack(sp, "F_NULLISH_EQ");
@@ -3443,11 +3553,12 @@ void eval_instruction(char* p) {
         break;
       }
       case F_ASSIGN_VALUE: {
-        if (is_stack_lvalue(sp) || !is_stack_lvalue(sp - 1)) {
+        /* stack: lvalue, the container keep-alive pushed by F_*_EQ, value */
+        if (is_stack_lvalue(sp) || is_stack_lvalue(sp - 1) || !is_stack_lvalue(sp - 2)) {
           error("Invalid Program: bad stack for F_ASSIGN_VALUE.");
         }
         svalue_t* value = sp;
-        svalue_t* lval_slot = sp - 1;
+        svalue_t* lval_slot = sp - 2;
         svalue_t* dest = lvalue_target(lval_slot);
         if (is_indexed_lvalue(dest)) {
           assign_value_to_lvalue(dest, value, "F_ASSIGN_VALUE");
@@ -3457,6 +3568,8 @@ void eval_instruction(char* p) {
         free_svalue(lval_slot, "F_ASSIGN_VALUE");
         assign_svalue_no_free(lval_slot, value);
         free_svalue(sp--, "F_ASSIGN_VALUE");
+        /* only now may the container go */
+        free_svalue(sp--, "F_ASSIGN_VALUE keep-alive");
         break;
       }
       case F_ASSIGN_LOCAL: {
@@ -3521,14 +3634,21 @@ void eval_instruction(char* p) {
               break;
             }
             case T_LVALUE_RANGE:
-              copy_lvalue_range(lval, sp--);
+              /* Pop only after the copy: copy_lvalue_range() consumes the rhs,
+               * but every error() in it fires before that, and the unwind only
+               * frees what is still above sp. `copy_lvalue_range(lval, sp--)`
+               * leaked the rhs on those errors. */
+              copy_lvalue_range(lval, sp);
+              sp--;
               break;
             case T_LVALUE_CODEPOINT: {
               if (sp->type != T_NUMBER) {
                 error("Illegal rhs to char lvalue\n");
               }
-              UChar32 newc = sp->u.number;
-              assign_lvalue_codepoint(lval, [=](UChar32) {
+              // Keep the full LPC_INT width: narrowing to UChar32 first turned
+              // `s[0] = 0x100000041` into a silent 'A'.
+              const LPC_INT newc = sp->u.number;
+              assign_lvalue_codepoint(lval, [=](LPC_INT /*current*/) -> LPC_INT {
                 return newc;
               });
               pop_stack();
@@ -3896,7 +4016,15 @@ void eval_instruction(char* p) {
         lv_owner_type = T_CLASS;
         lv_owner = reinterpret_cast<refed_t*>(arr);
 #endif
-        free_class(arr);
+        /* The stack's reference must outlive the store: free_class() on a
+         * ref-1 temporary (f()->arr[0] = v) freed the class the lvalue points
+         * into before the store wrote through it. Park the last reference;
+         * any other reference is simply dropped. */
+        if (arr->ref == 1) {
+          park_lvalue_owner(T_CLASS, reinterpret_cast<refed_t*>(arr));
+        } else {
+          arr->ref--;
+        }
         break;
       }
       case F_INDEX:
@@ -4271,6 +4399,10 @@ void eval_instruction(char* p) {
         STACK_INC;
         sp->type = T_LVALUE;
         sp->u.lvalue = find_value(idx + variable_index_offset);
+#ifdef REF_RESERVED_WORD
+        lv_owner_type = 0; /* a global slot has no container to keep alive */
+        lv_parent_type = 0;
+#endif
         break;
       }
       case F_INDEX_LVALUE:

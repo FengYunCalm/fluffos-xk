@@ -740,6 +740,8 @@ void check_all_blocks(int flag) {
     mark_promise_queue();
     vm_owner_mark_runtime_refs();
     free_svalue(&apply_ret_value, "checkmemory");
+    /* nothing is mid-store here, so a parked lvalue temporary is just garbage */
+    release_parked_lvalue_owner();
     apply_ret_value = const0u;
 
     if (master_ob) {
