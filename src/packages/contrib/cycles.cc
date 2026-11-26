@@ -224,7 +224,7 @@ void cycle_walk(svalue_t* root, WalkMode mode, WalkResult* res) {
       case T_MAPPING: {
         mapping_t* map = f.u.map;
         // table_size is a mask: valid buckets are 0 .. table_size inclusive
-        while (f.node == nullptr && f.idx < static_cast<int>(map->table_size)) {
+        while (f.node == nullptr && f.idx < static_cast<int>(mapping_bucket_count(map))) {
           f.idx++;
           f.node = map->table[f.idx];
         }

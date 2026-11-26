@@ -184,6 +184,29 @@ TEST_F(DriverTest, TestFutureFrozenMappingKeyAndValueBytesAreCounted) {
   ASSERT_EQ(store.terminal_payload_bytes(), 0);
 }
 
+TEST_F(DriverTest, TestMappingTraversalVisitsFinalBucket) {
+  mapping_t* map = allocate_mapping(64);
+  for (int i = 0; i < 256; i++) {
+    add_mapping_pair(map, ("bucket_" + std::to_string(i)).c_str(), i);
+  }
+  ASSERT_EQ(static_cast<unsigned>(MAP_COUNT(map)), 256u);
+  ASSERT_EQ(static_cast<size_t>(map->table_size) + 1, mapping_bucket_count(map));
+
+  int last_bucket_entries = 0;
+  for (mapping_node_t* node = map->table[map->table_size]; node != nullptr; node = node->next) {
+    last_bucket_entries++;
+  }
+  ASSERT_GT(last_bucket_entries, 0) << "fixture must populate the final bucket";
+
+  int visited = 0;
+  for_each_mapping_entry(map, [&visited](mapping_node_t* node) {
+    ASSERT_NE(node, nullptr);
+    visited++;
+  });
+  ASSERT_EQ(256, visited);
+  free_mapping(map);
+}
+
 TEST_F(DriverTest, TestFutureFrozenMappingCountsEveryNodeAgainstSinglePayloadCap) {
   OwnerFutureStore store;
   ASSERT_TRUE(store.admit_pending(owner_future_store_test_record(1, 101)));

@@ -179,14 +179,12 @@ nlohmann::json svalue_to_json_recurse(const svalue_t* sv) {
       break;
     case T_MAPPING: {
       nlohmann::json items = nlohmann::json::array();
-      for (int i = 0; i < sv->u.map->table_size; i++) {
-        for (auto* node = sv->u.map->table[i]; node; node = node->next) {
-          nlohmann::json item;
-          item["key"] = svalue_to_json_recurse(&node->values[0]);
-          item["value"] = svalue_to_json_recurse(&node->values[1]);
-          items.push_back(item);
-        }
-      }
+      for_each_mapping_entry(sv->u.map, [&](mapping_node_t* node) {
+        nlohmann::json item;
+        item["key"] = svalue_to_json_recurse(&node->values[0]);
+        item["value"] = svalue_to_json_recurse(&node->values[1]);
+        items.push_back(std::move(item));
+      });
       j["value"] = items;
       break;
     }

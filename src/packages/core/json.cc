@@ -136,15 +136,13 @@ nlohmann::json svalue_to_plain_json(const svalue_t* sv, int depth) {
     }
     case T_MAPPING: {
       nlohmann::json obj = nlohmann::json::object();
-      for (int i = 0; i < sv->u.map->table_size; i++) {
-        for (auto* node = sv->u.map->table[i]; node; node = node->next) {
-          if (node->values[0].type != T_STRING) {
-            error("write_json: mapping key must be string.\n");
-          }
-          obj[std::string(node->values[0].u.string)] =
-              svalue_to_plain_json(&node->values[1], depth + 1);
+      for_each_mapping_entry(sv->u.map, [&](mapping_node_t* node) {
+        if (node->values[0].type != T_STRING) {
+          error("write_json: mapping key must be string.\n");
         }
-      }
+        obj[std::string(node->values[0].u.string)] =
+            svalue_to_plain_json(&node->values[1], depth + 1);
+      });
       return obj;
     }
     case T_OBJECT: {

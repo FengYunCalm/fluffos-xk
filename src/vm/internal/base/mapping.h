@@ -45,7 +45,7 @@ struct mapping_t {
   int extra_ref;
 #endif
   mapping_node_t** table;  /* the hash table */
-  unsigned int table_size; /* # of buckets in hash table == power of 2 */
+  unsigned int table_size; /* mask = num_buckets - 1; valid indices are 0..table_size */
   unsigned int unfilled;   /* # of buckets among 80% of total buckets that do not
                               have
                               entries */
@@ -54,6 +54,23 @@ struct mapping_t {
   struct statgroup_t stats; /* creators of the mapping */
 #endif
 };
+
+#ifdef __cplusplus
+/* table_size is a mask, so the bucket array holds table_size + 1 entries. */
+inline size_t mapping_bucket_count(const mapping_t* m) {
+  return static_cast<size_t>(m->table_size) + 1;
+}
+
+/* Visit every mapping node in ascending bucket order. */
+template <typename Fn>
+void for_each_mapping_entry(const mapping_t* m, Fn&& fn) {
+  for (size_t bucket = 0; bucket < mapping_bucket_count(m); bucket++) {
+    for (mapping_node_t* node = m->table[bucket]; node != nullptr; node = node->next) {
+      fn(node);
+    }
+  }
+}
+#endif
 
 typedef struct finfo_s {
   char* func;

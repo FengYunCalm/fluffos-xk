@@ -98,14 +98,12 @@ void append_snapshot_value(const svalue_t* value, int depth, std::string* out) {
       return;
     case T_MAPPING: {
       std::vector<std::pair<std::string, std::string>> entries;
-      for (unsigned int i = 0; i < value->u.map->table_size; i++) {
-        for (auto* node = value->u.map->table[i]; node; node = node->next) {
-          std::string encoded;
-          append_snapshot_value(&node->values[1], depth + 1, &encoded);
-          entries.emplace_back(node->values[0].u.string ? node->values[0].u.string : "",
-                               std::move(encoded));
-        }
-      }
+      for_each_mapping_entry(value->u.map, [&](mapping_node_t* node) {
+        std::string encoded;
+        append_snapshot_value(&node->values[1], depth + 1, &encoded);
+        entries.emplace_back(node->values[0].u.string ? node->values[0].u.string : "",
+                             std::move(encoded));
+      });
       std::sort(entries.begin(), entries.end(), [](const auto& left, const auto& right) {
         return left.first < right.first;
       });

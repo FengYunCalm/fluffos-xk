@@ -714,8 +714,8 @@ bool gateway_svalue_to_json_impl(const svalue_t* sv, nlohmann::json* out, int de
     }
     case T_MAPPING: {
       nlohmann::json obj = nlohmann::json::object();
-      for (int i = 0; i < sv->u.map->table_size; i++) {
-        for (auto* node = sv->u.map->table[i]; node; node = node->next) {
+      for (size_t bucket = 0; bucket < mapping_bucket_count(sv->u.map); bucket++) {
+        for (auto* node = sv->u.map->table[bucket]; node; node = node->next) {
           if (node->values[0].type != T_STRING || !node->values[0].u.string) {
             return false;
           }

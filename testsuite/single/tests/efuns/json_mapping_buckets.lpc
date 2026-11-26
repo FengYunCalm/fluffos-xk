@@ -1,0 +1,27 @@
+void do_tests() {
+  mapping data, loaded;
+  string path, key, json;
+  int index;
+
+  data = ([]);
+  for (index = 0; index < 64; index++) {
+    key = sprintf("key_%02d", index);
+    data[key] = index;
+  }
+  ASSERT_EQ(64, sizeof(data));
+
+  // write_json() walks the mapping bucket array. table_size is the bucket
+  // mask, so the last valid bucket index is table_size; skipping it drops keys.
+  path = "/json_bucket_roundtrip.json";
+  ASSERT_EQ(1, write_json(path, data));
+  loaded = read_json(path);
+  ASSERT_EQ(64, sizeof(loaded));
+  for (index = 0; index < 64; index++) {
+    key = sprintf("key_%02d", index);
+    ASSERT_EQ(index, loaded[key]);
+  }
+  ASSERT_EQ(1, rm(path));
+
+  json = json_encode_frozen(data);
+  ASSERT_EQ(64, sizeof(json_decode(json)));
+}

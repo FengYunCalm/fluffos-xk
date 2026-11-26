@@ -693,7 +693,7 @@ void f_roulette_wheel() {
 
   // Loop through the mapping, adding up the weights.
   j = m->table_size;
-  if (!j || !MAP_COUNT(m)) {
+  if (!MAP_COUNT(m)) {
     error("empty mapping in roulette_wheel.\n");
   }
   num = 0;
@@ -792,7 +792,7 @@ svalue_t* replace_objects(svalue_t* thing) {
     }
     case T_MAPPING:
       push_refed_array(mapping_indices(thing->u.map));
-      push_refed_mapping(allocate_mapping(thing->u.map->table_size));
+      push_refed_mapping(allocate_mapping(MAP_COUNT(thing->u.map)));
       push_number(0);
       for (i = 0; i < (sp - 2)->u.arr->size; i++) {
         svalue_t* key = sp;

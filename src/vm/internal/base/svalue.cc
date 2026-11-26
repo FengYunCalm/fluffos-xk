@@ -342,9 +342,9 @@ json svalue_to_json_summary(const svalue_t* obj, int depth) {
     case T_MAPPING: {
       json res = json::object();
       auto limit = std::min(5u, obj->u.map->count);
-      for (int i = 0; i < obj->u.map->table_size; i++) {
+      for (size_t bucket = 0; bucket < mapping_bucket_count(obj->u.map); bucket++) {
         mapping_node_t* elm;
-        for (elm = obj->u.map->table[i]; elm; elm = elm->next) {
+        for (elm = obj->u.map->table[bucket]; elm; elm = elm->next) {
           auto key = &(elm->values[0]);
           auto val = &(elm->values[1]);
           if (key->type == T_STRING) {

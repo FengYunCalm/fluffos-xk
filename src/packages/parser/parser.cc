@@ -1292,18 +1292,12 @@ static void init_users() {
  * pointer -> index
  */
 static void add_nicknames(mapping_t* map) {
-  int i;
-
-  for (i = 0; i < map->table_size; i++) {
-    mapping_node_t* mn;
-
-    for (mn = map->table[i]; mn; mn = mn->next) {
-      if (mn->values[0].type == T_STRING) {
-        hash_entry_t* he = add_hash_entry(mn->values[0].u.string);
-        he->flags |= HV_NICKNAME;
-      }
+  for_each_mapping_entry(map, [](mapping_node_t* mn) {
+    if (mn->values[0].type == T_STRING) {
+      hash_entry_t* he = add_hash_entry(mn->values[0].u.string);
+      he->flags |= HV_NICKNAME;
     }
-  }
+  });
 }
 
 static void load_objects() {
