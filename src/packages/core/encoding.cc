@@ -159,8 +159,9 @@ void f_string_decode() {
   auto* data = (char*)((sp - 1)->u.buf->item);
   auto len = (sp - 1)->u.buf->size;
 
-  // get rid of all ending '\0's from buffer.
-  while (len > 1 && data[len - 1] == '\0')
+  // Drop trailing '\0' padding, including a single zero byte: an all-zero
+  // buffer decodes to the empty string instead of a string with an embedded NUL.
+  while (len > 0 && data[len - 1] == '\0')
     len--;
 
   UErrorCode error_code = U_ZERO_ERROR;
@@ -175,6 +176,11 @@ void f_string_decode() {
   if (U_FAILURE(error_code) && error_code != U_BUFFER_OVERFLOW_ERROR) {
     ucnv_close(trans);
     error("string_decode: error: %s.", u_errorName(error_code));
+  }
+
+  if (required < 0 || required > CONFIG_INT(__MAX_STRING_LENGTH__)) {
+    ucnv_close(trans);
+    error("string_decode: result exceeds the maximum string length.");
   }
 
   auto* res = new_string(required, "f_string_decode");
@@ -207,7 +213,9 @@ void f_buffer_transcode() {
 
   error_code = U_ZERO_ERROR;
   auto required = ucnv_convert(to_encoding, from_encoding, nullptr, 0, data, len, &error_code);
-  if (error_code != U_BUFFER_OVERFLOW_ERROR) {
+  // An empty input (or any zero-length result) legitimately reports U_ZERO_ERROR;
+  // only real failures are errors here.
+  if (U_FAILURE(error_code) && error_code != U_BUFFER_OVERFLOW_ERROR) {
     error("buffer_transcode: error: %s.", u_errorName(error_code));
   }
 

@@ -4,9 +4,12 @@
 
 void dealloc_class(array_t* p) {
   int i;
+  // An empty class still owns one svalue slot; mirror allocate_class() so the
+  // size accounting cannot underflow to sizeof(array_t) - sizeof(svalue_t).
+  const size_t slot_count = p->size ? p->size : 1;
 
   num_classes--;
-  total_class_size -= sizeof(array_t) + sizeof(svalue_t) * (p->size - 1);
+  total_class_size -= sizeof(array_t) + sizeof(svalue_t) * (slot_count - 1);
 
   for (i = p->size; i--;) {
     free_svalue(&p->item[i], "dealloc_class");
@@ -62,11 +65,15 @@ array_t* allocate_class_by_size(int size) {
     error("Illegal class size.\n");
   }
 
+  // Same slot normalisation as allocate_class(): a zero-sized class must still
+  // be at least sizeof(array_t) bytes.
+  const size_t slot_count = size ? size : 1;
+
   num_classes++;
-  total_class_size += sizeof(array_t) + sizeof(svalue_t) * (size - 1);
+  total_class_size += sizeof(array_t) + sizeof(svalue_t) * (slot_count - 1);
 
   p = reinterpret_cast<array_t*>(
-      DMALLOC(sizeof(array_t) + sizeof(svalue_t) * (size - 1), TAG_CLASS, "allocate_class"));
+      DMALLOC(sizeof(array_t) + sizeof(svalue_t) * (slot_count - 1), TAG_CLASS, "allocate_class"));
   p->ref = 1;
   p->size = size;
 

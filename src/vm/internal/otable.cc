@@ -115,8 +115,9 @@ int ObjectTable::showStatus(outbuffer_t* out, int verbose) {
 std::string basename(std::string s) {
   // remove all leading forward slashes from string.
   auto it1 = s.begin();
-  for (; *it1 == '/'; ++it1)
-    ;
+  while (it1 != s.end() && *it1 == '/') {
+    ++it1;
+  }
   s.erase(s.begin(), it1);
 
   // find # in the string and delete it and all subsequent characters

@@ -1,0 +1,27 @@
+class Empty {
+}
+
+void do_tests() {
+  class Empty empty;
+  buffer zeroes;
+
+  // Empty classes must allocate/account symmetrically instead of underflowing.
+  empty = new(class Empty);
+  ASSERT(classp(empty));
+  ASSERT_EQ(0, sizeof(empty));
+  ASSERT_EQ(0, sizeof(copy(empty)));
+  ASSERT_EQ(0, sizeof(assemble_class(({}))));
+
+  // children("") and children("///") must not read past the string end.
+  ASSERT(arrayp(children("")));
+  ASSERT(arrayp(children("///")));
+
+  // A zero-length buffer transcode is a successful empty result.
+  zeroes = allocate_buffer(0);
+  ASSERT_EQ(0, sizeof(buffer_transcode(zeroes, "utf-8", "gbk")));
+
+  // A single NUL byte decodes to the empty string, not a string with a NUL.
+  zeroes = allocate_buffer(1);
+  ASSERT_EQ("", string_decode(zeroes, "utf-8"));
+  ASSERT_EQ(0, strlen(string_decode(zeroes, "utf-8")));
+}
