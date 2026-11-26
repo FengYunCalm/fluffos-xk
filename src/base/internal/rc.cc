@@ -29,7 +29,9 @@ char* external_cmd[g_num_external_cmds];
 
 namespace {
 
-const int K_MAX_CONFIG_LINE_LENGTH = 120;
+// Configuration lines carry paths and messages; 120 bytes silently truncated
+// long values. Over-long lines are now reported instead of cut.
+const int K_MAX_CONFIG_LINE_LENGTH = 4096;
 std::deque<std::string> config_lines;
 
 struct FlagEntry {

@@ -200,19 +200,13 @@ void attempt_shutdown(int sig) {
 }
 
 void init_locale() {
-  setlocale(LC_ALL, "");
-  // Verify locale is UTF8, complain otherwise
-  std::string current_locale = setlocale(LC_ALL, nullptr);
-  std::transform(current_locale.begin(), current_locale.end(), current_locale.begin(),
-                 [](unsigned char c) {
-                   return std::tolower(c);
-                 });
-#ifndef _WIN32
-  if (current_locale.find(".utf-8") == std::string::npos) {
-    debug_message("Your locale '%s' is not UTF8 compliant, you will likely run into issues.\n",
-                  current_locale.c_str());
+  // The driver formats numbers itself and never wants the host locale to change
+  // its behaviour, so the process locale is pinned. The compiler still switches
+  // to "C" per thread around each compilation (CompilerLocaleScope), which is a
+  // no-op when the process locale is already "C".
+  if (setlocale(LC_ALL, "C") == nullptr) {
+    debug_message("Unable to set the process locale to \"C\".\n");
   }
-#endif
 }
 
 void init_tz() {
