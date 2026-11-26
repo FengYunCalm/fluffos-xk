@@ -1164,6 +1164,13 @@ void destruct_object(object_t* ob) {
   if (ob->flags & O_DESTRUCTED) {
     return;
   }
+  // on_destruct() may destruct the same object again; the outer call owns the
+  // teardown, so the nested one must not restart the destruction sequence. It
+  // must still release the reference the caller handed over.
+  if (ob->flags & O_BEING_DESTRUCTED) {
+    free_object(&ob, "destruct_object: reentrant");
+    return;
+  }
   auto stage_start = object_lifecycle_stage_start();
   if (!vm_owner_access_fast_bypass(current_object, ob)) {
     vm_owner_record_cross_owner_access(current_object, ob, "destruct");
@@ -1180,7 +1187,10 @@ void destruct_object(object_t* ob) {
   * Proceed with destruction even if there is an error
   * in the destructing() function in the mudlib.
   */
-  if (ob->flags & O_NOTIFY_DESTRUCT) {
+  if ((ob->flags & O_NOTIFY_DESTRUCT) && !(ob->flags & O_BEING_DESTRUCTED)) {
+    /* Guard the notification window: an on_destruct() callback that destructs
+     * the same object again must not re-enter this block. */
+    ob->flags |= O_BEING_DESTRUCTED;
     stage_start = object_lifecycle_stage_start();
     error_context_t econ;
     save_context(&econ);
@@ -1192,6 +1202,9 @@ void destruct_object(object_t* ob) {
     }
     pop_context(&econ);
     object_lifecycle_stage_record(ObjectLifecycleStage::kDestructNotify, stage_start);
+    if (!(ob->flags & O_DESTRUCTED)) {
+      ob->flags &= ~O_BEING_DESTRUCTED;
+    }
   }
 
 #if defined(PACKAGE_SOCKETS) || defined(PACKAGE_EXTERNAL)

@@ -1,0 +1,29 @@
+void do_tests() {
+  object ob;
+
+  // Notify-destruct and heart-beat are separate bits: enabling one must not
+  // toggle the other.
+  ASSERT_EQ(0, query_notify_destruct());
+  ASSERT_EQ(0, query_heart_beat());
+  set_heart_beat(1);
+  ASSERT_EQ(1, query_heart_beat());
+  ASSERT_EQ(0, query_notify_destruct());
+  set_notify_destruct(1);
+  ASSERT_EQ(1, query_notify_destruct());
+  ASSERT_EQ(1, query_heart_beat());
+  set_heart_beat(0);
+  ASSERT_EQ(0, query_heart_beat());
+  ASSERT_EQ(1, query_notify_destruct());
+  set_notify_destruct(0);
+  ASSERT_EQ(0, query_notify_destruct());
+
+  // Re-entrant destruct() from on_destruct() notifies exactly once and
+  // finishes the teardown.
+  rm("/data/test_on_destruct_reentry");
+  ob = new ("/single/on_destruct_reentry");
+  ASSERT(objectp(ob));
+  destruct(ob);
+  ASSERT_EQ(0, objectp(ob));
+  ASSERT_EQ(1, file_size("/data/test_on_destruct_reentry"));
+  rm("/data/test_on_destruct_reentry");
+}

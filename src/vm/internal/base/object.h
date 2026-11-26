@@ -54,10 +54,54 @@
 #ifndef NO_SNOOP
 #define O_SNOOP 0x8000u
 #endif
-#define O_NOTIFY_DESTRUCT 0x01u /* object will be notified on destruct */
+#define O_NOTIFY_DESTRUCT 0x20u /* object will be notified on destruct */
 /*
  * Note: use of more than 16 bits means extending flags to an unsigned long
  */
+#ifdef __cplusplus
+namespace object_flags_detail {
+inline constexpr uint32_t kAllFlags[] = {
+    O_HEART_BEAT,
+#ifndef NO_WIZARDS
+    O_IS_WIZARD,
+#endif
+    O_LISTENER,
+    O_CLONE,
+    O_DESTRUCTED,
+    O_NOTIFY_DESTRUCT,
+    O_ONCE_INTERACTIVE,
+    O_RESET_STATE,
+    O_WILL_CLEAN_UP,
+    O_VIRTUAL,
+#ifdef F_SET_HIDE
+    O_HIDDEN,
+#endif
+#if defined(PACKAGE_SOCKETS) || defined(PACKAGE_EXTERNAL)
+    O_EFUN_SOCKET,
+#endif
+    O_WILL_RESET,
+#ifndef OLD_ED
+    O_IN_EDIT,
+#endif
+    O_BEING_DESTRUCTED,
+#ifndef NO_SNOOP
+    O_SNOOP,
+#endif
+};
+inline constexpr bool are_flags_disjoint() {
+  for (size_t i = 0; i < sizeof(kAllFlags) / sizeof(kAllFlags[0]); i++) {
+    for (size_t j = i + 1; j < sizeof(kAllFlags) / sizeof(kAllFlags[0]); j++) {
+      if ((kAllFlags[i] & kAllFlags[j]) != 0) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+}  // namespace object_flags_detail
+static_assert(object_flags_detail::are_flags_disjoint(),
+              "O_* object flags must not share bits");
+#endif
 
 struct sentence_t {
 #ifndef NO_ADD_ACTION
