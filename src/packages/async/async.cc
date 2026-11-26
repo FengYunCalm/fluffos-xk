@@ -1326,6 +1326,15 @@ void f_async_db_exec() {
     error("async_db_exec: callback must be a function pointer, not a string.\n");
   }
   cb->f.fp->hdr.ref++;
+  // Every early exit below (permission check, invalid handle) throws through
+  // error(), so the function pointer reference needs an owner that survives it.
+  funptr_t* cb_fp = cb->f.fp;
+  bool fp_ref_handed_off = false;
+  DEFER {
+    if (!fp_ref_handed_off) {
+      free_funp(cb_fp);
+    }
+  };
 
   // Trailing bound args are captured by process_efun_callback() as a raw
   // pointer into the live VM stack, which is only safe for its synchronous
@@ -1374,6 +1383,7 @@ void f_async_db_exec() {
 #endif
 
   add_db_exec((sp - 1)->u.number, generation, sp->u.string, cb.release(), bound_args);
+  fp_ref_handed_off = true;
   bound_args_handed_off = true;
   pop_2_elems();
 }

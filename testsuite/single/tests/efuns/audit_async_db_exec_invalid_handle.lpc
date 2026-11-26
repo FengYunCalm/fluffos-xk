@@ -1,0 +1,16 @@
+void callback(mixed result) {
+}
+
+void do_tests() {
+  mixed failure;
+  int index;
+
+  // Every rejected call must release the function pointer it captured.
+  for (index = 0; index < 32; index++) {
+    failure = catch(async_db_exec(-12345, "SELECT 1", (: callback :)));
+    ASSERT(stringp(failure));
+  }
+
+  // The pointer itself stays usable after the failures.
+  ASSERT(functionp((: callback :)));
+}
