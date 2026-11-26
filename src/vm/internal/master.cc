@@ -120,7 +120,9 @@ void set_master(object_t* ob) {
     // 'master::author_file' should return an apropriate "author" for each
     // file (directory), as such we should get the master author by
     // asking for 'master::author_file(__MASTER_FILE__)'
-    push_malloced_string(add_slash(CONFIG_STR(__MASTER_FILE__)));
+    // The configured master name is already root relative; prefixing another
+    // slash produced "//single/master" and missed the object identity.
+    push_malloced_string(add_slash(master_ob->obname));
     ret = apply_master_ob(APPLY_AUTHOR_FILE, 1);
     if (ret == 0 || ret->type != T_STRING) {
       // we didn't got the expected value?
@@ -154,7 +156,9 @@ void set_master(object_t* ob) {
     // 'master::author_file' should return an apropriate "author" for each
     // file (directory), as such we should get the master author by
     // asking for 'master::author_file(__MASTER_FILE__)'
-    push_malloced_string(add_slash(CONFIG_STR(__MASTER_FILE__)));
+    // The configured master name is already root relative; prefixing another
+    // slash produced "//single/master" and missed the object identity.
+    push_malloced_string(add_slash(master_ob->obname));
     ret = apply_master_ob(APPLY_AUTHOR_FILE, 1);
     if (ret == nullptr || ret->type != T_STRING) {
       // we didn't got the expected value?
