@@ -528,7 +528,9 @@ static void disassemble(FILE* f, char* code, int start, int end, program_t* prog
       case F_LOOP_COND_NUMBER:
         i = EXTRACT_UCHAR(pc++);
         COPY_INT(&iarg, pc);
-        pc += 4;
+        // The constant is a full LPC_INT; stepping only four bytes left the
+        // rest of the instruction stream misaligned.
+        pc += sizeof(LPC_INT);
         COPY_SHORT(&sarg, pc);
         offset = (pc - code) - sarg;
         pc += 2;

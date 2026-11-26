@@ -1,0 +1,23 @@
+#ifndef __PACKAGE_DEVELOP__
+void do_tests() {
+  ASSERT(1);
+}
+#else
+// dump_prog() must stay aligned on a loop whose bound is a numeric constant:
+// the disassembler stepped only four bytes over a 64-bit constant, so the
+// remainder of the instruction stream printed as garbage. The disassembly goes
+// to stdout, which the isolated runner keeps; this case only has to prove the
+// call completes without corrupting the program.
+void do_tests() {
+  int total = 0;
+  int i;
+
+  for (i = 0; i < 10; i++) {
+    total += i;
+  }
+  ASSERT_EQ(45, total);
+
+  dump_prog(this_object(), 1);
+  ASSERT(1);
+}
+#endif
