@@ -1,0 +1,12 @@
+class Empty {
+}
+
+void do_tests() {
+  class Empty empty;
+
+  // Instantiating an empty class must not abort the compiler or the debug
+  // allocator on a zero-sized member table.
+  empty = new(class Empty);
+  ASSERT(classp(empty));
+  ASSERT_EQ(0, sizeof(empty));
+}

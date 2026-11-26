@@ -276,6 +276,11 @@ void clean_up_locals() {
 
   offset = locals_ptr + current_number_of_locals - locals;
   while (offset--) {
+    // Error recovery can leave gaps: a slot below locals_ptr may never have
+    // been filled in, and its ihe is null.
+    if (!locals[offset].ihe) {
+      continue;
+    }
     locals[offset].ihe->sem_value--;
     locals[offset].ihe->dn.local_num = -1;
   }
@@ -290,8 +295,16 @@ void pop_n_locals(int num) {
   int ltype_start, i1;
 
   DEBUG_CHECK(num < 0, "pop_n_locals called with num < 0");
-  if (num == 0) {
+  if (num <= 0) {
     return;
+  }
+  if (num > current_number_of_locals) {
+    // Bison error recovery can discard an enclosing scope before the fixed
+    // count callers run, so the count they ask for may exceed what is left.
+    num = current_number_of_locals;
+    if (num == 0) {
+      return;
+    }
   }
   symbol_record(OP_SYMBOL_POP, current_file, current_line, std::to_string(num).c_str());
   lcur_start = current_number_of_locals -= num;
@@ -535,8 +548,11 @@ parse_node_t* reorder_class_values(int which, parse_node_t* node) {
   int i;
 
   cd = (reinterpret_cast<class_def_t*>(mem_block[A_CLASS_DEF].block)) + which;
-  tmp = reinterpret_cast<parse_node_t**>(
-      DCALLOC(cd->size, sizeof(parse_node_t*), TAG_COMPILER, "reorder_class_values"));
+  // new(class Empty, ...) has no members: the debug allocator rejects a
+  // zero-sized allocation, so leave tmp null instead.
+  tmp = cd->size > 0 ? reinterpret_cast<parse_node_t**>(DCALLOC(
+                           cd->size, sizeof(parse_node_t*), TAG_COMPILER, "reorder_class_values"))
+                     : nullptr;
 
   for (i = 0; i < cd->size; i++) {
     tmp[i] = nullptr;
@@ -569,7 +585,9 @@ parse_node_t* reorder_class_values(int which, parse_node_t* node) {
     node = newnode;
   }
 
-  FREE(tmp);
+  if (tmp) {
+    FREE(tmp);
+  }
   return node;
 }
 
