@@ -49,4 +49,10 @@ void do_tests() {
   ASSERT_EQ(0, json_encode_frozen_or_zero(this_object()));
   ASSERT_EQ(0, json_encode_frozen_or_zero(([ 1: "bad key" ])));
   ASSERT_EQ(0, json_encode_frozen_or_zero(allocate_buffer(4)));
+
+  // Non-finite floats must encode as null, never as invalid JSON tokens.
+  ASSERT_EQ("null", json_encode_frozen(exp(1000.0)));
+  ASSERT_EQ("null", json_encode_frozen(-exp(1000.0)));
+  ASSERT_EQ("null", json_encode_frozen(exp(1000.0) - exp(1000.0)));
+  ASSERT_EQ("[null]", json_encode_frozen(({ exp(1000.0) - exp(1000.0) })));
 }

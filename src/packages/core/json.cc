@@ -8,6 +8,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <limits>
@@ -67,6 +68,10 @@ void append_frozen_json_value(const svalue_t* value, int depth, std::string* out
       out->append(std::to_string(value->u.number));
       return;
     case T_REAL: {
+      if (!std::isfinite(value->u.real)) {
+        out->append("null", 4);
+        return;
+      }
       char buffer[128];
       std::snprintf(buffer, sizeof(buffer), "%f", value->u.real);
       out->append(buffer);
