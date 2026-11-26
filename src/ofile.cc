@@ -216,14 +216,21 @@ svalue_t svalue_from_json_recurse(nlohmann::json j) {
       }
       sv.u.real = value.get<LPC_FLOAT>();
       break;
-    case T_STRING:
+    case T_STRING: {
       if (!value.is_string()) {
         throw std::runtime_error("Invalid string value: " + value.dump());
       }
-      sv.u.string =
-          string_copy(value.get<std::string>().data(), "svalue_from_json_recurse: string");
+      // Copy by length: std::string may hold embedded NUL bytes that
+      // string_copy() would silently truncate.
+      const std::string& text = value.get_ref<const std::string&>();
+      char* copy = new_string(static_cast<unsigned int>(text.size()),
+                              "svalue_from_json_recurse: string");
+      memcpy(copy, text.data(), text.size());
+      copy[text.size()] = '\0';
+      sv.u.string = copy;
       sv.subtype = STRING_MALLOC;
       break;
+    }
     case T_CLASS:
     // fall through
     case T_ARRAY: {
@@ -269,9 +276,13 @@ svalue_t svalue_from_json_recurse(nlohmann::json j) {
       if (!value.is_string()) {
         throw std::runtime_error("Invalid buffer value: " + value.dump());
       }
-      sv.u.buf = allocate_buffer(value.size());
-      auto decoded = base64_decode(value);
-      memcpy(sv.u.buf->item, decoded.data(), decoded.size());
+      // nlohmann::json::size() is a node count (1 for strings), so the buffer
+      // length must come from the decoded payload.
+      auto decoded = base64_decode(value.get<std::string>());
+      sv.u.buf = allocate_buffer(static_cast<LPC_INT>(decoded.size()));
+      if (!decoded.empty()) {
+        memcpy(sv.u.buf->item, decoded.data(), decoded.size());
+      }
       break;
     }
     default:

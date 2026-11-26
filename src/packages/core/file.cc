@@ -580,9 +580,16 @@ char* read_file(const char* file, LPC_INT start, LPC_INT lines) {
     // Deal with CRLF.
     std::string content(ptr_start);
     ReplaceStringInPlace(content, "\r\n", "\n");
-    return string_copy(content.c_str(), "read file: CRLF result");
+    char* result = new_string(static_cast<unsigned int>(content.size()), "read file: CRLF result");
+    memcpy(result, content.c_str(), content.size() + 1);
+    return result;
   }
-  return string_copy(ptr_start, "read_file: result");
+  // The documented contract is a malloced string: callers release the result
+  // with FREE_MSTR, which cannot handle an interned shared string.
+  const size_t result_length = strlen(ptr_start);
+  char* result = new_string(static_cast<unsigned int>(result_length), "read_file: result");
+  memcpy(result, ptr_start, result_length + 1);
+  return result;
 }
 
 char* read_bytes(const char* file, LPC_INT start, LPC_INT len, int* rlen) {

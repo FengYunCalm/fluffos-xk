@@ -114,3 +114,25 @@ TEST_F(OFileTest, TestToJsonAndBack) {
     ASSERT_EQ(ofile.variables[i].second.u.number, ofile2.variables[i].second.u.number);
   }
 }
+
+TEST_F(OFileTest, TestBufferJsonRoundtripKeepsFullPayload) {
+  OFile ofile;
+  ofile.program_name = "test_program";
+  svalue_t sv{};
+  sv.type = T_BUFFER;
+  sv.u.buf = allocate_buffer(64);
+  for (int i = 0; i < 64; i++) {
+    sv.u.buf->item[i] = static_cast<unsigned char>(i * 3 + 1);
+  }
+  ofile.variables.push_back(std::make_pair("payload", sv));
+
+  auto j = ofile.to_json();
+  OFile restored(j);
+  ASSERT_EQ(restored.variables.size(), 1u);
+  auto& buffer = restored.variables[0].second;
+  ASSERT_EQ(buffer.type, T_BUFFER);
+  ASSERT_EQ(buffer.u.buf->size, 64);
+  for (int i = 0; i < 64; i++) {
+    ASSERT_EQ(buffer.u.buf->item[i], static_cast<unsigned char>(i * 3 + 1));
+  }
+}

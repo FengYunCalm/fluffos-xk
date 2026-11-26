@@ -2362,7 +2362,12 @@ void _error_handler(char* err) {
     free_svalue(&catch_value, "caught error");
     catch_value.type = T_STRING;
     catch_value.subtype = STRING_MALLOC;
-    catch_value.u.string = string_copy(err, "caught error");
+    // The subtype promises malloc ownership: string_copy() may intern the text
+    // and return a shared block, which free_svalue() cannot release as MALLOC.
+    const size_t caught_length = strlen(err);
+    char* caught = new_string(static_cast<unsigned int>(caught_length), "caught error");
+    memcpy(caught, err, caught_length + 1);
+    catch_value.u.string = caught;
 
     throw("error handler");
   }

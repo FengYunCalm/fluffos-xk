@@ -164,6 +164,49 @@ nlohmann::json svalue_to_plain_json(const svalue_t* sv, int depth) {
   }
 }
 
+bool json_string_is_lpc_safe(const std::string& value) {
+  const auto max_string_length = CONFIG_INT(__MAX_STRING_LENGTH__);
+  return value.size() <= static_cast<size_t>(max_string_length) &&
+         value.find('\0') == std::string::npos;
+}
+
+// read_json must not import values that LPC containers cannot represent:
+// oversized containers or strings with embedded NUL bytes.
+bool json_value_is_lpc_safe(const nlohmann::json& value) {
+  if (value.is_object()) {
+    const auto max_array_size = CONFIG_INT(__MAX_ARRAY_SIZE__);
+    const auto max_mapping_size = CONFIG_INT(__MAX_MAPPING_SIZE__);
+    if (value.size() > static_cast<size_t>(max_array_size) ||
+        value.size() > static_cast<size_t>(max_mapping_size) ||
+        value.size() > static_cast<size_t>(std::numeric_limits<int>::max())) {
+      return false;
+    }
+    for (const auto& entry : value.items()) {
+      if (!json_string_is_lpc_safe(entry.key()) || !json_value_is_lpc_safe(entry.value())) {
+        return false;
+      }
+    }
+    return true;
+  }
+  if (value.is_array()) {
+    const auto max_array_size = CONFIG_INT(__MAX_ARRAY_SIZE__);
+    if (value.size() > static_cast<size_t>(max_array_size) ||
+        value.size() > static_cast<size_t>(std::numeric_limits<int>::max())) {
+      return false;
+    }
+    for (const auto& item : value) {
+      if (!json_value_is_lpc_safe(item)) {
+        return false;
+      }
+    }
+    return true;
+  }
+  if (value.is_string()) {
+    return json_string_is_lpc_safe(value.get_ref<const std::string&>());
+  }
+  return true;
+}
+
 svalue_t json_to_svalue_plain(const nlohmann::json& value, int depth) {
   if (depth > k_max_json_depth) {
     error("read_json: Maximum JSON nesting depth exceeded.\n");
@@ -302,13 +345,24 @@ svalue_t read_json(const char* file) {
     error("read_json: unable to read file '%s'.\n", file);
   }
 
-  svalue_t result = {};
+  nlohmann::json parsed;
   try {
-    auto parsed = nlohmann::json::parse(content);
-    result = json_to_svalue_plain(parsed, 0);
+    parsed = nlohmann::json::parse(content);
   } catch (const nlohmann::json::exception& err) {
     FREE_MSTR(content);
     error("read_json: %s\n", err.what());
+  }
+
+  // Reject before conversion; the error() below must stay outside the
+  // conversion try block, or its own throw would free content twice.
+  if (!json_value_is_lpc_safe(parsed)) {
+    FREE_MSTR(content);
+    error("read_json: value exceeds LPC container limits or contains an embedded NUL.\n");
+  }
+
+  svalue_t result = {};
+  try {
+    result = json_to_svalue_plain(parsed, 0);
   } catch (...) {
     FREE_MSTR(content);
     throw;

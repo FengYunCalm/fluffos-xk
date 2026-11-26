@@ -1,0 +1,25 @@
+void do_tests() {
+  string path;
+  mixed value;
+
+  path = "/json_read_guard.json";
+
+  // Embedded NUL bytes cannot be represented by LPC strings.
+  ASSERT_EQ(1, write_file(path, "{\"key\":\"a\\u0000b\"}", 1));
+  ASSERT(catch(read_json(path)));
+
+  // Ordinary documents still round-trip.
+  ASSERT_EQ(1, write_file(path, "{\"key\":\"ab\"}", 1));
+  value = read_json(path);
+  ASSERT_EQ("ab", value["key"]);
+
+  // Values outside the LPC integer range are rejected.
+  ASSERT_EQ(1, write_file(path, "{\"key\":9999999999999999999}", 1));
+  ASSERT(catch(read_json(path)));
+
+  // Nested containers still load.
+  ASSERT_EQ(1, write_file(path, "{\"key\":[1,2,3]}", 1));
+  value = read_json(path);
+  ASSERT_EQ(3, sizeof(value["key"]));
+  ASSERT_EQ(1, rm(path));
+}
