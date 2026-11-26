@@ -1001,7 +1001,9 @@ int compatible_types(int t1, int t2) {
   if ((t2 == (TYPE_ANY | TYPE_MOD_ARRAY) && (t1 & TYPE_MOD_ARRAY))) {
     return 1;
   }
-  if (t1 & TYPE_MOD_CLASS) {
+  // A class on either side only matches the same class; falling through to the
+  // bitmask below would shift by TYPE_MOD_CLASS, far outside the mask.
+  if ((t1 | t2) & TYPE_MOD_CLASS) {
     return t1 == t2;
   }
   if (t1 & TYPE_MOD_ARRAY) {
@@ -1045,7 +1047,7 @@ int compatible_types2(int t1, int t2) {
   if ((t2 == (TYPE_ANY | TYPE_MOD_ARRAY) && (t1 & TYPE_MOD_ARRAY))) {
     return 1;
   }
-  if (t1 & TYPE_MOD_CLASS) {
+  if ((t1 | t2) & TYPE_MOD_CLASS) {
     return t1 == t2;
   }
   if (t1 & TYPE_MOD_ARRAY) {
