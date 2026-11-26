@@ -223,7 +223,9 @@ char* get_two_types(char* where, char* end, int type1, int type2) {
 }
 
 void init_locals() {
-  auto max_local_variables = CFG_INT(__MAX_LOCAL_VARIABLES__);
+  // The configuration value is retained for old config files, but the real
+  // limit is the one-byte local addressing of the bytecode.
+  constexpr int max_local_variables = kMaxLocalVariables;
 
   type_of_locals = reinterpret_cast<lpc_type_t*>(
       DCALLOC(max_local_variables, sizeof(lpc_type_t), TAG_LOCALS, "init_locals:1"));
@@ -323,7 +325,7 @@ void pop_n_locals(int num) {
 }
 
 int add_local_name(const char* str, int type, parse_node_t* optional_default_arg_value) {
-  auto max_local_variables = CFG_INT(__MAX_LOCAL_VARIABLES__);
+  constexpr int max_local_variables = kMaxLocalVariables;
 
   if (max_num_locals == max_local_variables) {
     yyerror("Too many local variables");
@@ -348,7 +350,7 @@ int add_local_name(const char* str, int type, parse_node_t* optional_default_arg
 }
 
 void reallocate_locals() {
-  auto max_local_variables = CFG_INT(__MAX_LOCAL_VARIABLES__);
+  constexpr int max_local_variables = kMaxLocalVariables;
 
   int offset;
   offset = type_of_locals_ptr - type_of_locals;

@@ -163,6 +163,9 @@ typedef struct compiler_temp_t {
  * Some good macros to have.
  */
 
+// One byte of bytecode addresses a local slot, so 255 is a hard limit.
+constexpr int kMaxLocalVariables = 255;
+
 #define IS_CLASS(t) ((t & (TYPE_MOD_ARRAY | TYPE_MOD_CLASS)) == TYPE_MOD_CLASS)
 #define CLASS_IDX(t) (t & ~(DECL_MODS | TYPE_MOD_CLASS))
 

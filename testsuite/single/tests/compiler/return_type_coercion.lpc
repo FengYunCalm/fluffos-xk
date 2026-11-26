@@ -1,0 +1,30 @@
+// A scalar returned from a declared int/float function is coerced to that type,
+// matching the assignment rules.
+int int_return() {
+  return 1.5 + 2.0;
+}
+
+float float_return() {
+  return 3;
+}
+
+mixed untyped_return() {
+  return 1.5 + 2.0;
+}
+
+void do_tests() {
+  int i = int_return();
+  float f = float_return();
+  mixed m = untyped_return();
+
+  ASSERT(intp(int_return()));
+  ASSERT_EQ(3, int_return());
+  ASSERT(intp(i));
+
+  ASSERT(floatp(float_return()));
+  ASSERT_EQ(3.0, float_return());
+  ASSERT(floatp(f));
+
+  ASSERT(floatp(untyped_return()));
+  ASSERT_EQ(3.5, m);
+}

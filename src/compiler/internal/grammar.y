@@ -2264,6 +2264,14 @@ return:
         p = get_two_types(p, end, $2->type, exact_types);
         yyerror("%s", buf);
       }
+      // Match the assignment rules: a scalar returned from a declared int or
+      // float function is coerced, so `int f() { return sqrt(x); }` really
+      // yields an int. Mixed/untyped functions keep the value as is.
+      if (exact_types == TYPE_NUMBER && $2->type == TYPE_REAL) {
+        $2 = promote_to_int($2);
+      } else if (exact_types == TYPE_REAL && $2->type == TYPE_NUMBER) {
+        $2 = promote_to_float($2);
+      }
       if (IS_NODE($2, NODE_NUMBER, 0)) {
         CREATE_RETURN($$, 0);
       } else {
@@ -2554,7 +2562,7 @@ expr4:
           char *end = EndOf(buf);
           char *p;
 
-          auto max_local_variables = CFG_INT(__MAX_LOCAL_VARIABLES__);
+          constexpr int max_local_variables = kMaxLocalVariables;
           p = strput(buf, end, "Undefined variable '");
           p = strput(p, end, $1->name);
           p = strput(p, end, "'");
@@ -2813,7 +2821,7 @@ expr4:
   | tree
   | L_BASIC_TYPE
     {
-      auto max_local_variables = CFG_INT(__MAX_LOCAL_VARIABLES__);
+      constexpr int max_local_variables = kMaxLocalVariables;
 
       if ($1 != TYPE_FUNCTION) yyerror("Reserved type name unexpected.");
       $<func_block>$.num_local = current_number_of_locals;

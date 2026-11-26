@@ -52,7 +52,9 @@ const FlagEntry INT_FLAGS[] = {
 
     {"inherit chain size", __INHERIT_CHAIN_SIZE__, 30},
     {"maximum evaluation cost", __MAX_EVAL_COST__, 30000000},
-    {"maximum local variables", __MAX_LOCAL_VARIABLES__, 64, 64, UINT8_MAX},
+    // Locals are addressed by one byte in the bytecode; the setting stays for
+    // old config files but can no longer exceed or lower the hard limit.
+    {"maximum local variables", __MAX_LOCAL_VARIABLES__, 255, 255, 255},
     {"maximum call depth", __MAX_CALL_DEPTH__, CFG_MAX_CALL_DEPTH},
 
     {"maximum array size", __MAX_ARRAY_SIZE__, 15000},
