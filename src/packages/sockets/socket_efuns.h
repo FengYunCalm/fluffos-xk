@@ -61,6 +61,10 @@ struct lpc_socket_t {
   object_t* owner_ob;
   object_t* release_ob;
   uint64_t release_ob_epoch;
+  // Bumped whenever the slot is (re)handed out, so a close that runs an LPC
+  // callback can tell whether the fd slot still belongs to the socket it
+  // started closing.
+  uint64_t slot_generation;
   union string_or_func read_callback;
   union string_or_func write_callback;
   union string_or_func close_callback;
@@ -92,6 +96,9 @@ enum socket_flags {
   S_LINKDEAD = 0x200,
   S_TLS_SUPPORT = 0x400,
   S_TLS_IS_SERVER = 0x800,
+  // A close is in progress: its LPC callback may re-enter socket_close() and
+  // even reuse the slot via socket_create().
+  S_CLOSING = 0x1000,
 };
 
 array_t* socket_status(int);

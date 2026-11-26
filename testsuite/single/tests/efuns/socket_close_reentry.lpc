@@ -1,0 +1,23 @@
+#ifdef __PACKAGE_SOCKETS__
+#define STREAM 1
+#define EESUCCESS 1
+#define EEBADF -6
+
+void read_callback(int fd) {
+}
+
+void do_tests() {
+  int fd;
+
+  // A closed slot must refuse a second close instead of tearing down whatever
+  // reused it, and the slot must stay reusable afterwards.
+  fd = socket_create(STREAM, "read_callback");
+  ASSERT(fd >= 0);
+  ASSERT_EQ(EESUCCESS, socket_close(fd));
+  ASSERT_EQ(EEBADF, socket_close(fd));
+
+  fd = socket_create(STREAM, "read_callback");
+  ASSERT(fd >= 0);
+  ASSERT_EQ(EESUCCESS, socket_close(fd));
+}
+#endif

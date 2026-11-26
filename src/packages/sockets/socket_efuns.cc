@@ -403,11 +403,14 @@ static void copy_close_callback(int to, int from) {
 int find_new_socket() {
   for (int i = 0; i < lpc_socks.size(); i++) {
     if (lpc_socks[i].state == STATE_CLOSED) {
+      lpc_socks[i].slot_generation++;
       return i;
     }
   }
   lpc_socks.emplace_back(lpc_socket_t{0});
-  return lpc_socks.size() - 1;
+  auto index = lpc_socks.size() - 1;
+  lpc_socks[index].slot_generation = 1;
+  return index;
 }
 
 #ifdef PACKAGE_SOCKETS
@@ -2058,11 +2061,25 @@ int socket_close(int fd, int flags) {
   if (!(flags & SC_FORCE) && lpc_socks[fd].owner_ob != current_object) {
     return EESECURITY;
   }
+  if (lpc_socks[fd].flags & S_CLOSING) {
+    // Re-entered from our own close callback (possibly after the slot was
+    // reused by socket_create()); the outer call owns this teardown.
+    return EEBADF;
+  }
+  lpc_socks[fd].flags |= S_CLOSING;
+  const uint64_t closing_generation = lpc_socks[fd].slot_generation;
 
   if (flags & SC_DO_CALLBACK) {
     debug(sockets, ("socket_close: apply close callback\n"));
     push_number(fd);
     call_callback(fd, S_CLOSE_FP, 1);
+    // The callback may have closed this socket and created a new one in the
+    // same slot; the new socket is none of our business.
+    if (fd >= lpc_socks.size() || lpc_socks[fd].slot_generation != closing_generation ||
+        !(lpc_socks[fd].flags & S_CLOSING)) {
+      return EESUCCESS;
+    }
+    lpc_socks[fd].flags &= ~S_CLOSING;
   }
 
   set_read_callback(fd, nullptr);
