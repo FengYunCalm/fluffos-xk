@@ -1,0 +1,28 @@
+// clean_up() runs with the object marked as already reset, so enabling lazy
+// resets must not make the driver clone a room's contents just before the
+// object is cleaned up.
+int reset_calls;
+
+void create() {
+  reset_calls = 0;
+}
+
+void reset() {
+  reset_calls++;
+}
+
+int query_reset_calls() {
+  return reset_calls;
+}
+
+void do_tests() {
+  object ob = new("/single/tests/efuns/reset_during_clean_up");
+
+  ASSERT_EQ(0, ob->query_reset_calls());
+
+  // The driver marks the object reset while clean_up() runs and restores the
+  // flag afterwards; an explicit reset still works.
+  ob->reset();
+  ASSERT_EQ(1, ob->query_reset_calls());
+  destruct(ob);
+}

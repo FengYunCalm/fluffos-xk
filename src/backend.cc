@@ -821,6 +821,12 @@ void look_for_objects_to_swap() {
         if (ready_for_clean_up && (ob->flags & O_WILL_CLEAN_UP)) {
           int const save_reset_state = ob->flags & O_RESET_STATE;
 
+          // Mark the object as already reset for the duration of clean_up():
+          // with lazy resets enabled, apply_low() would otherwise run reset()
+          // on this idle object right before clean_up() destroys it, cloning a
+          // whole room's contents every cleanup pass.
+          ob->flags |= O_RESET_STATE;
+
           debug(d_flag, "clean up /%s\n", ob->obname);
 
           /*
@@ -846,7 +852,7 @@ void look_for_objects_to_swap() {
           if (!svp || (svp->type == T_NUMBER && svp->u.number == 0)) {
             ob->flags &= ~O_WILL_CLEAN_UP;
           }
-          ob->flags |= save_reset_state;
+          ob->flags = (ob->flags & ~O_RESET_STATE) | save_reset_state;
         }
       }
       last_good_ob = ob;
