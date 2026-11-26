@@ -3,6 +3,8 @@
 
 #include <cstdint>
 
+struct array_t;
+
 #ifdef USE_POSTGRES
 #include <libpq-fe.h>
 #endif
@@ -34,11 +36,13 @@ union dbconn_t {
 #ifdef USE_SQLITE3
   struct tmp_sqlite3 {
     struct sqlite3* handle;
-    struct sqlite3_stmt* results;
+    // Result set of the last statement executed by db_exec: columns holds the
+    // column names (db_fetch row 0), rows the materialised result rows. The
+    // statement itself is finalised as soon as it has been stepped, so a query
+    // runs exactly once.
+    struct array_t* columns;
+    struct array_t** rows;
     int nrows;
-    int ncolumns;
-    int last_row;
-    int step_res;
     char errormsg[256];
   } SQLite3;
 #endif

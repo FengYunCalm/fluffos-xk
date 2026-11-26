@@ -329,8 +329,8 @@ void f_db_connect() {
     push_number(0);
     return;
   }
-  db = find_db_slot(handle);
 
+  db_defn_t* defn = &no_db;
   switch (type) {
     default:
 /* fallthrough */
@@ -338,58 +338,92 @@ void f_db_connect() {
 #if USE_MSQL - 0
     case USE_MSQL:
 #endif
-      db->type = &msql;
+      defn = &msql;
       break;
 #endif
 #ifdef USE_MYSQL
 #if USE_MYSQL - 0
     case USE_MYSQL:
 #endif
-      db->type = &mysql;
+      defn = &mysql;
       break;
 #endif
 #ifdef USE_SQLITE3
 #if USE_SQLITE3 - 0
     case USE_SQLITE3:
 #endif
-      db->type = &SQLite3;
+      defn = &SQLite3;
       break;
 #endif
 #ifdef USE_POSTGRES
 #if USE_POSTGRES - 0
     case USE_POSTGRES:
 #endif
-      db->type = &postgres;
+      defn = &postgres;
       break;
 #endif
   }
 
-  if (db->type->connect) {
-    ret = db->type->connect(
-        &(db->c), host, database, user,
-        (mret != (svalue_t*)-1 && mret->type == T_STRING ? mret->u.string : nullptr));
+  // Connect into a local slot copy: the backend's check_valid_path() runs a
+  // master apply that may call db_connect() again and resize db_conn_list, so a
+  // pointer into the table must not be held across the call.
+  dbconn_t conn{};
+  if (defn->connect) {
+    ret =
+        defn->connect(&conn, host, database, user,
+                      (mret != (svalue_t*)-1 && mret->type == T_STRING ? mret->u.string : nullptr));
   }
 
   pop_n_elems(args);
 
+#ifdef PACKAGE_ASYNC
+  db_lock_mutex();
+#endif
+  // Re-resolve the handle; the table may have moved underneath us.
+  db = find_db_slot(handle);
+  if (!db) {
+#ifdef PACKAGE_ASYNC
+    db_unlock_mutex();
+#endif
+    if (defn->cleanup) {
+      defn->cleanup(&conn);
+    }
+    if (defn->close) {
+      defn->close(&conn);
+    }
+    push_number(0);
+    return;
+  }
+
   if (!ret) {
-    if (db->type->error) {
-      errormsg = db->type->error(&(db->c));
+    if (defn->error) {
+      errormsg = defn->error(&conn);
+    }
+    if (defn->cleanup) {
+      defn->cleanup(&conn);
+    }
+    if (defn->close) {
+      defn->close(&conn);
+    }
+    free_db_conn(db);
+#ifdef PACKAGE_ASYNC
+    db_unlock_mutex();
+#endif
+    if (errormsg) {
       push_malloced_string(errormsg);
     } else {
       push_number(0);
     }
-    if (db->type->cleanup) {
-      db->type->cleanup(&(db->c));
-    }
-    if (db->type->close) {
-      db->type->close(&(db->c));
-    }
-    free_db_conn(db);
-  } else {
-    db->flags |= DB_FLAG_READY;
-    push_number(handle);
+    return;
   }
+
+  db->type = defn;
+  db->c = conn;
+  db->flags |= DB_FLAG_READY;
+#ifdef PACKAGE_ASYNC
+  db_unlock_mutex();
+#endif
+  push_number(handle);
 }
 #endif
 
@@ -1060,26 +1094,33 @@ static char* msql_errormsg(dbconn_t* c) {
 #ifdef USE_SQLITE3
 static int SQLite3_connect(dbconn_t* c, const char* host, const char* database,
                            const char* username, const char* password) {
-  const char* filename = check_valid_path(database, master_ob, "sqlite3_connect", 1);
-  const char* message;
-
   c->SQLite3.handle = nullptr;
-  c->SQLite3.results = nullptr;
+  c->SQLite3.columns = nullptr;
+  c->SQLite3.rows = nullptr;
   c->SQLite3.nrows = 0;
-  c->SQLite3.ncolumns = 0;
-  c->SQLite3.last_row = 0;
-  c->SQLite3.step_res = 0;
   c->SQLite3.errormsg[0] = 0;
+
+  // An empty or denied path used to reach sqlite3_open(nullptr), which opens a
+  // private temporary database and reports success, bypassing the permission
+  // check entirely.
+  const char* filename =
+      database ? check_valid_path(database, master_ob, "sqlite3_connect", 1) : nullptr;
+  if (!filename || !*filename) {
+    strncpy(c->SQLite3.errormsg, "sqlite3_connect: database path is not permitted",
+            sizeof(c->SQLite3.errormsg) - 1);
+    c->SQLite3.errormsg[sizeof(c->SQLite3.errormsg) - 1] = 0;
+    return 0;
+  }
 
   if (sqlite3_open(filename, &c->SQLite3.handle)) {
     if (c->SQLite3.handle) {
-      message = sqlite3_errmsg(c->SQLite3.handle);
+      const char* message = sqlite3_errmsg(c->SQLite3.handle);
       strncpy(c->SQLite3.errormsg, message ? message : "sqlite3_open failed",
-              sizeof(c->SQLite3.errormsg));
+              sizeof(c->SQLite3.errormsg) - 1);
       sqlite3_close(c->SQLite3.handle);
       c->SQLite3.handle = nullptr;
     } else {
-      strncpy(c->SQLite3.errormsg, "sqlite3_open failed", sizeof(c->SQLite3.errormsg));
+      strncpy(c->SQLite3.errormsg, "sqlite3_open failed", sizeof(c->SQLite3.errormsg) - 1);
     }
     c->SQLite3.errormsg[sizeof(c->SQLite3.errormsg) - 1] = 0;
     return 0;
@@ -1088,194 +1129,171 @@ static int SQLite3_connect(dbconn_t* c, const char* host, const char* database,
   return 1;
 }
 
-static int SQLite3_close(dbconn_t* c) {
-  if (c->SQLite3.results) {
-    sqlite3_finalize(c->SQLite3.results);
-    c->SQLite3.results = nullptr;
+static void SQLite3_release_result(dbconn_t* c) {
+  if (c->SQLite3.columns) {
+    free_array(c->SQLite3.columns);
+    c->SQLite3.columns = nullptr;
   }
+  if (c->SQLite3.rows) {
+    for (int i = 0; i < c->SQLite3.nrows; i++) {
+      free_array(c->SQLite3.rows[i]);
+    }
+    FREE(c->SQLite3.rows);
+    c->SQLite3.rows = nullptr;
+  }
+  c->SQLite3.nrows = 0;
+}
+
+static int SQLite3_close(dbconn_t* c) {
+  SQLite3_release_result(c);
 
   if (c->SQLite3.handle) {
     sqlite3_close(c->SQLite3.handle);
     c->SQLite3.handle = nullptr;
   }
-  c->SQLite3.nrows = 0;
-  c->SQLite3.ncolumns = 0;
-  c->SQLite3.last_row = 0;
-  c->SQLite3.step_res = 0;
   return 1;
 }
 
 static void SQLite3_cleanup(dbconn_t* c) {
-  if (c->SQLite3.results) {
-    sqlite3_finalize(c->SQLite3.results);
-    c->SQLite3.results = nullptr;
+  SQLite3_release_result(c);
+}
+
+// Materialise one result row of `stmt`.
+static array_t* SQLite3_read_row(sqlite3_stmt* stmt) {
+  const int cols = sqlite3_column_count(stmt);
+  array_t* row = allocate_empty_array(cols);
+  for (int i = 0; i < cols; i++) {
+    switch (sqlite3_column_type(stmt, i)) {
+      case SQLITE_INTEGER:
+        row->item[i].type = T_NUMBER;
+        row->item[i].u.number = sqlite3_column_int64(stmt, i);
+        break;
+      case SQLITE_FLOAT:
+        row->item[i].type = T_REAL;
+        row->item[i].u.real = sqlite3_column_double(stmt, i);
+        break;
+      case SQLITE3_TEXT:
+        row->item[i].type = T_STRING;
+        row->item[i].subtype = STRING_MALLOC;
+        row->item[i].u.string = string_copy((char*)sqlite3_column_text(stmt, i), "SQLite3_fetch");
+        break;
+      case SQLITE_BLOB: {
+        const int length = sqlite3_column_bytes(stmt, i);
+        row->item[i].type = T_BUFFER;
+        row->item[i].u.buf = allocate_buffer(length);
+        write_buffer(row->item[i].u.buf, 0, (char*)sqlite3_column_blob(stmt, i), length);
+        break;
+      }
+      default:
+        row->item[i] = const0u;
+        break;
+    }
   }
-  c->SQLite3.last_row = 0;
-  c->SQLite3.step_res = 0;
+  return row;
 }
 
 static int SQLite3_execute(dbconn_t* c, const char* s) {
-  char** result = nullptr;
-
-  if (sqlite3_prepare(c->SQLite3.handle, s, -1, &c->SQLite3.results, 0) != SQLITE_OK) {
-    strncpy(c->SQLite3.errormsg, sqlite3_errmsg(c->SQLite3.handle), sizeof(c->SQLite3.errormsg));
-    c->SQLite3.errormsg[sizeof(c->SQLite3.errormsg) - 1] = 0;
-    return 0;
+  SQLite3_release_result(c);
+  if (*(c->SQLite3.errormsg)) {
+    c->SQLite3.errormsg[0] = 0;
   }
 
-  /* There has to be a better way of determining the number of rows in the
-   * result
-   * set. sqlite3_prepare() does not provide them, since we need to call
-   * sqlite3_step()
-   * to walk through them, which we dont want to do until db_fetch() is called.
-   * This
-   * hack means we actually have to execute the full SQL statement to get the
-   * row
-   * total.. expensive time wise unfortunately.
-   */
-  if (c->SQLite3.results) {
-    if (sqlite3_get_table(c->SQLite3.handle, s, &result, &c->SQLite3.nrows, &c->SQLite3.ncolumns,
-                          NULL) != SQLITE_OK) {
-      if (result != nullptr) {
-        sqlite3_free_table(result);
-        result = nullptr;
+  const char* tail = s;
+  int last_row_count = 0;
+
+  for (;;) {
+    sqlite3_stmt* stmt = nullptr;
+    const char* next = nullptr;
+    const int prepare_res = sqlite3_prepare_v2(c->SQLite3.handle, tail, -1, &stmt, &next);
+    if (prepare_res != SQLITE_OK) {
+      strncpy(c->SQLite3.errormsg, sqlite3_errmsg(c->SQLite3.handle),
+              sizeof(c->SQLite3.errormsg) - 1);
+      c->SQLite3.errormsg[sizeof(c->SQLite3.errormsg) - 1] = 0;
+      if (stmt) {
+        sqlite3_finalize(stmt);
       }
-      sqlite3_finalize(c->SQLite3.results);
-      c->SQLite3.results = 0;
-      return 0;
+      return -1;
+    }
+    if (stmt == nullptr) {
+      // Trailing whitespace or comments only: nothing left to execute.
+      break;
     }
 
-    if (result != nullptr) {
-      sqlite3_free_table(result);
-      result = nullptr;
+    // The statement is stepped exactly once; the rows are cached so a later
+    // db_fetch() never re-runs the query.
+    SQLite3_release_result(c);
+    array_t* columns = nullptr;
+    const int cols = sqlite3_column_count(stmt);
+    if (cols > 0) {
+      columns = allocate_empty_array(cols);
+      for (int i = 0; i < cols; i++) {
+        columns->item[i].type = T_STRING;
+        columns->item[i].subtype = STRING_MALLOC;
+        columns->item[i].u.string =
+            string_copy((char*)sqlite3_column_name(stmt, i), "SQLite3_execute");
+      }
     }
-    c->SQLite3.last_row = 0;
-    c->SQLite3.step_res = 0;
-    return c->SQLite3.nrows;
+
+    int capacity = 0;
+    array_t** rows = nullptr;
+    int row_count = 0;
+    int rc = SQLITE_ROW;
+    while ((rc = sqlite3_step(stmt)) == SQLITE_ROW) {
+      if (row_count == capacity) {
+        capacity = capacity ? capacity * 2 : 32;
+        // debugrealloc() cannot grow a null pointer, so allocate the first block.
+        rows = rows ? reinterpret_cast<array_t**>(
+                          RESIZE(rows, capacity, array_t*, TAG_DB, "SQLite3_execute: rows"))
+                    : reinterpret_cast<array_t**>(
+                          DCALLOC(capacity, sizeof(array_t*), TAG_DB, "SQLite3_execute: rows"));
+      }
+      rows[row_count++] = SQLite3_read_row(stmt);
+    }
+    sqlite3_finalize(stmt);
+
+    if (rc != SQLITE_DONE) {
+      strncpy(c->SQLite3.errormsg, sqlite3_errmsg(c->SQLite3.handle),
+              sizeof(c->SQLite3.errormsg) - 1);
+      c->SQLite3.errormsg[sizeof(c->SQLite3.errormsg) - 1] = 0;
+      for (int i = 0; i < row_count; i++) {
+        free_array(rows[i]);
+      }
+      if (rows) {
+        FREE(rows);
+      }
+      if (columns) {
+        free_array(columns);
+      }
+      return -1;
+    }
+
+    c->SQLite3.columns = columns;
+    c->SQLite3.rows = rows;
+    c->SQLite3.nrows = row_count;
+    last_row_count = row_count;
+
+    tail = next;
+    if (!tail || !*tail) {
+      break;
+    }
   }
 
-  return -1;
+  return last_row_count;
 }
 
 static array_t* SQLite3_fetch(dbconn_t* c, int row) {
-  int cols, last_row, length, i;
-  array_t* v;
-
-  if (!c->SQLite3.results) {
-    return &the_null_array;
-  }
-
-  if (c->SQLite3.step_res && c->SQLite3.step_res != SQLITE_ROW) {
-    return &the_null_array;
-  }
-
   if (row < 0 || row > c->SQLite3.nrows) {
     return &the_null_array;
   }
-
-  cols = sqlite3_column_count(c->SQLite3.results);
-  if (cols < 1) {
-    return &the_null_array;
-  }
-
-  /* If the fetch is for row 0 then we don't return a row from the prepared
-   * statement, instead we return an array containing the column names. This
-   * ability is useful in a number of circumstances when the column names are
-   * not known in advance for a query. We do not step the statement nor do we
-   * adjust the last_row index since sqlite provides a method to obtain the
-   * column names at any time.
-   */
   if (row == 0) {
-    v = allocate_empty_array(cols);
-    for (i = 0; i < cols; i++) {
-      v->item[i].type = T_STRING;
-      v->item[i].subtype = STRING_MALLOC;
-      v->item[i].u.string =
-          string_copy((char*)sqlite3_column_name(c->SQLite3.results, i), "SQLite3_fetch");
+    if (!c->SQLite3.columns) {
+      return &the_null_array;
     }
-
-    return v;
+    c->SQLite3.columns->ref++;
+    return c->SQLite3.columns;
   }
-
-  /* There is no quick entry to a row in the prepared statement. Thus we have
-   * too loop through till we reach the desired row, but only if the last row
-   * that we fetched is not the previous row... confused? join the club.
-   */
-  last_row = c->SQLite3.last_row;
-
-  /* If the requested row is before the last row that was accessed then we
-   * reset the compiled statement before continuing. This is because we can't
-   * just select a row at will using sqlite and we can't rewind a step either.
-   * We could just reset the result statement at the end of this function like
-   * the msql and mysql versions, but that gets expensive next time it's called
-   * if we need to walk through everything again... sigh
-   */
-  if (row < last_row) {
-    sqlite3_reset(c->SQLite3.results);
-    c->SQLite3.last_row = 0;
-    c->SQLite3.step_res = 0;
-    last_row = 0;
-  }
-
-  /* If the requested row is the same as the last one, ie: it's been requested
-   * again! we do not need to step forward, so we miss the row location loop
-   * and get straight to the nitty gritty of building the result array. If not
-   * we loop through from the last_row requested to the one requested this time
-   * using sqlite3_step(). As long as the result is SQLITE_ROW we move on, if
-   * not then either an error occured or there are no more rows so we return a
-   * null array. The result is stored in the sqlite structure for later checks
-   * so if fetch is called again on a completed or errornous statement we can
-   * fail out sooner saving time.
-   */
-  if (last_row < row) {
-    /* Step exactly (row - last_row) times. Breaking out after the first
-     * successful step made a direct db_fetch(handle, N) return the row
-     * after last_row instead of row N. */
-    for (i = last_row; i < row; i++) {
-      c->SQLite3.step_res = sqlite3_step(c->SQLite3.results);
-
-      if (c->SQLite3.step_res != SQLITE_ROW) {
-        return &the_null_array;
-      }
-    }
-  }
-
-  v = allocate_empty_array(cols);
-  for (i = 0; i < cols; i++) {
-    switch (sqlite3_column_type(c->SQLite3.results, i)) {
-      case SQLITE_INTEGER:
-        v->item[i].type = T_NUMBER;
-        v->item[i].u.number = sqlite3_column_int64(c->SQLite3.results, i);
-        break;
-
-      case SQLITE_FLOAT:
-        v->item[i].type = T_REAL;
-        v->item[i].u.real = (double)sqlite3_column_double(c->SQLite3.results, i);
-        break;
-
-      case SQLITE3_TEXT:
-        v->item[i].type = T_STRING;
-        v->item[i].subtype = STRING_MALLOC;
-        v->item[i].u.string =
-            string_copy((char*)sqlite3_column_text(c->SQLite3.results, i), "SQLite3_fetch");
-        break;
-
-      case SQLITE_BLOB:
-        length = sqlite3_column_bytes(c->SQLite3.results, i);
-        v->item[i].type = T_BUFFER;
-        v->item[i].u.buf = allocate_buffer(length);
-        write_buffer(v->item[i].u.buf, 0, (char*)sqlite3_column_blob(c->SQLite3.results, i),
-                     length);
-        break;
-
-      default:
-        v->item[i] = const0u;
-        break;
-    }
-  }
-
-  c->SQLite3.last_row = row;
-  return v;
+  c->SQLite3.rows[row - 1]->ref++;
+  return c->SQLite3.rows[row - 1];
 }
 
 static char* SQLite3_errormsg(dbconn_t* c) {
@@ -1366,7 +1384,9 @@ static array_t* Postgres_fetch(dbconn_t* c, int row) {
 
   num_fields = PQnfields(c->postgres.res);
 
-  if (row < -1 || row > PQntuples(c->postgres.res)) {
+  // row == -1 asks for the column names; data rows are 0-based, so the highest
+  // valid row index is PQntuples() - 1.
+  if (row < -1 || row >= PQntuples(c->postgres.res)) {
     return &the_null_array;
   }
 
@@ -1374,25 +1394,18 @@ static array_t* Postgres_fetch(dbconn_t* c, int row) {
     return &the_null_array;
   }
 
-  if (row == -1) {
-    v = allocate_empty_array(num_fields);
-    for (i = 0; i < num_fields; i++) {
+  v = allocate_empty_array(num_fields);
+  for (i = 0; i < num_fields; i++) {
+    if (row == -1) {
       v->item[i].type = T_STRING;
       v->item[i].subtype = STRING_MALLOC;
       v->item[i].u.string = string_copy(PQfname(c->postgres.res, i), "f_db_fetch");
-    }
-  }
-
-  if (row >= 0) {
-    v = allocate_empty_array(num_fields);
-    for (i = 0; i < num_fields; i++) {
-      if (PQgetisnull(c->postgres.res, row, i)) {
-        v->item[i] = const0u;
-      } else {
-        v->item[i].type = T_STRING;
-        v->item[i].subtype = STRING_MALLOC;
-        v->item[i].u.string = string_copy(PQgetvalue(c->postgres.res, row, i), "postgres_fetch");
-      }
+    } else if (PQgetisnull(c->postgres.res, row, i)) {
+      v->item[i] = const0u;
+    } else {
+      v->item[i].type = T_STRING;
+      v->item[i].subtype = STRING_MALLOC;
+      v->item[i].u.string = string_copy(PQgetvalue(c->postgres.res, row, i), "postgres_fetch");
     }
   }
   return v;

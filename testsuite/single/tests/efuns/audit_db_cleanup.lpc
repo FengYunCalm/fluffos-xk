@@ -22,7 +22,8 @@ int sqlite_exec_failure() {
   int first = db_exec(handle, "select 1");
   mixed failed = db_exec(handle, "select from");
   int closed = db_close(handle);
-  return first == 1 && intp(failed) && failed == 0 && closed == 1;
+  // A failed statement must surface the SQLite error string, not 0.
+  return first == 1 && stringp(failed) && closed == 1;
 }
 #endif
 
