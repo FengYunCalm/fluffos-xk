@@ -1,0 +1,25 @@
+void do_tests() {
+  string path, payload, loaded;
+  int previous_limit;
+
+  // __MAX_READ_FILE_SIZE__ is CFG_INT(17) = slot 273.
+  previous_limit = get_config(273);
+  path = "/read_file_resize.txt";
+
+  // Warm the read path at the default limit: the buggy implementation sized a
+  // shared buffer once, so raising the limit afterwards must not overflow it.
+  ASSERT_EQ(1, write_file(path, "warm-up\n", 1));
+  ASSERT_EQ("warm-up\n", read_file(path));
+
+  // 8 MB: far beyond the 400 KB buffer a shared 200 KB default implies.
+  payload = repeat_string("0123456789abcdef\n", 500000);
+  ASSERT_EQ(1, write_file(path, payload, 1));
+
+  set_config(273, 9000000);
+  loaded = read_file(path);
+  ASSERT_EQ(strlen(payload), strlen(loaded));
+  ASSERT_EQ(payload, loaded);
+
+  set_config(273, previous_limit);
+  ASSERT_EQ(1, rm(path));
+}

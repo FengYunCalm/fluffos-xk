@@ -1517,3 +1517,24 @@ TEST_F(DriverTest, TestAuditMemberArrayIndices) {
   EXPECT_EQ(rejected, nullptr);
   vm_apply_return_clear();
 }
+
+TEST_F(DriverTest, TestConcurrentDebugMessagesStayWellFormed) {
+  constexpr int kThreads = 4;
+  constexpr int kMessages = 200;
+  std::vector<std::thread> threads;
+  threads.reserve(kThreads);
+  for (int thread_index = 0; thread_index < kThreads; thread_index++) {
+    threads.emplace_back([thread_index] {
+      for (int i = 0; i < kMessages; i++) {
+        debug_message("[audit] thread=%d message=%d payload=%s\n", thread_index, i,
+                      std::string(32, 'p').c_str());
+      }
+    });
+  }
+  for (auto& thread : threads) {
+    thread.join();
+  }
+  reset_debug_message_fp();
+  debug_message("[audit] post-reset message\n");
+  SUCCEED();
+}

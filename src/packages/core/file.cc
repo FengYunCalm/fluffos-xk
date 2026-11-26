@@ -9,6 +9,7 @@
 
 #include <iostream>
 #include <cerrno>
+#include <vector>
 #if HAVE_DIRENT_H
 #include <dirent.h>
 #define NAMLEN(dirent) strlen((dirent)->d_name)
@@ -484,13 +485,13 @@ char* read_file(const char* file, LPC_INT start, LPC_INT lines) {
     return nullptr;
   }
 
-  static char* the_buff = nullptr;
-  if (!the_buff) {
-    the_buff = reinterpret_cast<char*>(
-        DMALLOC(2 * read_file_max_size + 1, TAG_PERMANENT, "read_file: theBuff"));
-  }
+  // Sized from the current limit on every call: a shared static buffer would
+  // overflow after set_config(__MAX_READ_FILE_SIZE__) raises the cap and would
+  // race between owner workers.
+  std::vector<char> read_buffer(2 * static_cast<size_t>(read_file_max_size) + 1);
+  char* const the_buff = read_buffer.data();
 
-  int const total_bytes_read = gzread(f, (void*)the_buff, 2 * read_file_max_size);
+  int const total_bytes_read = gzread(f, the_buff, 2 * read_file_max_size);
   const int close_result = gzclose(f);
 
   if (total_bytes_read <= 0 || close_result != Z_OK) {

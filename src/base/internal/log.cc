@@ -5,10 +5,14 @@
 #include <cstring>
 #include <cerrno>
 #include <deque>
-#include <vector>
 #include <memory>
+#include <mutex>
+#include <string>
+#include <vector>
 
 #include "rc.h"  // for CONFIG_*
+
+#include "fmt/format.h"
 
 #define E(x) {#x, DBG_##x}
 
@@ -20,8 +24,26 @@ const debug_t levels[] = {E(call_out), E(d_flag),        E(connections),   E(map
 const int sizeof_levels = (sizeof(levels) / sizeof(levels[0]));
 
 namespace {
+// Owner workers log concurrently with the main thread, so the log file handle
+// and the pre-open backlog need one lock.
+std::mutex debug_log_mutex;
 FILE* debug_message_fp = nullptr;
 std::deque<std::unique_ptr<std::vector<char>>> pending_messages;
+
+// Caller holds debug_log_mutex.
+void write_debug_message_locked(const char* text) {
+  fputs(text, stdout);
+  fflush(stdout);
+
+  if (debug_message_fp) {
+    fputs(text, debug_message_fp);
+    fflush(debug_message_fp);
+  } else {
+    auto buffered = std::make_unique<std::vector<char>>(strlen(text) + 1);
+    memcpy(buffered->data(), text, buffered->size());
+    pending_messages.emplace_back(std::move(buffered));
+  }
+}
 }  // namespace
 
 void reset_debug_message_fp() {
@@ -42,22 +64,31 @@ void reset_debug_message_fp() {
   while (*deb == '/') {
     deb++;
   }
-  auto* new_location = fopen(deb, "w");
-  if (!new_location) {
-    debug_message("Unable to open log file: \"%s\", error: \"%s\".\n", deb, strerror(errno));
-  } else {
-    debug_message("New Debug log location: \"%s\".\n", deb);
 
-    debug_message_fp = new_location;
-
-    if (!pending_messages.empty()) {
+  std::string notice;
+  {
+    std::lock_guard<std::mutex> lock(debug_log_mutex);
+    auto* new_location = fopen(deb, "w");
+    if (!new_location) {
+      notice = fmt::format("Unable to open log file: \"{}\", error: \"{}\"\n", deb,
+                           strerror(errno));
+    } else {
+      if (debug_message_fp) {
+        fclose(debug_message_fp);
+      }
+      debug_message_fp = new_location;
+      notice = fmt::format("New Debug log location: \"{}\"\n", deb);
+      write_debug_message_locked(notice.c_str());
       for (auto& msg : pending_messages) {
         fputs(msg->data(), debug_message_fp);
       }
       pending_messages.clear();
       pending_messages.shrink_to_fit();
+      return;
     }
   }
+
+  debug_message("%s", notice.c_str());
 }
 
 void debug_message(const char* fmt, ...) {
@@ -67,25 +98,16 @@ void debug_message(const char* fmt, ...) {
 
   auto length = vsnprintf(nullptr, 0, fmt, args1);
   va_end(args1);
+  if (length < 0) {
+    length = 0;
+  }
 
-  std::unique_ptr<std::vector<char>> result = std::make_unique<std::vector<char>>(length + 1);
-
-  vsnprintf(result->data(), result->size(), fmt, args2);
+  std::vector<char> result(static_cast<size_t>(length) + 1);
+  vsnprintf(result.data(), result.size(), fmt, args2);
   va_end(args2);
 
-  // Always output to stdout first
-  fputs(result->data(), stdout);
-  fflush(stdout);
-
-  // try to put into log directly, if available
-  if (debug_message_fp) {
-    fputs(result->data(), debug_message_fp);
-    fflush(debug_message_fp);
-  } else {
-    // Buffer messages until log is available
-    pending_messages.emplace_back(result.release());
-    // result will be freed when flushed.
-  }
+  std::lock_guard<std::mutex> lock(debug_log_mutex);
+  write_debug_message_locked(result.data());
 }
 
 unsigned int debug_level = 0;
