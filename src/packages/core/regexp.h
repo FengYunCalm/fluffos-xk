@@ -23,8 +23,8 @@ typedef struct regexp {
 } regexp;
 
 extern int regnarrate;
-extern int regexp_user;
-extern const char* regexp_error;
+extern thread_local int regexp_user;
+extern thread_local const char* regexp_error;
 
 void regdump(regexp*);
 regexp* regcomp(unsigned char*, int);

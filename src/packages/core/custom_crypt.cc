@@ -99,7 +99,7 @@ int MD5Digest(BytE* buf,            /* Buffer to be digested.               */
 #define OD 0x10325476
 
   uint32_t a = OA, b = OB, c = OC, d = OD;
-  static uint32_t Block[16]; /* One block: 512 bits. */
+  uint32_t Block[16] = {}; /* One block: 512 bits; per-call so crypt() is thread safe. */
 
   if (buflen > MD5_MAXLEN) {
     return 0;
@@ -360,11 +360,14 @@ void crunchbuffer(BytE* buf,      /* Buffer to be crunched.       */
  */
 char* custom_crypt(const char* key, const char* salt, unsigned char* rawout) {
   BytE digest[16];
-  static BytE buffer[MD5_MAXLEN], abuffer[MD5_MAXLEN], thesalt[MD5_SALTLEN];
+  // Per-call scratch: concurrent owner workers must not share the crypt state.
+  BytE buffer[MD5_MAXLEN], abuffer[MD5_MAXLEN], thesalt[MD5_SALTLEN];
   int used = 0, len, i;
-  static BytE /* encode()d salt, encode()d digest, salt seperator
-               * and null terminating byte:
-               */
+  // Returned to the caller, so it needs static storage; thread_local keeps
+  // concurrent owner workers from overwriting each other's result.
+  static thread_local BytE /* encode()d salt, encode()d digest, salt seperator
+                            * and null terminating byte:
+                            */
       ret[(MD5_SALTLEN * 2) + 1 + (sizeof(digest) * 2) + 1];
 
   /* Obtain the salt we have to use (either given in salt

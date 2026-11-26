@@ -210,14 +210,16 @@ enum {
 /*
  * Global work variables for regcomp().
  */
-int regexp_user;
-const char* regexp_error;
+// Owner workers run regexp()/reg_assoc() concurrently, so every compilation
+// and match cursor must be per-thread.
+thread_local int regexp_user;
+thread_local const char* regexp_error;
 
-static short* regparse; /* Input-scan pointer. */
-static int regnpar;     /* () count. */
+static thread_local short* regparse; /* Input-scan pointer. */
+static thread_local int regnpar;     /* () count. */
 static char regdummy;
-static char* regcode; /* Code-emit pointer; &regdummy = don't. */
-static int regsize;   /* Code size. */
+static thread_local char* regcode; /* Code-emit pointer; &regdummy = don't. */
+static thread_local int regsize;   /* Code size. */
 
 /*
  * Forward declarations for regcomp()'s friends.
@@ -819,10 +821,10 @@ static void regoptail(char* p, char* val) {
 /*
  * Global work variables for regexec().
  */
-static const char* reginput;   /* String-input pointer. */
-static const char* regbol;     /* Beginning of input, for ^ check. */
-static const char** regstartp; /* Pointer to startp array. */
-static const char** regendp;   /* Ditto for endp. */
+static thread_local const char* reginput;   /* String-input pointer. */
+static thread_local const char* regbol;     /* Beginning of input, for ^ check. */
+static thread_local const char** regstartp; /* Pointer to startp array. */
+static thread_local const char** regendp;   /* Ditto for endp. */
 
 /*
  * Forwards.

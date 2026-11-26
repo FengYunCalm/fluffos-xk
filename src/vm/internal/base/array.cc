@@ -1102,7 +1102,10 @@ void map_string(svalue_t* arg, int num_arg) {
 #endif
 
 #ifdef F_SORT_ARRAY
-static function_to_call_t* sort_array_ftc;
+// sort_array() re-enters through an LPC comparison callback, so the current
+// callback handle cannot be a process-wide global: owner workers sort in
+// parallel. Save/restore below still handles same-thread recursion.
+static thread_local function_to_call_t* sort_array_ftc;
 
 array_t* builtin_sort_array(array_t* inlist, int dir) {
   qsort(reinterpret_cast<char*>(inlist->item), inlist->size, sizeof(inlist->item),
@@ -1246,7 +1249,8 @@ void f_sort_array(void) {
  * 20100824 Tiz added function parameter to allow filtering of result.
  */
 #ifndef NO_ENVIRONMENT
-static int valid_hide_flag;
+// deep_inventory() uses this as a per-walk cache; keep it per-thread.
+static thread_local int valid_hide_flag;
 
 static int deep_inventory_count(object_t* ob) {
   object_t* cur;

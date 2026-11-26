@@ -17,7 +17,9 @@ static int sumSizes(mapping_t* /*m*/, mapping_node_t* elt, void* tp) {
   return 0;
 }
 
-int depth = 0;
+// Recursion guard for svalue_size(); dumpstat() may run on several owner
+// workers at once, so it cannot be a process-wide counter.
+static thread_local int depth = 0;
 
 static int svalue_size(svalue_t* v) {
   int i, total;

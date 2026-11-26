@@ -18,6 +18,9 @@ extern char** environ;
 
 #include "test_lpc_support.h"
 
+#include "packages/core/custom_crypt.h"
+#include "packages/core/regexp.h"
+
 #include "base/internal/rc.h"
 
 #include "packages/core/reclaim.h"
@@ -1537,4 +1540,35 @@ TEST_F(DriverTest, TestConcurrentDebugMessagesStayWellFormed) {
   reset_debug_message_fp();
   debug_message("[audit] post-reset message\n");
   SUCCEED();
+}
+
+TEST_F(DriverTest, TestStatelessEfunHelpersAreThreadSafe) {
+  constexpr int kThreads = 4;
+  constexpr int kIterations = 200;
+  std::atomic<int> failures{0};
+  const std::string expected_crypt = custom_crypt("secret", "ab", nullptr);
+  ASSERT_EQ(expected_crypt.size(), 41u);
+  std::vector<std::thread> threads;
+  threads.reserve(kThreads);
+  for (int thread_index = 0; thread_index < kThreads; thread_index++) {
+    threads.emplace_back([thread_index, &failures, &expected_crypt] {
+      for (int i = 0; i < kIterations; i++) {
+        // regexp_user/regexp_error plus the regcomp/regmatch cursors are shared
+        // globals unless they are thread-local.
+        std::string subject = "abc" + std::to_string(thread_index) + std::to_string(i);
+        if (match_single_regexp(subject.c_str(), "^abc[0-9]+$") != 1) {
+          failures++;
+        }
+        // custom_crypt() keeps its digest scratch and result buffer in statics;
+        // a race shows up as a different digest for identical input.
+        if (custom_crypt("secret", "ab", nullptr) != expected_crypt) {
+          failures++;
+        }
+      }
+    });
+  }
+  for (auto& thread : threads) {
+    thread.join();
+  }
+  ASSERT_EQ(failures.load(), 0);
 }
