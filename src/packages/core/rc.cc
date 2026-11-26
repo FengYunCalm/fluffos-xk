@@ -1,9 +1,9 @@
 #include "base/package_api.h"
 
 int get_config_item(svalue_t* res, svalue_t* arg) {
-  int num;
-
-  num = arg->u.number;
+  // Full 64-bit width: narrowing first wrapped large slot numbers back into
+  // the valid range.
+  const LPC_INT num = arg->u.number;
 
   if (num < 0 || num > RC_LAST_CONFIG_INT) {
     return 0;

@@ -617,6 +617,14 @@ void f_terminal_colour() {
     if (indent < 0 || indent >= wrap - 1) {
       indent = wrap - 2;
     }
+    // The result can never exceed __MAX_STRING_LENGTH__, so a larger wrap only
+    // inflates the length bookkeeping below into overflow territory.
+    if (wrap > max_string_length) {
+      wrap = max_string_length;
+    }
+    if (indent > max_string_length) {
+      indent = max_string_length;
+    }
   }
 
   cp = instr = (sp - 1)->u.string;
@@ -862,6 +870,9 @@ void f_terminal_colour() {
         if (c == '\n') {
           if (fillout) {
             j += wrap - col;
+            if (j > max_string_length) {
+              j = max_string_length;
+            }
           }
           col = 0;
           space = space_buflen = 0;
@@ -891,6 +902,9 @@ void f_terminal_colour() {
             if (space) {
               if (fillout) {
                 j += wrap - space;
+                if (j > max_string_length) {
+                  j = max_string_length;
+                }
               }
               col -= space;
               space = 0;
@@ -1567,6 +1581,11 @@ static char* pluralize(const char* str) {
       break;
     default:
       plen -= (found - PLURAL_CHOP);
+      // A short word with a long chop rule (or a leftover prefix) could make
+      // this negative, which reached new_string() as a huge unsigned length.
+      if (plen < 0) {
+        plen = 0;
+      }
     /* fallthrough */
     case 0:
     case PLURAL_SUFFIX:
@@ -1575,6 +1594,9 @@ static char* pluralize(const char* str) {
       break;
   }
 
+  if (sz < 0) {
+    sz = 0;
+  }
   char* news = new_string(sz, "pluralize");
   news[sz] = 0;
 
@@ -2006,7 +2028,8 @@ void f_repeat_string() {
   auto max_string_length = CONFIG_INT(__MAX_STRING_LENGTH__);
 
   const char* str;
-  int repeat, len, newlen;
+  LPC_INT repeat;
+  int len, newlen;
   char *ret, *p;
   int i;
 
@@ -2843,12 +2866,19 @@ void f_abs() {
 
 void f_roll_MdN() {
   int const num_arg = st_num_arg;
-  LPC_INT sides, rolls, bonus;
+  LPC_INT sides, rolls, bonus = 0;
   LPC_INT roll = 0;
 
-  rolls = (sp - 2)->u.number;
-  sides = (sp - 1)->u.number;
-  bonus = sp->u.number;
+  // PACKAGE_DWLIB registers a two-argument spec; reading a third slot
+  // unconditionally stepped onto the caller's stack frame.
+  if (num_arg >= 3) {
+    rolls = (sp - 2)->u.number;
+    sides = (sp - 1)->u.number;
+    bonus = sp->u.number;
+  } else {
+    rolls = (sp - 1)->u.number;
+    sides = sp->u.number;
+  }
 
   if (rolls > 0 && sides > 0) {
     while (rolls-- > 0) {

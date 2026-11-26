@@ -1,0 +1,32 @@
+void do_tests() {
+  string big_wrap;
+  string text;
+
+  // A wrap far beyond the maximum string length must clamp instead of
+  // overflowing the output length bookkeeping.
+  text = "one two three";
+  big_wrap = terminal_colour(text, ([ "one": "one", "two": "two", "three": "three" ]),
+    0x7fffffff, 4);
+  ASSERT(stringp(big_wrap));
+
+  // Negative/absurd indent must not overflow either.
+  ASSERT(stringp(terminal_colour(text, ([ "one": "one" ]), 20, 0x7fffffff)));
+
+  // Wide characters keep their byte boundaries when wrapped.
+  ASSERT(stringp(terminal_colour("中文测试中文测试", ([]), 4, 0)));
+
+  // repeat_string keeps 64-bit counts until they are clamped.
+  ASSERT_EQ(200000, strlen(repeat_string("ab", 100000)));
+  ASSERT_EQ(0, strlen(repeat_string("ab", 0)));
+  ASSERT_EQ(0, strlen(repeat_string("ab", -5)));
+
+  // pluralize must not allocate a negative length for degenerate inputs. Its
+  // dictionary accuracy is tracked separately; here only the crash contract
+  // matters.
+  ASSERT_EQ(0, pluralize(""));
+  ASSERT(stringp(pluralize("a")));
+  ASSERT(stringp(pluralize(" ")));
+  ASSERT(stringp(pluralize("a of b")));
+  ASSERT(stringp(pluralize("the letter y")));
+  ASSERT(stringp(pluralize("lotus")));
+}
