@@ -706,6 +706,12 @@ void on_user_logon(interactive_t* user) {
 
   master = master_ob;
   add_ref(master_ob, "new_user");
+  // connect() is LPC: it can reject the user, which removes the session and
+  // frees `user`. Capture the peer text first and track the session identity so
+  // the failure path never dereferences a freed interactive.
+  const std::string peer_address =
+      sockaddr_to_string(reinterpret_cast<sockaddr*>(&user->addr), user->addrlen);
+  const interactive_t* const session = user;
   push_number(user->local_port);
   set_eval(max_eval_cost);
   ret = safe_apply_master_ob(APPLY_CONNECT, 1);
@@ -714,10 +720,11 @@ void on_user_logon(interactive_t* user) {
   set_command_giver(nullptr);
   if (ret == nullptr || ret == (svalue_t*)-1 || ret->type != T_OBJECT || !master_ob->interactive) {
     debug_message("Can not accept connection from %s due to error in connect().\n",
-                  sockaddr_to_string(reinterpret_cast<sockaddr*>(&user->addr), user->addrlen));
-    if (master_ob->interactive) {
+                  peer_address.c_str());
+    if (master_ob->interactive == session) {
       remove_interactive(master_ob, 0);
     }
+    free_object(&master, "new_user");
     return;
   }
   /*
@@ -1112,12 +1119,16 @@ void add_message(object_t* who, const char* data, int len) {
     }
 #ifdef SHADOW_CATCH_MESSAGE
     if (shadow_catch_message(who, data)) {
-      if (CONFIG_INT(__RC_SNOOP_SHADOWED__)) {
+      // The shadow callback is LPC and may have removed this session.
+      if (CONFIG_INT(__RC_SNOOP_SHADOWED__) && IP_VALID(ip, who)) {
         handle_snoop(data, len, ip);
       }
       return;
     }
 #endif
+    if (!IP_VALID(ip, who)) {
+      return;
+    }
     handle_snoop(data, len, ip);
     add_message_calls++;
     return;
@@ -1159,15 +1170,18 @@ void add_message(object_t* who, const char* data, int len) {
 
 #ifdef SHADOW_CATCH_MESSAGE
   /*
-   * shadow handling.
+   * shadow handling. The callback is LPC and may have removed this session.
    */
   if (shadow_catch_message(who, data)) {
-    if (CONFIG_INT(__RC_SNOOP_SHADOWED__)) {
+    if (CONFIG_INT(__RC_SNOOP_SHADOWED__) && IP_VALID(ip, who)) {
       handle_snoop(data, len, ip);
     }
     return;
   }
 #endif /* NO_SHADOWS */
+  if (!IP_VALID(ip, who)) {
+    return;
+  }
   handle_snoop(data, len, ip);
 
   add_message_calls++;
@@ -2582,13 +2596,17 @@ static void print_prompt(interactive_t* ip) {
     tell_object(ip->ob, ip->prompt, strlen(ip->prompt));
   }
 #endif
-  else if (!apply_user_write_prompt_in_owner_frame(ip)) {
-    /* write_prompt() is LPC and may have removed the user. */
-    if (ip->ob == nullptr || (ip->ob->flags & O_DESTRUCTED)) {
+  else {
+    // write_prompt() is LPC and may have removed the user, freeing `ip`.
+    object_t* const prompt_owner = ip->ob;
+    if (apply_user_write_prompt_in_owner_frame(ip)) {
+      return;
+    }
+    if (!IP_VALID(ip, prompt_owner)) {
       return;
     }
     ip->iflags &= ~HAS_WRITE_PROMPT;
-    tell_object(ip->ob, ip->prompt, strlen(ip->prompt));
+    tell_object(prompt_owner, ip->prompt, strlen(ip->prompt));
   }
 } /* print_prompt() */
 
