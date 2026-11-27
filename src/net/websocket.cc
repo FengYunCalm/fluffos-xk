@@ -10,6 +10,7 @@
 #include <array>
 #include <charconv>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <string_view>
 #include <vector>
@@ -26,8 +27,22 @@ enum PROTOCOL_ID {
   WS_TELNET = PROTOCOL_WS_TELNET,
 };
 
+// A vhost serves exactly the certificate it was built with, so a handshake must
+// keep the vhost it was adopted onto. libwebsockets instead re-selects a vhost by
+// SNI name and falls back to the first vhost on the port -- the boot one -- which
+// would serve the old certificate to every named client after a reload. That
+// per-connection swap is removed here; our vhosts never route by SNI.
+static int ws_http_callback(struct lws* wsi, enum lws_callback_reasons reason, void* user, void* in,
+                            size_t len) {
+  if (reason == LWS_CALLBACK_OPENSSL_LOAD_EXTRA_SERVER_VERIFY_CERTS) {
+    SSL_CTX_set_tlsext_servername_callback(static_cast<SSL_CTX*>(user), nullptr);
+    return 0;
+  }
+  return lws_callback_http_dummy(wsi, reason, user, in, len);
+}
+
 static struct lws_protocols protocols[] = {
-    {"http", lws_callback_http_dummy, 0, 0, WS_HTTP},
+    {"http", ws_http_callback, 0, 0, WS_HTTP},
     {"ascii", ws_ascii_callback, sizeof(WebSocketSession), 4096, WS_ASCII},
     {"telnet", ws_telnet_callback, sizeof(WebSocketSession), 4096, WS_TELNET},
     //for backward compatiblity with fluffos 2.x
@@ -63,6 +78,37 @@ static struct lws_http_mount mount = {
     /* .mountpoint_len */ 1,             /* char count */
     /* .basic_auth_login_file */ nullptr,
 };
+
+namespace {
+
+constexpr const char* kWsCiphers =
+    "ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:"
+    "ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:DHE-"
+    "RSA-AES128-GCM-SHA256:DHE-RSA-AES256-GCM-SHA384";
+
+// The TLS vhost options, in one place so a reloaded vhost is configured exactly
+// like the boot vhost: a reload must not silently drop a protocol floor or the
+// cipher policy.
+void fill_ws_tls_info(struct lws_context_creation_info* info, const port_def_t* port) {
+  info->options |= LWS_SERVER_OPTION_DO_SSL_GLOBAL_INIT;
+  info->options |= LWS_SERVER_OPTION_ALLOW_NON_SSL_ON_SSL_PORT;
+  info->options |= LWS_SERVER_OPTION_REDIRECT_HTTP_TO_HTTPS;
+  info->ssl_cipher_list = kWsCiphers;
+  info->ssl_cert_filepath = port->tls_cert.c_str();
+  info->ssl_private_key_filepath = port->tls_key.c_str();
+  info->ssl_options_clear = SSL_OP_CIPHER_SERVER_PREFERENCE;
+  info->ssl_options_set = SSL_OP_NO_SSLv2 | SSL_OP_NO_SSLv3;
+  info->ssl_min_proto_version = kTlsMinimumProtocolVersion;
+}
+
+}  // namespace
+
+static const char* current_ws_vhost_name(const port_def_t* port) {
+  if (port != nullptr && !port->lws_vhost_name.empty()) {
+    return port->lws_vhost_name.c_str();
+  }
+  return "default";
+}
 
 void lws_log(int severity, const char* msg) {
   if (severity == LLL_ERR) {
@@ -100,18 +146,7 @@ struct lws_context* init_websocket_context(event_base* base, port_def_t* port) {
   info.options = LWS_SERVER_OPTION_LIBEVENT | LWS_SERVER_OPTION_VALIDATE_UTF8;
 
   if (!port->tls_cert.empty() && !port->tls_key.empty()) {
-    info.options |= LWS_SERVER_OPTION_DO_SSL_GLOBAL_INIT;
-    info.options |= LWS_SERVER_OPTION_ALLOW_NON_SSL_ON_SSL_PORT;
-    info.options |= LWS_SERVER_OPTION_REDIRECT_HTTP_TO_HTTPS;
-    info.ssl_cipher_list =
-        "ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:"
-        "ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:DHE-"
-        "RSA-AES128-GCM-SHA256:DHE-RSA-AES256-GCM-SHA384";
-    info.ssl_cert_filepath = port->tls_cert.c_str();
-    info.ssl_private_key_filepath = port->tls_key.c_str();
-    info.ssl_options_clear = SSL_OP_CIPHER_SERVER_PREFERENCE;
-    info.ssl_options_set = SSL_OP_NO_SSLv2 | SSL_OP_NO_SSLv3;
-    info.ssl_min_proto_version = kTlsMinimumProtocolVersion;
+    fill_ws_tls_info(&info, port);
   }
   // info.options |= LWS_SERVER_OPTION_HTTP_HEADERS_SECURITY_BEST_PRACTICES_ENFORCE;
   info.user = (void*)port;
@@ -122,6 +157,10 @@ struct lws_context* init_websocket_context(event_base* base, port_def_t* port) {
     lwsl_err("lws init failed\n");
     return nullptr;
   }
+
+  // Boot adopts onto the vhost lws names "default"; a reload moves the name to
+  // the newest "tls-N" vhost.
+  port->lws_vhost_name = "default";
 
   std::string res;
   for (auto& p : protocols) {
@@ -145,7 +184,8 @@ struct lws* init_user_websocket(struct lws_context* context, evutil_socket_t fd)
   // vhost, which carries none of our ws protocols; lws_adopt_socket() adopts
   // onto the list head, so adopt explicitly onto our own vhost instead.
   // (Upstream 8fe05a5d.)
-  auto* vhost = lws_get_vhost_by_name(context, "default");
+  auto* vhost = lws_get_vhost_by_name(
+      context, current_ws_vhost_name(static_cast<port_def_t*>(lws_context_user(context))));
   if (!vhost) {
     return nullptr;
   }
@@ -457,7 +497,52 @@ bool websocket_get_client_address(struct lws* wsi, const port_def_t* port,
 }
 
 void close_websocket_context(struct lws_context* context) {
-  lws_context_destroy(context);
+  if (context != nullptr) {
+    if (auto* port = static_cast<port_def_t*>(lws_context_user(context))) {
+      port->lws_vhost_name.clear();
+    }
+    lws_context_destroy(context);
+  }
+}
+
+int reload_websocket_tls(port_def_t* port) {
+  if (port == nullptr || port->lws_context == nullptr || port->tls_cert.empty() ||
+      port->tls_key.empty()) {
+    return 1;
+  }
+
+  // Load the on-disk chain with the same loader the boot path and the telnet
+  // reload use. It also proves the key matches the certificate, so a broken
+  // renewal fails here and the running vhost is never touched.
+  SSL_CTX* probe = tls_server_init(port->tls_cert, port->tls_key);
+  if (probe == nullptr) {
+    return 2;
+  }
+  tls_server_close(probe);
+
+  std::string name;
+  for (int generation = 1;; generation++) {
+    name = "tls-" + std::to_string(generation);
+    if (lws_get_vhost_by_name(port->lws_context, name.c_str()) == nullptr) {
+      break;
+    }
+  }
+
+  struct lws_context_creation_info info = {0};
+  fill_ws_tls_info(&info, port);
+  info.vhost_name = name.c_str();
+  info.port = CONTEXT_PORT_NO_LISTEN_SERVER;
+
+  if (lws_create_vhost(port->lws_context, &info) == nullptr) {
+    return 2;
+  }
+
+  // Sessions that already handshook stay on the previous vhost, which keeps
+  // serving them for the rest of the process: lws_vhost_destroy() closes every
+  // session still bound to a vhost, so an old vhost is left alone. One vhost
+  // per reload is a few KB, and reloads are rare.
+  port->lws_vhost_name = name;
+  return 0;
 }
 
 void close_user_websocket(struct lws* wsi) {

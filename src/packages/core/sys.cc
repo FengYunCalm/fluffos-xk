@@ -1,6 +1,9 @@
 #include "base/package_api.h"
 
 #include "net/tls.h"
+#ifdef F_SYS_RELOAD_TLS
+#include "net/websocket.h"
+#endif
 
 #include <iterator>
 
@@ -90,7 +93,17 @@ void f_sys_reload_tls() {
     error("Invalid port index: %" LPC_INT_FMTSTR_P "\n", port_index_display);
   }
   if (port->kind == PORT_TYPE_WEBSOCKET) {
-    error("Reloading websocket TLS config is not supported for port %d.\n", port->port);
+    // A wss reload cannot mutate the live SSL_CTX in place: new clients would
+    // still see the boot leaf. reload_websocket_tls() probes the on-disk chain
+    // and only then adopts new sessions onto a fresh vhost, so sessions that
+    // already handshook stay connected on the old one.
+    const int rc = reload_websocket_tls(port);
+    if (rc == 1) {
+      error("Port %" LPC_INT_FMTSTR_P " is not TLS enabled\n", port_index_display);
+    }
+    if (rc != 0) {
+      error("Failed to reload TLS context for port %d\n", port->port);
+    }
   } else {
     if (port->ssl == nullptr) {
       error("Port %" LPC_INT_FMTSTR_P " is not TLS enabled\n", port_index_display);
@@ -105,7 +118,7 @@ void f_sys_reload_tls() {
     auto* old_ctx = port->ssl;
     tls_server_close(old_ctx);
     port->ssl = ctx;
-    debug_message("Reloading TLS config for port %d.\n", port->port);
   }
+  debug_message("Reloading TLS config for port %d.\n", port->port);
 }
 #endif

@@ -43,6 +43,9 @@ struct port_def_t {
   struct evconnlistener* ev_conn;
   // websocket context
   struct lws_context* lws_context;
+  // Vhost new connections are adopted onto: "default" at boot, "tls-N" after a
+  // sys_reload_tls(). Sessions that already handshook keep their vhost.
+  std::string lws_vhost_name;
   // ssl context
   SSL_CTX* ssl;
   std::string tls_cert;

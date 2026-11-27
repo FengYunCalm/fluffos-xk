@@ -40,6 +40,7 @@ CASES = {
     **{f"{policy}-{transport}-{protocol}": (policy, transport, protocol)
        for policy in ("untrusted", "trusted") for transport in ("ws", "wss")
        for protocol in ("ascii", "telnet")},
+    "tls-reload": ("tls-reload", "wss", "ascii"),
 }
 
 
@@ -514,6 +515,95 @@ def probe_proxy(probe: DriverProbe, policy: str, transport: str, protocol: str) 
     return checks
 
 
+def probe_peer_certificate(peer: Peer) -> bytes:
+    certificate = peer.socket.getpeercert(binary_form=True)
+    require(certificate is not None, "peer presented no certificate")
+    return certificate
+
+
+def write_replacement_certificate(directory: Path) -> Path:
+    """Write a fresh self-signed pair over etc/cert.pem and etc/key.pem."""
+    certificate = directory / "cert.pem"
+    key = directory / "key.pem"
+    generated = subprocess.run(
+        ["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
+         "-keyout", str(key), "-out", str(certificate), "-subj", "/CN=localhost",
+         "-addext", "basicConstraints=critical,CA:TRUE",
+         "-addext", "subjectAltName=DNS:localhost"],
+        capture_output=True, check=False,
+    )
+    require(generated.returncode == 0,
+            f"openssl could not generate a certificate: {generated.stderr!r}")
+    return certificate
+
+
+def probe_tls_reload(probe: DriverProbe) -> list[str]:
+    """Reload the wss certificate under live traffic.
+
+    The sandbox mudlib owns etc/cert.pem, so a renewal can be simulated while
+    sessions are connected: the running session must survive the reload, a new
+    session must present the renewed certificate, and a PEM the loader rejects
+    must fail the reload without disturbing either.
+    """
+    checks = []
+    control = probe.peer("ws", "ascii")
+    control.expect(b"READY 127.0.0.1\n")
+    peer = probe.peer("wss", "ascii")
+    peer.expect(b"READY 127.0.0.1\n")
+    boot_certificate = probe_peer_certificate(peer)
+    checks.append("initial-cert")
+
+    etc = Path("etc")
+    boot_certificate_pem = (etc / "cert.pem").read_bytes()
+    boot_key_pem = (etc / "key.pem").read_bytes()
+    renewed_certificate_pem = write_replacement_certificate(etc)
+    renewed_pem = renewed_certificate_pem.read_text()
+    renewed_der = ssl.PEM_cert_to_DER_cert(renewed_pem)
+
+    peer.send_command("reload-tls")
+    peer.expect(b"TLS_RELOAD:ok\n")
+    checks.append("reload")
+
+    # The session that handshook before the reload keeps working.
+    peer.send_command("hello after-reload")
+    peer.expect(b"ECHO hello after-reload\n")
+    checks.append("old-session-alive")
+
+    renewed = probe.peer("wss", "ascii")
+    renewed.expect(b"READY 127.0.0.1\n")
+    presented = probe_peer_certificate(renewed)
+    require(presented != boot_certificate, "a new wss session still sees the boot certificate")
+    require(presented == renewed_der, "a new wss session did not present the renewed certificate")
+    checks.append("new-session-new-cert")
+
+    # A PEM the loader rejects fails the call and leaves the live vhost alone.
+    (etc / "cert.pem").write_text("not a certificate\n")
+    peer.send_command("reload-tls")
+    rejection = peer.line()
+    require(b"TLS_RELOAD:error" in rejection, f"corrupt PEM reload did not fail: {rejection!r}")
+    checks.append("bad-cert-rejected")
+    peer.send_command("hello after-bad-reload")
+    peer.expect(b"ECHO hello after-bad-reload\n")
+    checks.append("old-session-still-alive")
+
+    # Put the good renewal back on disk: a rejected reload must leave the live
+    # vhost on it, so a fresh session still presents the renewed certificate.
+    (etc / "cert.pem").write_text(renewed_pem)
+    survivor = probe.peer("wss", "ascii")
+    survivor.expect(b"READY 127.0.0.1\n")
+    require(probe_peer_certificate(survivor) == renewed_der,
+            "the live vhost lost the renewed certificate after a failed reload")
+    checks.append("vhost-kept-renewed-cert")
+
+    (etc / "cert.pem").write_bytes(boot_certificate_pem)
+    (etc / "key.pem").write_bytes(boot_key_pem)
+
+    for remaining in (peer, renewed, survivor):
+        remaining.close()
+    probe.finish(control)
+    return checks
+
+
 def run_probe(driver: str, case: str) -> None:
     require(Path(".fluffos-test-sandbox").is_file(), "probe requires a runner sandbox")
     policy, transport, protocol = CASES[case]
@@ -526,6 +616,8 @@ def run_probe(driver: str, case: str) -> None:
             checks = probe_interactive_efuns(probe)
         elif policy == "callback-destruct":
             checks = probe_callback_destruct(probe, transport, protocol)
+        elif policy == "tls-reload":
+            checks = probe_tls_reload(probe)
         else:
             checks = probe_proxy(probe, policy, transport, protocol)
         report = {"case": case, "checks": checks, "driver_returncode": probe.process.returncode}
@@ -583,7 +675,10 @@ class WebsocketTest(unittest.TestCase):
         report = json.loads(reports[0])
         self.assertEqual(report["case"], self.case)
         self.assertEqual(report["driver_returncode"], 0)
-        if policy == "u11-interactive":
+        if policy == "tls-reload":
+            expected = ["initial-cert", "reload", "old-session-alive", "new-session-new-cert",
+                        "bad-cert-rejected", "old-session-still-alive", "vhost-kept-renewed-cert"]
+        elif policy == "u11-interactive":
             expected = ["printf", "message", "notify-fail", "get-char",
                         "telnet-nop", "telnet-ga", "telnet-msp-oob"]
         elif policy == "callback-destruct":
