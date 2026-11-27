@@ -656,9 +656,14 @@ target_link_libraries(libdriver PUBLIC ${ICU_LIBRARIES})
 
 # Platform Libraries
 
-# Winsocks
+# Winsocks. A static OpenSSL (4.x ships no dynamic default on Windows) also
+# pulls in the Windows crypto/CAS APIs, which MSVC links implicitly but MinGW
+# does not.
 IF (WIN32)
   target_link_libraries(libdriver PUBLIC ws2_32)
+  IF (OPENSSL_USE_STATIC_LIBS)
+    target_link_libraries(libdriver PUBLIC crypt32 bcrypt)
+  ENDIF ()
 ENDIF ()
 
 if(NOT WIN32)

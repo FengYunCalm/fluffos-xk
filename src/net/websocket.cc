@@ -136,6 +136,11 @@ struct lws_context* init_websocket_context(event_base* base, port_def_t* port) {
 }
 
 struct lws* init_user_websocket(struct lws_context* context, evutil_socket_t fd) {
+  if (fd < 0) {
+    // Adopting an invalid descriptor registers events on it; refuse early.
+    lwsl_err("init_user_websocket: invalid socket descriptor %d\n", static_cast<int>(fd));
+    return nullptr;
+  }
   // Since lws v4.3 the context's vhost list is headed by an internal "system"
   // vhost, which carries none of our ws protocols; lws_adopt_socket() adopts
   // onto the list head, so adopt explicitly onto our own vhost instead.
@@ -153,6 +158,11 @@ bool websocket_establish_session(struct lws* wsi, WebSocketSession* session,
 
   auto* port = reinterpret_cast<port_def_t*>(lws_context_user(lws_get_context(wsi)));
   auto fd = lws_get_socket_fd(lws_get_network_wsi(wsi));
+  if (fd < 0) {
+    // A session without a usable descriptor cannot be driven by the backend.
+    lwsl_err("LWS_CALLBACK_ESTABLISHED: invalid socket descriptor %d\n", static_cast<int>(fd));
+    return false;
+  }
 
   sockaddr_storage address = {};
   socklen_t address_length = sizeof(address);

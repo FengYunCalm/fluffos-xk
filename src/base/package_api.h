@@ -36,7 +36,9 @@
 #ifdef PACKAGE_PARSER
 #include "include/parser_error.h"
 #endif
-#ifdef PACKAGE_SOCKETS
+/* socket_err.h only defines error codes, but the external package shares the
+ * socket teardown helpers, so both configurations need it. */
+#if defined(PACKAGE_SOCKETS) || defined(PACKAGE_EXTERNAL)
 #include "include/socket_err.h"
 #endif
 

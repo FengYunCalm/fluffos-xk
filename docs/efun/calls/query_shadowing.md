@@ -6,19 +6,20 @@ title: calls / query_shadowing
 
 ### NAME
 
-    shadowp()  -  determine  whether  or  not  a  given object it shadowing
-    another
+    query_shadowing() - return the object that a given object shadows
 
 ### SYNOPSIS
 
-    object shadowp( object ob );
+    object query_shadowing( object ob );
 
 ### DESCRIPTION
 
-    Returns the object that 'ob' is shadowing, or zero (0)  if  it  is  not
+    Returns the object that 'ob' is shadowing, or zero (0) if it is not
     shadowing any object.
+
+    The returned object is an ordinary reference; destructing it or 'ob'
+    ends the shadowing relation.
 
 ### SEE ALSO
 
-    shadow(3), objectp(3), valid_shadow(4)
-
+    shadow(3), shadowp(3), objectp(3), valid_shadow(4)

@@ -45,8 +45,11 @@ void do_tests() {
   ASSERT_EQ(sizeof(hash("blake2s256", "12345")), 64);
   ASSERT_EQ(sizeof(hash("blake2b512", "12345")), 128);
 
-  // Test other algorithms
-  ASSERT_EQ(sizeof(hash("sm3", "12345")), 64);
+  // Test other algorithms. SM3 is only present when the crypto provider offers
+  // it, so an unavailable digest is skipped rather than failing.
+  if (!catch(hash("sm3", "12345"))) {
+    ASSERT_EQ(sizeof(hash("sm3", "12345")), 64);
+  }
 
   // Test some specific known values for SHA3-256
   ASSERT_EQ(
