@@ -1234,6 +1234,11 @@ static void handle_include(char* name, int global) {
   if (++incnum == MAX_INCLUDE_DEPTH) {
     include_error("Maximum include depth exceeded.", global);
   } else if ((f = inc_open(buf, sizeof(buf), name, delim == '"')) != -1) {
+    // Optional master hook: include_file(file, included). Masters without it
+    // return -1 and are skipped; the path keeps its source spelling (#2440).
+    copy_and_push_string(current_file);
+    copy_and_push_string(buf);
+    (void)safe_apply_master_ob(APPLY_INCLUDE_FILE, 2);
     is = reinterpret_cast<incstate_t*>(
         DMALLOC(sizeof(incstate_t), TAG_COMPILER, "handle_include: 1"));
     is->stream = current_stream.release();

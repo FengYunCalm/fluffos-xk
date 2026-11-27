@@ -443,3 +443,22 @@ int valid_database(object ob, string action, mixed *info) {
 string object_name(object ob) {
   return ob->name();
 }
+
+// Dependency-tracking hooks (F08). Both are optional for a mudlib: the driver
+// skips them when they are absent. inherit_program() may return 0 to refuse an
+// inheritance edge; include_file() is observation only.
+private int hook_calls;
+
+int inherit_program(string file, string inherited) {
+  hook_calls++;
+  return strsrch(inherited, "veto_me") == -1;
+}
+
+int include_file(string file, string included) {
+  hook_calls++;
+  return 1;
+}
+
+int query_hook_calls() {
+  return hook_calls;
+}

@@ -8,6 +8,8 @@
 #include "compiler/internal/generate.h"
 #include "compiler/internal/grammar_rules.h"
 
+extern svalue_t* safe_apply_master_ob(int, int);
+
 void rule_program(parse_node_t* $$) {
   comp_trees[TREE_MAIN] = $$;
 }
@@ -48,6 +50,21 @@ bool rule_inheritence(parse_node_t** $$, int $1, char* $3) {
     inherit_file = alloc_cstring($3, "inherit");
     /* Return back to load_object() */
     return true;
+  }
+  // Optional master hook: inherit_program(file, inherited) observes or vetoes
+  // every inheritance edge. A master without it returns -1 and nothing happens,
+  // so existing mudlibs are unaffected.
+  copy_and_push_string(current_file);
+  copy_and_push_string($3);
+  {
+    svalue_t* verdict = safe_apply_master_ob(APPLY_INHERIT_PROGRAM, 2);
+    if (verdict != (svalue_t*)-1 && verdict != nullptr && verdict->type == T_NUMBER &&
+        verdict->u.number == 0) {
+      yyerror("inherit_program() rejected inheriting %s.", $3);
+      scratch_free($3);
+      inherit_file = nullptr;
+      return true;
+    }
   }
   scratch_free($3);
   inherit.prog = ob->prog;

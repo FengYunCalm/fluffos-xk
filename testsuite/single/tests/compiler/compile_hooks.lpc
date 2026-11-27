@@ -1,0 +1,32 @@
+// The optional master hooks report every inheritance and include edge, and
+// inherit_program() can refuse one.
+string dir = "/single/tests/compiler/hook_tmp";
+
+void do_tests() {
+  int before;
+
+  write_file(dir + "_base.lpc", "int base_value() { return 7; }\n", 1);
+  write_file(dir + "_inc.h", "#define HOOK_INCLUDED 1\n", 1);
+
+  before = master()->query_hook_calls();
+  write_file(dir + "_ok.lpc",
+    "#include \"/single/tests/compiler/hook_tmp_inc.h\"\n"
+    "inherit \"/single/tests/compiler/hook_tmp_base\";\n"
+    "int use() { return base_value() + HOOK_INCLUDED; }\n", 1);
+  ASSERT(load_object(dir + "_ok") != 0);
+  ASSERT(master()->query_hook_calls() >= before + 2);
+
+  // The inherited file exists; only the master hook refuses the edge, so the
+  // compile error must name the hook.
+  write_file(dir + "_veto_me.lpc", "int vetoed() { return 1; }\n", 1);
+  write_file(dir + "_veto.lpc",
+    "inherit \"/single/tests/compiler/hook_tmp_veto_me\";\nint use() { return 0; }\n", 1);
+  ASSERT(stringp(catch(load_object(dir + "_veto"))));
+  ASSERT(find_object(dir + "_veto") == 0);
+
+  rm(dir + "_ok.lpc");
+  rm(dir + "_veto.lpc");
+  rm(dir + "_veto_me.lpc");
+  rm(dir + "_base.lpc");
+  rm(dir + "_inc.h");
+}
