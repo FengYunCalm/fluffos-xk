@@ -1,0 +1,27 @@
+// Read-only engine counters: allocation totals, apply-cache traffic and the
+// owner queue depth, plus deltas since a recorded baseline.
+void do_tests() {
+  mapping snapshot;
+  int arrays_before;
+
+  snapshot = lpc_vm_profile_snapshot();
+  ASSERT(mapp(snapshot));
+  ASSERT_EQ(0, snapshot["baseline_armed"]);
+  ASSERT(intp(snapshot["objects_allocated"]));
+  ASSERT(intp(snapshot["arrays"]));
+  ASSERT(intp(snapshot["mappings"]));
+  ASSERT(intp(snapshot["strings_live"]));
+  ASSERT(intp(snapshot["apply_cache_lookups"]));
+  ASSERT(intp(snapshot["owner_queue_depth"]));
+  ASSERT(snapshot["gametick"] > 0);
+
+  // Taking a baseline makes the deltas available.
+  lpc_vm_profile_control();
+  arrays_before = lpc_vm_profile_snapshot()["arrays"];
+  allocate(16);
+  snapshot = lpc_vm_profile_snapshot();
+  ASSERT_EQ(1, snapshot["baseline_armed"]);
+  ASSERT(intp(snapshot["delta_arrays"]));
+  ASSERT_EQ(arrays_before - snapshot["arrays"], -snapshot["delta_arrays"]);
+  ASSERT(snapshot["arrays"] >= arrays_before);
+}

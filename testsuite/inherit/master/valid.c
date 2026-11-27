@@ -99,6 +99,14 @@ int valid_pluralize(object caller, mixed what, string plural) {
   return 1;
 }
 
+// valid_vm_profile: gate for the read-only engine counter efuns.
+//
+// returns: 1 if the caller may take measurements, 0 if not.
+
+int valid_vm_profile(object caller) {
+  return 1;
+}
+
 // valid_seteuid: determines whether an object ob can become euid str.
 // returns: 1 if seteuid() may succeed, 0 if not.
 
