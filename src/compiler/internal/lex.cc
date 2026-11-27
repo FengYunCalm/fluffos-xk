@@ -2755,6 +2755,33 @@ int yylex() {
           }
           SAVEC;
         }
+        // Scientific notation: 1e3, 2.5e-2, 6.02E23. The exponent needs at
+        // least one digit, otherwise the 'e' belongs to a following token.
+        if (c == 'e' || c == 'E') {
+          char* after_e = outp;
+          char sign = 0;
+          if (*outp == '+' || *outp == '-') {
+            sign = *outp;
+            after_e = outp + 1;
+          }
+          if (isdigit(*after_e)) {
+            is_float = 1;
+            c = 'e';
+            SAVEC;
+            if (sign != 0) {
+              c = sign;
+              SAVEC;
+              outp++;
+            }
+            while (isdigit(*outp)) {
+              c = *outp++;
+              SAVEC;
+            }
+            // Consume the stopping char so the shared outp-- below rewinds to
+            // it, exactly like the digit loop that reached this point.
+            c = *outp++;
+          }
+        }
         outp--;
         *yyp = 0;
         char* endptr;

@@ -1,0 +1,15 @@
+// Scientific notation in float literals, matching the syntax contract in
+// tools/lpc-syntax (realLiteral allows an exponent with or without a fraction).
+void do_tests() {
+  ASSERT_EQ(1000.0, 1e3);
+  ASSERT_EQ(1000.0, 1E3);
+  ASSERT_EQ(0.025, 2.5e-2);
+  ASSERT_EQ(0.025, 2.5E-2);
+  ASSERT_EQ(1500.0, 1.5e3);
+  ASSERT_EQ(1.0, 1e0);
+  ASSERT_EQ(2.5, 2.5);
+  // An exponent with no digits is not part of the number: "1e" lexes as the
+  // integer 1 and then an identifier, which is why the rule needs a digit.
+  ASSERT(floatp(1e3));
+  ASSERT(intp(1));
+}
