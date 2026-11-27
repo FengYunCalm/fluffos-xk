@@ -4,6 +4,7 @@
 /* It is usually better to include "lpc_incl.h" instead of including this
  directly */
 
+#include <utility>
 #include <vector>
 
 #include "vm/internal/base/svalue.h"
@@ -228,6 +229,11 @@ struct lpc_coroutine_t {
   int variable_index_offset;
   long table_index; /* csp->fr.table_index of the async frame (traces) */
   int num_local_variables;
+  /* Temporaries live on the stack at park time (a `foreach` loop keeps its
+   * container, cursor and loop-variable slots there). The interpreter's
+   * statement-boundary check keys on this, so a resumed frame must restore it
+   * or the check fires on the first statement after the await. */
+  int stack_temporaries;
   struct defer_list* defers; /* the async frame's defers */
   svalue_t* frame;           /* owned bitwise copy of [fp .. sp] */
   int frame_size;
@@ -255,6 +261,18 @@ struct lpc_coroutine_t {
    * O(log n). */
   bool registered;
   std::vector<lpc_coroutine_acatch_t> markers; /* outermost first */
+  /* `foreach` keeps its loop variable on the value stack as a T_LVALUE aimed
+   * at one of the frame's own slots. The frame is rebuilt at a different
+   * address on resume, so the target is recorded as an offset here and the
+   * pointer is rebased after the copy. {slot index, target offset from fp} */
+  std::vector<std::pair<int, int>> frame_lvalues;
+  /* `foreach` over a string keeps its cursor in a process-global iterator,
+   * owned by whichever frame is running. Parking hands it over: the owner
+   * slot offset and the codepoint index are saved here and the iterator is
+   * rebuilt on resume, so two suspended loops never share one. */
+  bool string_iterator_saved;
+  int string_iterator_owner_offset;
+  int string_iterator_index;
 };
 
 /* Run an async function body whose call frame (FRAME_ASYNC) is already set

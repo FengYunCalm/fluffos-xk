@@ -10,7 +10,8 @@ title: async / async_db_exec
 
 ### SYNOPSIS
 
-    void async_db_exec( int handle, string sql_query, function callback );
+    mixed async_db_exec( int handle, string sql_query, function callback );
+    promise async_db_exec( int handle, string sql_query );
 
 ### DESCRIPTION
 
@@ -38,7 +39,22 @@ title: async / async_db_exec
     );
     ```
 
+### Promise form
+
+    Called with only the handle and the statement, the same round trip is
+    returned as a promise instead of delivered to a callback:
+
+    ```c
+    mixed rows = await async_db_exec(handle, "select * from players");
+    ```
+
+    The promise fulfils with the statement's row count (the same value the
+    callback receives) and rejects with the database error string. The callback
+    form is unchanged and returns 0; `async_db_exec_promise()` remains the
+    explicit spelling of the promise form.
+
 ### SEE ALSO
 
-    db_commit(3), db_exec(3), db_fetch(3), db_rollback(3), valid_database(4)
+    async_db_exec_promise(3), db_commit(3), db_exec(3), db_fetch(3),
+    db_rollback(3), valid_database(4)
 

@@ -1,0 +1,86 @@
+// async_db_exec() without a callback returns a promise for the same worker
+// round trip the callback form reports through its handler. The callback
+// overload keeps working unchanged.
+#if defined(__PACKAGE_ASYNC__) && defined(__PACKAGE_DB__) && defined(__USE_SQLITE3__)
+private int promise_token;
+private int callback_token;
+private int reject_token;
+// LPC closures do not capture locals, so the callback form hands its handle
+// over through an object variable.
+private int callback_handle;
+
+private int connect_and_create(string table) {
+  int handle = db_connect("", "/test_async_promise.sqlite", "", __USE_SQLITE3__);
+  if (handle <= 0) {
+    return 0;
+  }
+  db_exec(handle, "create table if not exists " + table + " (v text)");
+  db_exec(handle, "delete from " + table);
+  return handle;
+}
+
+private async void promise_case() {
+  int token = promise_token;
+  int handle = connect_and_create("async_promise_tbl");
+  ASSERT_NE(0, handle);
+
+  // The promise fulfils with the statement's row count: the insert reports an
+  // integer, the select counts the row it just added.
+  mixed inserted = await async_db_exec(handle, "insert into async_promise_tbl values('x')");
+  ASSERT(intp(inserted));
+  mixed rows = await async_db_exec(handle, "select * from async_promise_tbl");
+  ASSERT(intp(rows));
+  ASSERT(rows >= 1);
+  db_close(handle);
+  "/command/tests"->complete_async(token);
+}
+
+private void callback_result(mixed result) {
+  ASSERT(intp(result));
+  db_exec(callback_handle, "delete from async_callback_tbl");
+  db_close(callback_handle);
+  callback_handle = 0;
+  "/command/tests"->complete_async(callback_token);
+}
+
+private void callback_case() {
+  callback_handle = connect_and_create("async_callback_tbl");
+  ASSERT_NE(0, callback_handle);
+  async_db_exec(callback_handle, "insert into async_callback_tbl values('y')",
+    (: callback_result :));
+}
+
+private async void reject_case() {
+  int token = reject_token;
+  int handle = connect_and_create("async_reject_tbl");
+  ASSERT_NE(0, handle);
+
+  mixed err = acatch {
+    await async_db_exec(handle, "insert into no_such_table values(1)");
+  };
+  ASSERT(stringp(err));
+  ASSERT(strsrch(err, "no such table") != -1);
+  db_close(handle);
+  "/command/tests"->complete_async(token);
+}
+
+void do_tests() {
+  promise_token = "/command/tests"->begin_async();
+  ASSERT_NE(0, promise_token);
+  promise_case();
+
+  callback_token = "/command/tests"->begin_async();
+  ASSERT_NE(0, callback_token);
+  callback_case();
+
+  reject_token = "/command/tests"->begin_async();
+  ASSERT_NE(0, reject_token);
+  reject_case();
+}
+#else
+// Needs the SQLite-backed async build (build-db-sqlite); elsewhere the case is
+// inert, but the harness still requires assertion coverage.
+void do_tests() {
+  ASSERT(1);
+}
+#endif

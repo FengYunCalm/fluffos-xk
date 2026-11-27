@@ -1165,6 +1165,13 @@ void resume_coroutine(lpc_coroutine_t* coro, promise_t* source) {
   control_stack_t* const async_frame = csp;
   csp->fr.table_index = coro->table_index;
   csp->num_local_variables = coro->num_local_variables;
+  /* Through the accessor, not the context field: the interpreter's
+   * statement-boundary check reads the TLS mirror it keeps in sync. */
+  if (int const delta =
+          coro->stack_temporaries - vm_context().execution.stack_in_use_as_temporary;
+      delta != 0) {
+    vm_context_adjust_stack_temporary_depth(vm_context(), delta);
+  }
   csp->defers = coro->defers;
   coro->defers = nullptr;
   caller_type = coro->caller_type;
@@ -1184,9 +1191,20 @@ void resume_coroutine(lpc_coroutine_t* coro, promise_t* source) {
     memcpy(fp, coro->frame, coro->frame_size * sizeof(svalue_t));
   }
   sp = fp + coro->frame_size - 1;
+  /* Rebase the frame-relative lvalues (foreach loop variables) onto the frame's
+   * new address: the parked copy still holds the old one. */
+  for (const auto& entry : coro->frame_lvalues) {
+    fp[entry.first].u.lvalue = fp + entry.second;
+  }
+  coro->frame_lvalues.clear();
   delete[] coro->frame;
   coro->frame = nullptr;
   coro->frame_size = 0;
+  if (coro->string_iterator_saved) {
+    coro->string_iterator_saved = false;
+    foreach_string_state_restore(fp + coro->string_iterator_owner_offset,
+                                 coro->string_iterator_index);
+  }
 
   for (auto& m : coro->markers) {
     push_control_stack(FRAME_CATCH | FRAME_ASYNC);
@@ -1835,13 +1853,34 @@ void coroutine_await_pending(promise_t* awaited) {
       error("await: too many suspended async functions (limit %d).\n", static_cast<int>(limit));
     }
   }
-  /* transient references into the stacks cannot be parked */
+  /* What a parked frame cannot carry: an error handler (it points at a C++
+   * frame that is gone by the time the frame resumes) and a ref (its lvalue
+   * may address a slot of the frame that is being torn down). Both are
+   * transient structures rather than loop state, so the caller is asked to
+   * bind them to a plain variable first.
+   *
+   * A frame-relative lvalue IS parkable: that is what a `foreach` loop
+   * variable is, and suspending inside a loop body is the main reason to
+   * await inside one. The target slot is recorded as an offset and rebased
+   * after the frame is rebuilt (see resume_coroutine()). */
+  std::vector<std::pair<int, int>> frame_lvalues;
   for (svalue_t* v = fp; v < sp; v++) {
-    if (v->type & kUnparkableStackTags) {
+    if (v->type & (T_ERROR_HANDLER | T_REF)) {
       error(
-          "await: cannot suspend while a reference or lvalue is pending on the stack. "
-          "Inside a `foreach` loop, use an indexed `for` loop instead; for a `ref` "
-          "argument, await into a plain variable first and pass that.\n");
+          "await: cannot suspend while a reference or an error handler is pending on the "
+          "stack. Bind it to a plain variable first and await that.\n");
+    }
+    if (v->type == T_LVALUE) {
+      if (v->u.lvalue >= fp && v->u.lvalue < sp) {
+        frame_lvalues.emplace_back(static_cast<int>(v - fp),
+                                   static_cast<int>(v->u.lvalue - fp));
+      }
+      continue;
+    }
+    if (v->type & (T_LVALUE_BYTE | T_LVALUE_RANGE | T_LVALUE_CODEPOINT)) {
+      error(
+          "await: cannot suspend while an indexed lvalue is pending on the stack. Bind the "
+          "expression to a plain variable first.\n");
     }
   }
 
@@ -1874,6 +1913,7 @@ void coroutine_await_pending(promise_t* awaited) {
   coro->variable_index_offset = variable_index_offset;
   coro->table_index = async_frame->fr.table_index;
   coro->num_local_variables = csp->num_local_variables;
+  coro->stack_temporaries = vm_context().execution.stack_in_use_as_temporary;
   coro->defers = async_frame->defers;
   async_frame->defers = nullptr;
   for (control_stack_t* f = async_frame + 1; f <= csp; f++) {
@@ -1889,6 +1929,14 @@ void coroutine_await_pending(promise_t* awaited) {
   if (n > 0) {
     coro->frame = new svalue_t[n];
     memcpy(coro->frame, fp, n * sizeof(svalue_t));
+  }
+  coro->frame_lvalues = std::move(frame_lvalues);
+  int iterator_owner = 0;
+  int iterator_index = 0;
+  if (foreach_string_state_capture(fp, sp, &iterator_owner, &iterator_index)) {
+    coro->string_iterator_saved = true;
+    coro->string_iterator_owner_offset = iterator_owner;
+    coro->string_iterator_index = iterator_index;
   }
 
   /* registered from the moment it exists: every free_coroutine() erases */

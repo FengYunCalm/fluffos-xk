@@ -77,7 +77,22 @@ not become background work merely because async support is enabled.
 
 ## Suspension boundary
 
-A frame cannot suspend while a transient reference or lvalue is pending on its
-value stack. Store the value in a plain local first, then await or pass it to
-another function. This keeps references valid when the frame is copied to the
-parked coroutine record.
+A frame cannot suspend while a transient reference or an error handler is
+pending on its value stack. Store the value in a plain local first, then await
+or pass it to another function. This keeps references valid when the frame is
+copied to the parked coroutine record.
+
+A `foreach` loop is the exception that matters in practice, and it is
+supported: the loop's container, cursor and loop-variable slot travel with the
+parked frame, the loop variable is rebased onto the frame's new address when
+the body resumes, and a loop over a string hands its codepoint iterator over
+so that two suspended loops never share one.
+
+```c
+async void walk() {
+  foreach (int id in ids) {
+    await async_sleep(10);     // parks inside the loop
+    handle(id);
+  }
+}
+```

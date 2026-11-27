@@ -1310,8 +1310,64 @@ void f_async_getdir_promise() {
 }
 #endif
 
+#ifdef F_ASYNC_DB_EXEC_PROMISE
+/* Submit one parameterless exec and return its promise: the single
+ * implementation behind async_db_exec() without a callback and
+ * async_db_exec_promise(). Takes the handle and SQL from the stack top
+ * (handle, sql) and does not pop them. */
+static promise_t* submit_db_exec_promise(const char* efun) {
+  array_t* info = allocate_empty_array(1);
+  info->item[0].type = T_STRING;
+  info->item[0].subtype = STRING_MALLOC;
+  info->item[0].u.string = string_copy(sp->u.string, efun);
+  valid_database("exec", info);
+
+#ifdef PACKAGE_ASYNC
+  db_lock_mutex();
+#endif
+  uint64_t generation = 0;
+  if (!db_capture_generation((sp - 1)->u.number, &generation)) {
+#ifdef PACKAGE_ASYNC
+    db_unlock_mutex();
+#endif
+    error("Attempt to exec on an invalid database handle\n");
+  }
+#ifdef PACKAGE_ASYNC
+  db_unlock_mutex();
+#endif
+
+  auto* req = make_promise_request(TYPE_NUMBER);
+  req->type = ADBEXEC;
+  req->handle = static_cast<int>((sp - 1)->u.number);
+  req->db_generation = generation;
+  auto const* sql = sp->u.string;
+  bool admitted = admit_request(req, std::strlen(sql), 0);
+  if (admitted) {
+    try {
+      req->data = sql;
+    } catch (...) {
+      reject_request(req, "async request allocation failed");
+      admitted = false;
+    }
+  }
+  req->promise->ref++;
+  if (admitted) {
+    aio_db_exec(req);
+  }
+  return req->promise;
+}
+#endif
+
 #ifdef F_ASYNC_DB_EXEC
 void f_async_db_exec() {
+  /* async_db_exec(handle, sql) -- no callback: hand back a promise. */
+  if (st_num_arg == 2) {
+    promise_t* promise = submit_db_exec_promise("async_db_exec");
+    pop_2_elems();
+    push_refed_promise(promise);
+    return;
+  }
+
   std::unique_ptr<function_to_call_t> cb(new function_to_call_t);
   process_efun_callback(2, cb.get(), F_ASYNC_DB_EXEC);
   if (cb->ob != nullptr) {
@@ -1378,51 +1434,17 @@ void f_async_db_exec() {
   fp_ref_handed_off = true;
   bound_args_handed_off = true;
   pop_2_elems();
+  /* The callback form reports through its handler; the efun's declared result
+   * slot still has to be filled (the two-argument form returns a promise). */
+  push_number(0);
 }
 #endif
 
 #ifdef F_ASYNC_DB_EXEC_PROMISE
 void f_async_db_exec_promise() {
-  array_t* info = allocate_empty_array(1);
-  info->item[0].type = T_STRING;
-  info->item[0].subtype = STRING_MALLOC;
-  info->item[0].u.string = string_copy(sp->u.string, "f_db_exec_promise");
-  valid_database("exec", info);
-
-#ifdef PACKAGE_ASYNC
-  db_lock_mutex();
-#endif
-  uint64_t generation = 0;
-  if (!db_capture_generation((sp - 1)->u.number, &generation)) {
-#ifdef PACKAGE_ASYNC
-    db_unlock_mutex();
-#endif
-    error("Attempt to exec on an invalid database handle\n");
-  }
-#ifdef PACKAGE_ASYNC
-  db_unlock_mutex();
-#endif
-
-  auto* req = make_promise_request(TYPE_NUMBER);
-  req->type = ADBEXEC;
-  req->handle = static_cast<int>((sp - 1)->u.number);
-  req->db_generation = generation;
-  auto const* sql = sp->u.string;
-  bool admitted = admit_request(req, std::strlen(sql), 0);
-  if (admitted) {
-    try {
-      req->data = sql;
-    } catch (...) {
-      reject_request(req, "async request allocation failed");
-      admitted = false;
-    }
-  }
-  req->promise->ref++;
+  promise_t* promise = submit_db_exec_promise("async_db_exec_promise");
   pop_2_elems();
-  push_refed_promise(req->promise);
-  if (admitted) {
-    aio_db_exec(req);
-  }
+  push_refed_promise(promise);
 }
 #endif
 

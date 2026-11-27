@@ -208,6 +208,14 @@ char* get_line_number_if_any(void);
 char* get_line_number(char*, const program_t*);
 void get_line_number_info(const char**, int*);
 void reset_machine(int);
+
+/* `foreach` over a string keeps its cursor in one process-global iterator,
+ * owned by whichever frame is running. An async frame that parks inside such
+ * a loop hands the state over: capture() reports it when the owner slot lies
+ * in [fp, sp) and resets the global, restore() rebuilds the iterator for the
+ * frame being resumed. Both are no-ops outside a string foreach. */
+bool foreach_string_state_capture(svalue_t* fp, svalue_t* sp, int* owner_offset, int* index);
+void foreach_string_state_restore(svalue_t* owner, int index);
 long vm_eval_stack_depth();
 long vm_eval_stack_capacity();
 bool vm_eval_stack_thread_local_storage_ready();

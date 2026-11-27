@@ -8,6 +8,8 @@ mixed async_read_promise(string);
 mixed async_write_promise(string, string, int);
 mixed async_getdir_promise(string);
 #ifdef PACKAGE_DB
-void async_db_exec(int, string, string | function, ...);
+/* Two forms of one efun: with a callback it reports through it (legacy ABI),
+ * without one it returns a promise. */
+mixed async_db_exec(int, string, ...);
 mixed async_db_exec_promise(int, string);
 #endif

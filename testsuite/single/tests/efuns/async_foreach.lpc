@@ -1,19 +1,185 @@
-private int completion_token;
+// `await` inside a `foreach` loop body.
+//
+// The loop keeps its container, cursor and loop-variable slot on the value
+// stack, and the loop variable is a frame-relative lvalue. A parked frame is
+// rebuilt at another address, so the loop state is part of the suspension
+// contract: the container/cursor slots travel with the frame, the lvalue is
+// rebased, and a string loop hands its codepoint iterator over.
+//
+// Every case owns a completion token and asserts inside its own async body.
+#ifdef __PACKAGE_ASYNC__
+private int array_token;
+private int mapping_token;
+private int string_token;
+private int control_token;
+private int nested_token;
+private int acatch_token;
+private int parallel_a_token;
+private int parallel_b_token;
 
-private async int rejected_foreach_suspend() {
-  mixed gate = promise_create();
-  foreach (int value in ({ 1, 2, 3 })) {
-    value += await gate;
+private async void array_case() {
+  int token = array_token;
+  int sum = 0;
+  int iterations = 0;
+
+  foreach (int value in ({ 1, 2, 3, 4 })) {
+    await async_sleep(1);
+    sum += value;
+    iterations++;
   }
-  return 0;
+  ASSERT_EQ(4, iterations);
+  ASSERT_EQ(10, sum);
+  "/command/tests"->complete_async(token);
+}
+
+private async void mapping_case() {
+  int token = mapping_token;
+  int total = 0;
+  string keys = "";
+
+  foreach (string key, int value in ([ "a": 1, "b": 2, "c": 3 ])) {
+    await async_sleep(1);
+    total += value;
+    keys += key;
+  }
+  ASSERT_EQ(6, total);
+  ASSERT_EQ(3, strlen(keys));
+  "/command/tests"->complete_async(token);
+}
+
+private async void string_case() {
+  int token = string_token;
+  string seen = "";
+
+  foreach (int codepoint in "aé") {
+    await async_sleep(1);
+    seen += sprintf("%c", codepoint);
+  }
+  ASSERT_EQ("aé", seen);
+  "/command/tests"->complete_async(token);
+}
+
+private async void control_case() {
+  int token = control_token;
+  int visited = 0;
+  int skipped = 0;
+
+  foreach (int value in ({ 1, 2, 3, 4, 5 })) {
+    await async_sleep(1);
+    if (value == 2) {
+      skipped++;
+      continue;
+    }
+    if (value == 4) {
+      break;
+    }
+    visited++;
+  }
+  ASSERT_EQ(1, skipped);
+  ASSERT_EQ(2, visited); /* 1 and 3 */
+
+  // `return` from inside the loop ends the body with its value.
+  foreach (int value in ({ 1, 2, 3 })) {
+    await async_sleep(1);
+    if (value == 2) {
+      "/command/tests"->complete_async(token);
+      return;
+    }
+  }
+  ASSERT(0); /* unreachable: the loop returns above */
+}
+
+private async void nested_case() {
+  int token = nested_token;
+  int pairs = 0;
+
+  foreach (int outer in ({ 1, 2 })) {
+    foreach (int inner in ({ 10, 20 })) {
+      await async_sleep(1);
+      pairs += outer * inner;
+    }
+  }
+  ASSERT_EQ(90, pairs); /* 10+20+20+40 */
+  "/command/tests"->complete_async(token);
+}
+
+private async void acatch_case() {
+  int token = acatch_token;
+  int failures = 0;
+  int values = 0;
+
+  foreach (int value in ({ 1, 2, 3 })) {
+    mixed err = acatch {
+      await async_sleep(1);
+      if (value == 2) {
+        error("boom\n");
+      }
+      values += value;
+    };
+    if (err) {
+      failures++;
+    }
+  }
+  ASSERT_EQ(1, failures);
+  ASSERT_EQ(4, values); /* 1 + 3 */
+  "/command/tests"->complete_async(token);
+}
+
+// Two frames parked inside their own loops at the same time: each keeps its
+// own cursor, and a string loop must not lose its iterator to the other.
+private async void parallel_a() {
+  int token = parallel_a_token;
+  string seen = "";
+  foreach (int codepoint in "xy") {
+    await async_sleep(2);
+    seen += sprintf("%c", codepoint);
+  }
+  ASSERT_EQ("xy", seen);
+  "/command/tests"->complete_async(token);
+}
+
+private async void parallel_b() {
+  int token = parallel_b_token;
+  string seen = "";
+  foreach (int codepoint in "12") {
+    await async_sleep(1);
+    seen += sprintf("%c", codepoint);
+  }
+  ASSERT_EQ("12", seen);
+  "/command/tests"->complete_async(token);
 }
 
 void do_tests() {
-  completion_token = "/command/tests"->begin_async();
-  promise_catch(rejected_foreach_suspend(), function(mixed reason) {
-    ASSERT(stringp(reason));
-    ASSERT(strsrch(reason, "cannot suspend") != -1);
-    ASSERT(strsrch(reason, "foreach") != -1);
-    "/command/tests"->complete_async(completion_token);
-  });
+  array_token = "/command/tests"->begin_async();
+  ASSERT_NE(0, array_token);
+  array_case();
+
+  mapping_token = "/command/tests"->begin_async();
+  ASSERT_NE(0, mapping_token);
+  mapping_case();
+
+  string_token = "/command/tests"->begin_async();
+  ASSERT_NE(0, string_token);
+  string_case();
+
+  control_token = "/command/tests"->begin_async();
+  ASSERT_NE(0, control_token);
+  control_case();
+
+  nested_token = "/command/tests"->begin_async();
+  ASSERT_NE(0, nested_token);
+  nested_case();
+
+  acatch_token = "/command/tests"->begin_async();
+  ASSERT_NE(0, acatch_token);
+  acatch_case();
+
+  parallel_a_token = "/command/tests"->begin_async();
+  ASSERT_NE(0, parallel_a_token);
+  parallel_a();
+
+  parallel_b_token = "/command/tests"->begin_async();
+  ASSERT_NE(0, parallel_b_token);
+  parallel_b();
 }
+#endif

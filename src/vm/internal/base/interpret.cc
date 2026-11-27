@@ -894,6 +894,30 @@ static FLUFFOS_VM_THREAD_LOCAL struct {
 } global_lvalue_codepoint;
 static FLUFFOS_VM_THREAD_LOCAL svalue_t global_lvalue_codepoint_sv = {T_LVALUE_CODEPOINT};
 
+bool foreach_string_state_capture(svalue_t* fp, svalue_t* sp, int* owner_offset, int* index) {
+  if (global_lvalue_codepoint.owner == nullptr || global_lvalue_codepoint.owner < fp ||
+      global_lvalue_codepoint.owner >= sp) {
+    return false;
+  }
+  *owner_offset = static_cast<int>(global_lvalue_codepoint.owner - fp);
+  *index = global_lvalue_codepoint.index;
+  global_lvalue_codepoint.iter.reset();
+  global_lvalue_codepoint.owner = nullptr;
+  global_lvalue_codepoint.index = 0;
+  return true;
+}
+
+void foreach_string_state_restore(svalue_t* owner, int index) {
+  global_lvalue_codepoint.owner = owner;
+  global_lvalue_codepoint.index = index;
+  global_lvalue_codepoint.iter = std::make_unique<EGCSmartIterator>(
+      owner->u.string, SVALUE_STRLEN(owner));
+  if (!global_lvalue_codepoint.iter->ok()) {
+    global_lvalue_codepoint.iter.reset();
+    error("f_foreach: Invalid utf-8 string.");
+  }
+}
+
 static void copy_range_lvalue_as_rvalue(svalue_t* dest, svalue_t* range_slot) {
   auto* box = range_slot->u.range_lv;
   if (!box || !box->owner) {
