@@ -1,0 +1,15 @@
+// %g picks the shorter of %e and %f for the value's magnitude, so a big or tiny
+// float stays readable without the caller choosing a format.
+void do_tests() {
+  ASSERT_EQ("1000", sprintf("%g", 1000.0));
+  ASSERT_EQ("1000", sprintf("%g", 1e3));
+  ASSERT_EQ("0.0001", sprintf("%g", 1e-4));
+  ASSERT_EQ("1e+06", sprintf("%g", 1e6));
+  ASSERT_EQ("1.5", sprintf("%g", 1.5));
+  ASSERT_EQ("2", sprintf("%g", 2.0));
+  ASSERT_EQ("3.14", sprintf("%.3g", 3.14159));
+
+  // A number argument converts like %f does.
+  ASSERT_EQ("2", sprintf("%g", 2));
+  ASSERT_EQ("%g", sprintf("%%g"));
+}
