@@ -18,6 +18,16 @@ title: internals / set_config
     runtime. Please refer to the "runtime_config.h" include file for a list of
     currently recognized options.
 
+    The call is validated:
+
+    - it may only run on the main thread;
+    - string slots and unknown slots are rejected;
+    - the value must fall in the slot's configured range (size limits accept
+      1 and above, and reject 0 and negative values);
+    - startup-only settings are refused at runtime -- the shared string, object
+      and living hash table sizes, the local-variable slot limit, and the
+      async worker/request/pending-byte limits are fixed at boot.
+
     Note that this only modifies the currently running options and will not
     persist across driver restarts.
 

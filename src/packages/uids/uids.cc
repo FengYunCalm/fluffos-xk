@@ -154,6 +154,8 @@ userid_t* set_root_uid(const char* name) {
   std::lock_guard<std::mutex> lock(uids_mutex);
   auto i = uids.find(root_uid);
   uids.erase(i);
+  // The replaced shared string would otherwise stay allocated forever.
+  free_string(root_uid->name);
   root_uid->name = make_shared_string(name);
   uids.insert(root_uid);
   return root_uid;
@@ -166,6 +168,7 @@ userid_t* set_backbone_uid(const char* name) {
   std::lock_guard<std::mutex> lock(uids_mutex);
   auto i = uids.find(backbone_uid);
   uids.erase(i);
+  free_string(backbone_uid->name);
   backbone_uid->name = make_shared_string(name);
   uids.insert(backbone_uid);
   return backbone_uid;

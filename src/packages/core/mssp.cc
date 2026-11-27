@@ -69,7 +69,8 @@ void on_telnet_do_mssp(interactive_t* ip) {
     }
   }
   if (!tmp) {
-    char num[5] = {};
+    // A player count can need more than four characters plus the terminator.
+    char num[20] = {};
     snprintf(num, sizeof(num), "%d", users_num(true));
     telnet_printf(ip->telnet, reinterpret_cast<const char*>(TELNET_MSSP_VALUE), "PLAYERS", num);
   }

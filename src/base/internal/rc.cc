@@ -50,22 +50,22 @@ const FlagEntry INT_FLAGS[] = {
     {"time to swap", __TIME_TO_SWAP__, 300},
 
     // __COMPILER_STACK_SIZE__
-    {"evaluator stack size", __EVALUATOR_STACK_SIZE__, CFG_EVALUATOR_STACK_SIZE},
+    {"evaluator stack size", __EVALUATOR_STACK_SIZE__, CFG_EVALUATOR_STACK_SIZE, 1},
 
-    {"inherit chain size", __INHERIT_CHAIN_SIZE__, 30},
+    {"inherit chain size", __INHERIT_CHAIN_SIZE__, 30, 1},
     {"maximum evaluation cost", __MAX_EVAL_COST__, 30000000},
     // Locals are addressed by one byte in the bytecode; the setting stays for
     // old config files but can no longer exceed or lower the hard limit.
     {"maximum local variables", __MAX_LOCAL_VARIABLES__, 255, 255, 255},
-    {"maximum call depth", __MAX_CALL_DEPTH__, CFG_MAX_CALL_DEPTH},
+    {"maximum call depth", __MAX_CALL_DEPTH__, CFG_MAX_CALL_DEPTH, 1},
 
-    {"maximum array size", __MAX_ARRAY_SIZE__, 15000},
-    {"maximum buffer size", __MAX_BUFFER_SIZE__, 1 << 20},
-    {"maximum mapping size", __MAX_MAPPING_SIZE__, 150000},
-    {"maximum string length", __MAX_STRING_LENGTH__, 1 << 20},
-    {"maximum bits in a bitfield", __MAX_BITFIELD_BITS__, 12000},
-    {"maximum byte transfer", __MAX_BYTE_TRANSFER__, 1 << 18},
-    {"maximum read file size", __MAX_READ_FILE_SIZE__, 1 << 18},
+    {"maximum array size", __MAX_ARRAY_SIZE__, 15000, 1},
+    {"maximum buffer size", __MAX_BUFFER_SIZE__, 1 << 20, 1},
+    {"maximum mapping size", __MAX_MAPPING_SIZE__, 150000, 1},
+    {"maximum string length", __MAX_STRING_LENGTH__, 1 << 20, 1},
+    {"maximum bits in a bitfield", __MAX_BITFIELD_BITS__, 12000, 1},
+    {"maximum byte transfer", __MAX_BYTE_TRANSFER__, 1 << 18, 1},
+    {"maximum read file size", __MAX_READ_FILE_SIZE__, 1 << 18, 1},
 
     {"hash table size", __SHARED_STRING_HASH_TABLE_SIZE__, 65536, 7001},
     {"object table size", __OBJECT_HASH_TABLE_SIZE__, 4096, 1024},
@@ -205,6 +205,30 @@ int parse_multicore_mode(const char* value) {
 }
 
 }  // namespace
+
+bool runtime_config_int_bounds(int slot, int* min_value, int* max_value) {
+  if (min_value == nullptr || max_value == nullptr || slot < RC_BASE_CONFIG_INT ||
+      slot > RC_LAST_CONFIG_INT) {
+    return false;
+  }
+  /* Startup-only: the tables these size are already allocated, and the local
+   * slot limit is the one-byte bytecode address width. */
+  if (slot == __SHARED_STRING_HASH_TABLE_SIZE__ || slot == __OBJECT_HASH_TABLE_SIZE__ ||
+      slot == __LIVING_HASH_TABLE_SIZE__ || slot == __MAX_LOCAL_VARIABLES__ ||
+      slot == __RC_MAX_ASYNC_WORKERS__ || slot == __RC_MAX_ASYNC_REQUESTS__ ||
+      slot == __RC_MAX_ASYNC_PENDING_BYTES__) {
+    return false;
+  }
+  for (const auto& flag : INT_FLAGS) {
+    if (flag.pos != slot) {
+      continue;
+    }
+    *min_value = flag.minValue;
+    *max_value = flag.maxValue;
+    return true;
+  }
+  return false;
+}
 
 void config_init() {
   int i;

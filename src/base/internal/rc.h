@@ -18,6 +18,11 @@ constexpr int g_num_external_cmds = 100;
 extern char* external_cmd[g_num_external_cmds];
 
 void config_init();
+
+/* Runtime bounds for a config slot that set_config() may change. Returns false
+ * when the slot is not runtime settable: unknown slots, startup-only hash table
+ * sizes and values with a hard-coded range that set_config() must not move. */
+bool runtime_config_int_bounds(int slot, int* min_value, int* max_value);
 void read_config(const char*);
 void print_rc_table();
 

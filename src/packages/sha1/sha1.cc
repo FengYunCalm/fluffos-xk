@@ -79,12 +79,16 @@ void f_sha1() {
   final[i] = 0x80;
   final_length = (i > 55) ? 128 : 64;
 
-  /* Write the 64-bit bit count in big-endian order */
-  final[final_length - 5] = (input_length >> 29) & 0x7;
-  final[final_length - 4] = (input_length >> 21) & 0xff;
-  final[final_length - 3] = (input_length >> 13) & 0xff;
-  final[final_length - 2] = (input_length >> 5) & 0xff;
-  final[final_length - 1] = (input_length << 3) & 0xff;
+  /* Write the 64-bit bit count in big-endian order. The old code emitted only
+   * the low 37 bits (a 32-bit int shifted), so inputs past 256 MB hashed with
+   * a wrong length. */
+  {
+    const uint64_t bit_length = static_cast<uint64_t>(input_length) * 8;
+    for (int byte = 0; byte < 8; byte++) {
+      final[final_length - 8 + byte] =
+          static_cast<unsigned char>((bit_length >> (56 - 8 * byte)) & 0xff);
+    }
+  }
 
   /* Trim the extra bytes off of the input length so that
    * input rounds off to the nearest complete block

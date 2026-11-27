@@ -313,10 +313,10 @@
   - [`src/packages/core/mssp.cc`](../src/packages/core/mssp.cc) 第 71 行 `char num[5]` 最多存 4 位数字（9999），≥10000 在线时 MSSP 上报被静默截断，改为 `char num[20]`；
   - [`src/packages/uids/uids.cc`](../src/packages/uids/uids.cc) 第 151/162 行 `set_root_uid()`/`set_backbone_uid()` 重设时覆盖 `->name = make_shared_string(name)` 前未 `free_string()` 旧字符串，产生内存泄漏。
 
-#### UA-44 — `sha1.cc` 大于 256MB 输入时 32 位 `int` 左移溢出（UB）+ 清理 0 字节死文件 `src/svalue_json.cc`
+#### UA-44 — `sha1.cc` 大于 256MB 输入时 32 位 `int` 左移溢出（UB）+ 清理 0 字节死文件 `svalue_json.cc`（已删除）
 - **P2，静态确认（六审全仓遍历发现）。**
   - [`src/packages/sha1/sha1.cc`](../src/packages/sha1/sha1.cc) 第 65/82–86 行使用有符号 32 位 `int input_length` 做 `input_length << 3` 与 `>> 29`，输入 ≥ 256MB（2^28 字节）时触发有符号左移 UB 并算出错误 SHA1 摘要，改用 `uint64_t bit_len = static_cast<uint64_t>(input_length) * 8` 写完整 8 字节大端长度；
-  - `src/svalue_json.cc` 为 0 字节完全无引用的遗留空文件，顺手删除保持目录整洁。
+  - `svalue_json.cc`（原位于 `src/` 根）为 0 字节完全无引用的遗留空文件，已在 W17 删除。
 
 ---
 

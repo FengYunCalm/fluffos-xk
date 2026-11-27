@@ -1,5 +1,7 @@
 #include "base/package_api.h"
 
+#include "base/internal/rc.h"
+
 int get_config_item(svalue_t* res, svalue_t* arg) {
   // Full 64-bit width: narrowing first wrapped large slot numbers back into
   // the valid range.
@@ -50,10 +52,21 @@ void f_set_config() {
     error("Bad 2nd argument to set_config()\n");
   }
 
-  if (num == __RC_MAX_ASYNC_WORKERS__ || num == __RC_MAX_ASYNC_REQUESTS__ ||
-      num == __RC_MAX_ASYNC_PENDING_BYTES__) {
+  if (!vm_context_is_main_thread()) {
     pop_2_elems();
-    error("Async worker and request limits are startup-only configuration.\n");
+    error("set_config() may only run on the main thread.\n");
+  }
+
+  int min_value = 0;
+  int max_value = 0;
+  if (!runtime_config_int_bounds(num, &min_value, &max_value)) {
+    pop_2_elems();
+    error("This configuration value is startup-only and cannot be changed at runtime.\n");
+  }
+  if (value->u.number < min_value || value->u.number > max_value) {
+    pop_2_elems();
+    error("Configuration value out of range (%lld..%lld).\n", static_cast<long long>(min_value),
+          static_cast<long long>(max_value));
   }
 
   CONFIG_INT(num) = value->u.number;
