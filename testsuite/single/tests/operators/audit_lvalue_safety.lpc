@@ -1,8 +1,16 @@
-// VM lvalue memory-safety regressions (UA-20).
+// VM lvalue memory-safety regressions (UA-20 / RA-02).
 class Pair {
   int x;
   int y;
 }
+
+class Holder {
+  string text;
+}
+
+mapping ga = ([ "slot": 0 ]);
+mixed *outer_array = ({ 0 });
+string range_target = "abcdef";
 
 class Pair make_pair() {
   class Pair p = new(class Pair);
@@ -11,34 +19,59 @@ class Pair make_pair() {
   return p;
 }
 
-mapping ga = ([]);
-
 int drop_the_array() {
   ga = ([]);
   return 0;
 }
 
-string range_target = "abcdef";
+int drop_and_rebuild() {
+  // Release the only reference and immediately allocate fresh mappings so a
+  // stale pointer would land in reused pool memory.
+  ga = ([]);
+  ga = ([ "fresh1": 1, "fresh2": 2, "fresh3": 3 ]);
+  return 0;
+}
 
 string shrink_range_target() {
   range_target = "z";
   return "y";
 }
 
+void write_char(int ref c) {
+  c = 'Z';
+}
+
+void drop_container_then_write(int ref c) {
+  // Release every other reference to the container, then write through the
+  // ref: the ref must keep both the string and its container alive.
+  outer_array = 0;
+  c = 'Q';
+}
+
+void drop_and_write_mapping(int ref c) {
+  ga = ([]);
+  ga = ([ "fresh": 1 ]);
+  c = 'y';
+}
+
+void write_first(int ref a, int ref b) {
+  a = 'y';
+  b = 'z';
+}
+
 void do_tests() {
   class Pair temp;
   int *arr;
   buffer bytes;
-  int i;
   string s;
   mixed err;
+  mapping m;
+  class Holder holder;
 
   // 1. A member lvalue into a temporary class must keep the class alive.
   make_pair()->x = 42;
   temp = make_pair();
   ASSERT_EQ(1, temp->x);
-  // Assigning through a member lvalue of a temporary must not corrupt the
-  // freshly created class either.
   temp = make_pair();
   temp->y = 9;
   ASSERT_EQ(9, temp->y);
@@ -46,9 +79,15 @@ void do_tests() {
   // 2. ||= must keep the container alive while the right-hand side runs.
   arr = ({ 0, 1, 2 });
   ga = ([ "slot": 0 ]);
-  ASSERT_EQ(0, ga["slot"] || drop_the_array());
-  ASSERT_EQ(([]), ga);
+  ASSERT_EQ(0, ga["slot"] ||= drop_and_rebuild());
+  ASSERT_EQ(([ "fresh1": 1, "fresh2": 2, "fresh3": 3 ]), ga);
   ASSERT_EQ(({ 0, 1, 2 }), arr);
+
+  // &&= and ??= run the right-hand side too, so they need the same keep-alive.
+  ga = ([ "slot": 1 ]);
+  ASSERT_EQ(0, ga["slot"] &&= drop_and_rebuild());
+  ASSERT_EQ(0, ga["keep"] ??= drop_the_array());
+  ASSERT_EQ(([]), ga);
 
   // 3. A zero byte lvalue is falsy: b[i] ||= v must assign.
   bytes = allocate_buffer(2);
@@ -62,7 +101,6 @@ void do_tests() {
   ASSERT(stringp(err));
   ASSERT_EQ("z", range_target);
 
-  // A range store whose right-hand side keeps the owner intact still works.
   s = "abcdef";
   s[0..2] = "xyz";
   ASSERT_EQ("xyzdef", s);
@@ -72,4 +110,26 @@ void do_tests() {
   s = "abc";
   ASSERT(stringp(catch(s[0] = 0x100000041)));
   ASSERT_EQ("abc", s);
+
+  // 6. `ref a[0][0]`: the ref keeps the inner string element alive.
+  outer_array = ({ "abc" });
+  write_char(ref outer_array[0][0]);
+  ASSERT_EQ("Zbc", outer_array[0]);
+
+  // 7. `ref m["k"][0]`: same for a mapping-valued container.
+  ga = ([ "k": "abc" ]);
+  drop_and_write_mapping(ref ga["k"][0]);
+  ASSERT_EQ(([ "fresh": 1 ]), ga);
+
+  // 8. `ref c->s[0]`: and for a class member.
+  holder = new (class Holder);
+  holder->text = "abc";
+  write_char(ref holder->text[0]);
+  ASSERT_EQ("Zbc", holder->text);
+
+  // 9. Two refs onto the same string element in one mapping: writing through
+  // both must land on the right characters and leave the mapping usable.
+  ga = ([ "k": "abc" ]);
+  write_first(ref ga["k"][0], ref ga["k"][1]);
+  ASSERT_EQ("yzc", ga["k"]);
 }

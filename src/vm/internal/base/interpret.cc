@@ -268,24 +268,32 @@ static inline void vm_set_execution_frame_fast(object_t* object, program_t* prog
 #endif
 }
 
-void kill_ref(ref_t* ref) {
-  if (ref->sv.type == T_MAPPING && (ref->sv.u.map->count & MAP_LOCKED)) {
-    ref_t* r = global_ref_list;
+// A ref can keep a mapping locked through either its own sv (the indexed
+// container) or parent_sv (the container holding a referenced string slot).
+static bool ref_locks_mapping(const ref_t* ref, const mapping_t* map) {
+  return (ref->sv.type == T_MAPPING && ref->sv.u.map == map) ||
+         (ref->parent_sv.type == T_MAPPING && ref->parent_sv.u.map == map);
+}
 
-    /* if some other ref references this mapping, it needs to remain
-       locked */
-    while (r) {
-      /* the type check matters: refs whose sv is not a mapping (foreach
-       * loop refs, killed refs) carry unrelated or uninitialized u data
-       * that could alias this mapping's address */
-      if (r != ref && r->sv.type == T_MAPPING && r->sv.u.map == ref->sv.u.map) {
-        break;
-      }
-      r = r->next;
+// Unlock `map` only when this ref was the last live ref holding it.
+static void unlock_mapping_unless_held(const ref_t* self, mapping_t* map) {
+  for (ref_t* r = global_ref_list; r; r = r->next) {
+    if (r != self && ref_locks_mapping(r, map)) {
+      return;
     }
-    if (!r) {
-      unlock_mapping(ref->sv.u.map);
-    }
+  }
+  unlock_mapping(map);
+}
+
+void kill_ref(ref_t* ref) {
+  /* Both sv and parent_sv can carry a counted mapping; unlock each at most
+     once and only when no other live ref still holds it. */
+  if (ref->sv.type == T_MAPPING && (ref->sv.u.map->count & MAP_LOCKED)) {
+    unlock_mapping_unless_held(ref, ref->sv.u.map);
+  }
+  if (ref->parent_sv.type == T_MAPPING && ref->parent_sv.u.map != ref->sv.u.map &&
+      (ref->parent_sv.u.map->count & MAP_LOCKED)) {
+    unlock_mapping_unless_held(ref, ref->parent_sv.u.map);
   }
   /* Release the ref's own sv unconditionally: a foreach mapping ref
    * carries its counted mapping there even while lvalue is still null
@@ -296,9 +304,6 @@ void kill_ref(ref_t* ref) {
   /* F_MAKE_REF of s[i] / b[i] / x[a..b] parks the box here so sv can
    * still hold the container. */
   free_svalue(&ref->index_sv, "kill_ref");
-  if (ref->parent_sv.type == T_MAPPING && (ref->parent_sv.u.map->count & MAP_LOCKED)) {
-    unlock_mapping(ref->parent_sv.u.map);
-  }
   free_svalue(&ref->parent_sv, "kill_ref");
   /* Clear the stale tags: when the last T_REF svalue holding this ref_t is
    * later freed, free_svalue() re-enters kill_ref, and the MAP_LOCKED
@@ -970,8 +975,12 @@ void push_indexed_lvalue(int reverse) {
   if (sp->type == T_LVALUE) {
     lv = lvalue_target(sp);
     if (!reverse && lv->type == T_MAPPING) {
+      // find_for_insert() overwrites `lv` with the node's value slot, so the
+      // container has to be captured first: lv->u.map afterwards reads the
+      // stored value, not the mapping.
+      mapping_t* map = lv->u.map;
       sp--;
-      if (!(lv = find_for_insert(lv->u.map, sp, 0))) {
+      if (!(lv = find_for_insert(map, sp, 0))) {
         mapping_too_large();
       }
       free_svalue(sp, "push_indexed_lvalue: 1");
@@ -979,7 +988,7 @@ void push_indexed_lvalue(int reverse) {
       sp->u.lvalue = lv;
 #ifdef REF_RESERVED_WORD
       lv_owner_type = T_MAPPING;
-      lv_owner = reinterpret_cast<refed_t*>(lv->u.map);
+      lv_owner = reinterpret_cast<refed_t*>(map);
 #endif
       return;
     }
@@ -1063,13 +1072,18 @@ void push_indexed_lvalue(int reverse) {
     /* Hence the reference to sp is at least 2 :) */
 
     if (!reverse && (sp->type == T_MAPPING)) {
-      if (!(lv = find_for_insert(sp->u.map, sp - 1, 0))) {
+      // The lvalue points into this mapping, but the stack slot that owns it is
+      // released below. Park a counted reference so the container (and the node
+      // the lvalue addresses) outlives the store.
+      mapping_t* map = sp->u.map;
+      if (!(lv = find_for_insert(map, sp - 1, 0))) {
         mapping_too_large();
       }
-      sp->u.map->ref--;
+      map->ref++;
+      park_lvalue_owner(T_MAPPING, reinterpret_cast<refed_t*>(map));
 #ifdef REF_RESERVED_WORD
       lv_owner_type = T_MAPPING;
-      lv_owner = reinterpret_cast<refed_t*>(sp->u.map);
+      lv_owner = reinterpret_cast<refed_t*>(map);
 #endif
       free_svalue(--sp, "push_indexed_lvalue: 2");
       sp->type = T_LVALUE;
@@ -2598,6 +2612,20 @@ void eval_instruction(char* p) {
             ref->sv.u.refed->ref++;
             if (lv_owner_type == T_MAPPING) {
               (reinterpret_cast<mapping_t*>(lv_owner))->count |= MAP_LOCKED;
+            }
+          }
+          /* A string-character box writes through the slot that holds the
+           * string, so the container around that slot has to stay alive too
+           * (`ref a[i][j]`, `ref m["k"][0]`, `ref c->s[0]`). */
+          if (lv_owner_type == T_STRING && lv_parent &&
+              (lv_parent_type == T_ARRAY || lv_parent_type == T_CLASS ||
+               lv_parent_type == T_MAPPING)) {
+            ref->parent_sv.type = lv_parent_type;
+            ref->parent_sv.subtype = 0;
+            ref->parent_sv.u.refed = lv_parent;
+            lv_parent->ref++;
+            if (lv_parent_type == T_MAPPING) {
+              (reinterpret_cast<mapping_t*>(lv_parent))->count |= MAP_LOCKED;
             }
           }
         } else {
