@@ -1612,8 +1612,11 @@ TEST_F(DriverTest, TestSysReloadTlsPermissionAndThreadMatrix) {
   set_authorized(1);
   EXPECT_EQ(call_reload(4), "ok");
 
-  // Row: main + authorized + websocket TLS port (3) -> stable rejection.
-  EXPECT_NE(call_reload(3).find("websocket"), std::string::npos);
+  // Row: main + authorized + websocket TLS port (3). This driver never binds
+  // ports, so the port has no libwebsockets context to reload and the call
+  // reports it as not TLS enabled instead of half-applying a chain. A live
+  // reload is covered by tools/testsuite/test-websocket.py (tls-reload).
+  EXPECT_NE(call_reload(3).find("not TLS enabled"), std::string::npos);
 
   // Row: main + authorized + non-TLS port (1) -> stable rejection.
   EXPECT_NE(call_reload(1).find("not TLS enabled"), std::string::npos);
