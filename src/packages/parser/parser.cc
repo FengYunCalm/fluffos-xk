@@ -3509,6 +3509,10 @@ void f_parse_my_rules() {
   parse_user = (sp - 2)->u.ob;
   pi = parse_user->pinfo;
   parse_restricted = current_object;
+  // Clear the state a previous sentence may have left behind (parse_sentence()
+  // already does this); without it a stale wildcard/error level changes how
+  // this sentence is reported.
+  found_level = 0;
   parse_sentence((sp - 1)->u.string);
 
   if (best_match) {

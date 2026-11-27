@@ -1625,6 +1625,13 @@ array_t* intersect_array(array_t* a1, array_t* a2) {
     return &the_null_array;
   }
 
+  if (a1 == a2) {
+    /* `a &= a` hands the same array over twice, so the second reference has to
+     * be released here; leaving it behind leaked the array and its contents. */
+    a2->ref--;
+    return a1->ref > 1 ? (a1->ref--, copy_array(a1)) : a1;
+  }
+
   svt_1 = alist_sort(a1);
   // Same normalise+heap-sort step as a1, so reuse it instead of keeping a second
   // copy of the loop here (a new value type must only be taught to one of them).
