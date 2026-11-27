@@ -97,6 +97,32 @@ void funptr_detach_all_for_object(object_t* owner) noexcept {
   }
 }
 
+// Named function pointers are values, not handles: `(: foo :)` written twice
+// must compare equal and be findable with member_array(). Anonymous closures
+// stay distinct, and bound arguments make two pointers different values.
+bool funptr_same_value(const funptr_t* a, const funptr_t* b) {
+  if (a == b) {
+    return true;
+  }
+  if (a->hdr.type != b->hdr.type || a->hdr.owner != b->hdr.owner) {
+    return false;
+  }
+  if (a->hdr.args != nullptr || b->hdr.args != nullptr) {
+    return false;
+  }
+  switch (a->hdr.type & FP_MASK) {
+    case FP_LOCAL:
+      return a->f.local.index == b->f.local.index && a->f.local.prog == b->f.local.prog;
+    case FP_SIMUL:
+      return a->f.simul.index == b->f.simul.index && a->f.simul.prog == b->f.simul.prog;
+    case FP_EFUN:
+      return a->f.efun.index == b->f.efun.index;
+    default:
+      // FP_FUNCTIONAL / FP_ANONYMOUS / variable pointers keep handle identity.
+      return false;
+  }
+}
+
 void dealloc_funp(funptr_t* fp) {
   funptr_unlink(fp);
   program_t* prog = nullptr;
@@ -203,6 +229,47 @@ funptr_t* make_efun_funp(int opcode, svalue_t* args) {
   return fp;
 }
 
+/* A named function pointer is a value: `(: foo :)` written twice must be the
+ * same pointer, or == / member_array() / mapping keys disagree about it. Named,
+ * unbound pointers are therefore interned in their owner's registry; bound
+ * arguments and closures are always fresh. */
+static funptr_t* intern_named_funp(funptr_t* fresh) {
+  object_t* owner = fresh->hdr.owner;
+  if (owner == nullptr || fresh->hdr.args != nullptr) {
+    return fresh;
+  }
+  const short kind = fresh->hdr.type;
+  for (funptr_t* it = owner->funptr_registry_head; it != nullptr; it = it->hdr.registry_next) {
+    if (it == fresh || it->hdr.type != kind || it->hdr.args != nullptr ||
+        it->hdr.state != funptr_hdr_t::lifecycle_state::Live) {
+      continue;
+    }
+    bool same = false;
+    switch (kind & FP_MASK) {
+      case FP_LOCAL:
+        same = it->f.local.index == fresh->f.local.index && it->f.local.prog == fresh->f.local.prog;
+        break;
+      case FP_SIMUL:
+        same = it->f.simul.index == fresh->f.simul.index && it->f.simul.prog == fresh->f.simul.prog;
+        break;
+      case FP_EFUN:
+        same = it->f.efun.index == fresh->f.efun.index && it->f.efun.prog == fresh->f.efun.prog;
+        break;
+      default:
+        break;
+    }
+    if (!same) {
+      continue;
+    }
+    it->hdr.ref++;
+    // The duplicate never entered the registry; release the owner reference and
+    // program func_ref it acquired while being built.
+    dealloc_funp(fresh);
+    return it;
+  }
+  return fresh;
+}
+
 funptr_t* make_lfun_funp(int index, svalue_t* args) {
   funptr_t* fp;
   int newindex;
@@ -237,7 +304,7 @@ funptr_t* make_lfun_funp(int index, svalue_t* args) {
   }
 
   funptr_register(fp);
-  return fp;
+  return intern_named_funp(fp);
 }
 
 funptr_t* make_simul_funp(int index, svalue_t* args) {

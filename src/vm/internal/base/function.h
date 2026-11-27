@@ -91,6 +91,9 @@ void funptr_unlink(funptr_t*) noexcept;
 void funptr_detach_owner(funptr_t*) noexcept;
 void funptr_detach_all_for_object(struct object_t*) noexcept;
 void dealloc_funp(funptr_t*);
+/* Whether two function pointers are the same value (named pointers compare
+ * structurally; bound arguments and closures keep handle identity). */
+bool funptr_same_value(const funptr_t* a, const funptr_t* b);
 void push_refed_funp(funptr_t*);
 void push_funp(funptr_t*);
 void free_funp(funptr_t*);

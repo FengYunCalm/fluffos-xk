@@ -195,7 +195,7 @@ void f_eq() {
     }
 
     case T_FUNCTION: {
-      i = (sp - 1)->u.fp == sp->u.fp;
+      i = funptr_same_value((sp - 1)->u.fp, sp->u.fp);
       free_funp((sp--)->u.fp);
       free_funp(sp->u.fp);
       break;
@@ -563,7 +563,7 @@ void f_ne() {
     }
 
     case T_FUNCTION: {
-      i = (sp - 1)->u.fp != sp->u.fp;
+      i = !funptr_same_value((sp - 1)->u.fp, sp->u.fp);
       free_funp((sp--)->u.fp);
       free_funp(sp->u.fp);
       break;

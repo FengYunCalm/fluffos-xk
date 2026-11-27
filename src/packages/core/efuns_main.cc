@@ -1227,7 +1227,7 @@ void f_member_array() {
           }
           continue;
         case T_FUNCTION:
-          if (find->u.fp == sv->u.fp) {
+          if (funptr_same_value(find->u.fp, sv->u.fp)) {
             break;
           }
           continue;

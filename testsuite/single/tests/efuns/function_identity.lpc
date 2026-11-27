@@ -1,0 +1,35 @@
+// Named function pointers are values: two mentions of the same named function
+// are equal, findable by member_array() and usable as mapping keys. Anonymous
+// closures and bound arguments keep handle identity.
+void target() {}
+
+int one() { return 1; }
+
+void do_tests() {
+  mixed f;
+  mixed g;
+  mixed m;
+
+  f = (: target :);
+  g = (: target :);
+  ASSERT(f == g);
+  ASSERT(!(f != g));
+  ASSERT_EQ(0, member_array(f, ({ g })));
+  ASSERT_EQ(0, member_array((: target :), ({ f, g })));
+
+  // Mapping keys: the second insert overwrites the first.
+  m = ([ f : "first" ]);
+  m[g] = "second";
+  ASSERT_EQ(1, sizeof(m));
+  ASSERT_EQ("second", m[f]);
+
+  // Different named functions stay different.
+  ASSERT(f != (: one :));
+  ASSERT_EQ(-1, member_array((: one :), ({ f })));
+
+  // A bound argument makes a distinct value.
+  ASSERT(f != (: target, 1 :));
+
+  // Anonymous closures keep handle identity.
+  ASSERT((: 1 :) != (: 1 :));
+}
