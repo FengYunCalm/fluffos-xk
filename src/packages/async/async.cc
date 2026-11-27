@@ -976,42 +976,34 @@ void dispatch_finished_request(Request* req, enum atypes type) {
     return;
   }
 
-  auto executor_available = vm_owner_executor_available();
-  auto use_executor =
-      executor_available && !completion_barrier_active.load(std::memory_order_acquire);
   // Promise settlement queues VM microtasks and may resume an LPC coroutine;
   // keep that transition on the main/owner admission path rather than
-  // mutating promise references from an executor worker.
-  if (use_executor && req->promise == nullptr) {
-    auto task_id = vm_owner_enqueue_executor_task(
-        owner, "async_callback", operation.c_str(),
-        [req, type, operation] {
-          handle_finished_request(req, type);
-          cleanup_async_request(req, operation.c_str(), true);
-        },
-        [req, operation] {
-          cleanup_async_request(req, operation.c_str(), true);
-        });
-    if (task_id != 0) {
-      return;
-    }
-  }
-
-  auto task_id = vm_owner_enqueue_main_task(
-      owner, "async_callback", operation.c_str(),
-      [req, type] {
-        handle_finished_request(req, type);
-        free_async_request(req);
-      },
-      [req] {
-        free_async_request(req);
-      },
-      executor_available ? VM_OWNER_MAIN_TASK_EXPLICIT_FALLBACK
-                         : VM_OWNER_MAIN_TASK_OFF_MODE_FALLBACK);
-  if (task_id == 0) {
-    handle_finished_request(req, type);
-    free_async_request(req);
-  }
+  // mutating promise references from an executor worker. A request that carries
+  // a promise always settles on the main thread, as does the completion barrier.
+  const bool use_executor = vm_owner_executor_available() &&
+                            !completion_barrier_active.load(std::memory_order_acquire) &&
+                            req->promise == nullptr;
+  vm_owner_dispatch_or_main(owner, "async_callback", operation.c_str(),
+                            {use_executor ? std::function<void()>([req, type, operation] {
+                               handle_finished_request(req, type);
+                               cleanup_async_request(req, operation.c_str(), true);
+                             })
+                                          : nullptr,
+                             use_executor ? std::function<void()>([req, operation] {
+                               cleanup_async_request(req, operation.c_str(), true);
+                             })
+                                          : nullptr,
+                             [req, type] {
+                               handle_finished_request(req, type);
+                               free_async_request(req);
+                             },
+                             [req] {
+                               free_async_request(req);
+                             },
+                             [req, type] {
+                               handle_finished_request(req, type);
+                               free_async_request(req);
+                             }});
 }
 
 void check_reqs() {

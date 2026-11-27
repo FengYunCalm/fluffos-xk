@@ -157,24 +157,15 @@ void call_heart_beat() {
                                  curr_hb->owner_epoch, "stale");
       continue;
     }
-    auto executor_available = vm_owner_executor_available();
-    if (executor_available) {
-      auto task_id = vm_owner_enqueue_executor_task(ob, "heartbeat", "heart_beat", [ob] {
-        execute_heart_beat(ob);
-      });
-      if (task_id != 0) {
-        curr_hb = nullptr;
-        continue;
-      }
-    }
-    vm_owner_enqueue_main_task(
-        ob, "heartbeat", "heart_beat",
-        [ob] {
-          execute_heart_beat(ob);
-        },
-        nullptr,
-        executor_available ? VM_OWNER_MAIN_TASK_EXPLICIT_FALLBACK
-                           : VM_OWNER_MAIN_TASK_OFF_MODE_FALLBACK);
+    vm_owner_dispatch_or_main(ob, "heartbeat", "heart_beat",
+                              {[ob] {
+                                 execute_heart_beat(ob);
+                               },
+                               nullptr,
+                               [ob] {
+                                 execute_heart_beat(ob);
+                               },
+                               nullptr, nullptr});
     curr_hb = nullptr;
   }
   vm_owner_drain_main_tasks(1024);

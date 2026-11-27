@@ -160,6 +160,23 @@ int64_t vm_owner_main_queue_total_depth();
 uint64_t vm_owner_enqueue_executor_task(object_t* target, const char* task_type,
                                         const char* task_key, std::function<void()> callback,
                                         std::function<void()> drop_callback = nullptr);
+
+// One dispatch shape used by every backend callback that may run on an owner
+// worker: try the owner executor first, otherwise queue the work on the main
+// thread, and run it inline when the queue is unavailable. `inline_run` also
+// covers "nothing was queued" for callers that must not drop the work.
+struct VMOwnerDispatchCallbacks {
+  std::function<void()> executor_run;
+  std::function<void()> executor_drop;
+  std::function<void()> main_run;
+  std::function<void()> main_drop;
+  std::function<void()> inline_run;
+  // Drain the main queue after queuing (0 = leave it to the caller).
+  int drain_limit = 0;
+};
+
+uint64_t vm_owner_dispatch_or_main(object_t* target, const char* task_type, const char* task_key,
+                                   VMOwnerDispatchCallbacks callbacks);
 VMOwnerStringTaskSubmission vm_owner_submit_frozen_string_task(
     object_t* target, const char* task_type, const char* task_key,
     std::function<bool(std::string*)> projector);

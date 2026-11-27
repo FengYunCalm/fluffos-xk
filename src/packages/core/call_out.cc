@@ -440,44 +440,36 @@ void call_out(pending_call_t* cop) {
   }
 
   auto task_key = std::string(callout_task_key(cop));
-  auto executor_available = vm_owner_executor_available();
+  /* Only the owner-executor path takes the due handle out of the tick queue;
+   * a main-queue callback keeps the plain (no-detach) form. */
+  const bool executor_available = vm_owner_executor_available();
   if (executor_available) {
     detach_due_callout_handle(cop);
     release_callout_tick_event(cop);
-    auto task_id = vm_owner_enqueue_executor_task(
-        ob, "call_out", task_key.c_str(),
-        [cop] {
-          execute_call_out(cop, true, true);
-        },
-        [cop] {
-          cleanup_callout(cop, false, true);
-        });
-    if (task_id > 0) {
-      return;
-    }
-    vm_owner_enqueue_main_task(
-        ob, "call_out", task_key.c_str(),
-        [cop] {
-          execute_call_out(cop, true, false);
-        },
-        [cop] {
-          cleanup_callout(cop, false, false);
-        },
-        VM_OWNER_MAIN_TASK_EXPLICIT_FALLBACK);
-    vm_owner_drain_main_tasks(64);
-    return;
   }
 
-  vm_owner_enqueue_main_task(
-      ob, "call_out", task_key.c_str(),
-      [cop] {
-        execute_call_out(cop);
-      },
-      [cop] {
-        cleanup_callout(cop, false, false);
-      },
-      VM_OWNER_MAIN_TASK_OFF_MODE_FALLBACK);
-  vm_owner_drain_main_tasks(64);
+  VMOwnerDispatchCallbacks callbacks;
+  if (executor_available) {
+    callbacks.executor_run = [cop] {
+      execute_call_out(cop, true, true);
+    };
+    callbacks.executor_drop = [cop] {
+      cleanup_callout(cop, false, true);
+    };
+    callbacks.main_run = [cop] {
+      execute_call_out(cop, true, false);
+    };
+  } else {
+    callbacks.main_run = [cop] {
+      execute_call_out(cop);
+    };
+  }
+  callbacks.main_drop = [cop] {
+    cleanup_callout(cop, false, false);
+  };
+  callbacks.drain_limit = 64;
+
+  vm_owner_dispatch_or_main(ob, "call_out", task_key.c_str(), std::move(callbacks));
 }
 
 bool vm_call_out_test_support_run_handle(LPC_INT handle) {

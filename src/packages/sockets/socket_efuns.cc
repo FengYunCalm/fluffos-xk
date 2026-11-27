@@ -1433,36 +1433,23 @@ static void dispatch_socket_queued_callback(object_t* owner, SocketQueuedCallbac
     return;
   }
 
-  auto executor_available = vm_owner_executor_available();
-  if (executor_available) {
-    auto task_id = vm_owner_enqueue_executor_task(
-        owner, "socket_callback", task_key,
-        [task] {
-          execute_socket_queued_callback(task, true);
-        },
-        [task] {
-          cleanup_socket_queued_callback(task, true);
-        });
-    if (task_id != 0) {
-      return;
-    }
-  }
-
-  auto task_id = vm_owner_enqueue_main_task(
-      owner, "socket_callback", task_key,
-      [task] {
-        execute_socket_queued_callback(task);
-      },
-      [task] {
-        free_socket_queued_callback(task);
-      },
-      executor_available ? VM_OWNER_MAIN_TASK_EXPLICIT_FALLBACK
-                         : VM_OWNER_MAIN_TASK_OFF_MODE_FALLBACK);
-  if (task_id == 0) {
-    execute_socket_queued_callback(task);
-    return;
-  }
-  vm_owner_drain_main_tasks(64);
+  vm_owner_dispatch_or_main(owner, "socket_callback", task_key,
+                            {[task] {
+                               execute_socket_queued_callback(task, true);
+                             },
+                             [task] {
+                               cleanup_socket_queued_callback(task, true);
+                             },
+                             [task] {
+                               execute_socket_queued_callback(task);
+                             },
+                             [task] {
+                               free_socket_queued_callback(task);
+                             },
+                             [task] {
+                               execute_socket_queued_callback(task);
+                             },
+                             64});
 }
 
 static const char* socket_release_callback_key(svalue_t* callback) {
