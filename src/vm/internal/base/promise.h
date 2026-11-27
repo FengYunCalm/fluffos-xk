@@ -36,12 +36,34 @@ enum : uint8_t {
   PROMISE_REJECTED = 2,
 };
 
+/* A driver-side reaction: C++ that must observe a settlement without an LPC
+ * closure. The combinators (promise_all/any/race/all_settled) and the timeout
+ * race are its only users. Refcounted because a record may be shared by
+ * several reactions and must outlive whichever settles first.
+ *
+ * `release` runs exactly once, when the last reference is dropped, and owns the
+ * memory: the record is normally the first member of a larger allocation, so
+ * the hook frees the owner (nothing is freed here). */
+struct promise_native_reaction_t {
+  uint32_t ref;
+  void (*deliver)(struct promise_t* source, int rejected, svalue_t* value,
+                  struct promise_native_reaction_t* self);
+  void (*release)(struct promise_native_reaction_t* self);
+  /* Report LPC values the reaction keeps (a partial result array) to
+   * reclaim_objects(); null when the reaction holds none. */
+  void (*visit)(struct promise_native_reaction_t* self, void* visitor);
+  /* Same values for the DEBUGMALLOC ref checker; null when there are none. */
+  void (*mark)(struct promise_native_reaction_t* self);
+};
+
 struct promise_reaction_t {
   struct funptr_t* on_fulfilled;  /* ref held; may be null (pass-through) */
   struct funptr_t* on_rejected;   /* ref held; may be null (pass-through) */
   struct promise_t* next;         /* ref held; chained promise to settle; may be null */
   struct object_t* command_giver; /* ref held; may be null */
   struct lpc_coroutine_t* coro;   /* owned; a parked await to resume; may be null */
+  /* native reaction (one ref held); when set, the fields above are unused */
+  struct promise_native_reaction_t* native;
 };
 
 struct promise_t {
@@ -116,6 +138,10 @@ void promise_resolve_with(promise_t* p, svalue_t* value);
 size_t pending_promise_deliveries();
 void promise_add_reaction(promise_t* p, funptr_t* on_fulfilled, funptr_t* on_rejected,
                           promise_t* next, object_t* giver);
+/* Attach a native reaction. TRANSFERS one reference on `native`. */
+void promise_add_native_reaction(promise_t* p, promise_native_reaction_t* native);
+void promise_native_ref(promise_native_reaction_t* native);
+void promise_native_unref(promise_native_reaction_t* native);
 
 void push_refed_promise(promise_t* p);
 

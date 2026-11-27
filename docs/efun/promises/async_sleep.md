@@ -20,6 +20,10 @@ title: promises / async_sleep
     The delay must be between 0 and one day. The timer keeps its own reference to
     the promise, so an object may drop its own copy while the sleep is pending.
 
+    Cancelling the promise (promise_cancel(), or rejecting it) destroys the
+    pending timer at once rather than letting it fire into a promise nobody
+    waits for any more.
+
 ### EXAMPLE
 
 ```c
@@ -33,4 +37,4 @@ async void retry_loop() {
 
 ### SEE ALSO
 
-    promise_timeout(3), promise_create(3), call_out(3)
+    promise_timeout(3), promise_cancel(3), promise_create(3), call_out(3)

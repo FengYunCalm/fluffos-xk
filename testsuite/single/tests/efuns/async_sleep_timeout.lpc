@@ -1,30 +1,33 @@
 // async_sleep() yields a promise that settles after the delay, and
-// promise_timeout() rejects a promise that is still pending when the timer
-// fires.
+// promise_timeout() returns a derived promise that rejects while the source is
+// still pending.
 //
-// Each async flow owns one completion token, so the harness sees exactly two
-// completions for two started cases.
+// The assertions live INSIDE each async body, right after the await: a
+// completion helper called from nowhere would never run, and do_tests()
+// returning is not completion evidence (only complete_async() is).
 int sleep_token;
 int timeout_token;
-mixed sleep_result;
-mixed timeout_error;
 
 async void sleep_then_record() {
   int token = sleep_token;
 
-  sleep_result = await async_sleep(20);
+  ASSERT_EQ(1, await async_sleep(20));
   "/command/tests"->complete_async(token);
 }
 
 async void timeout_then_record() {
   int token = timeout_token;
   mixed pending = promise_create();
+  mixed timed = promise_timeout(pending, 20, "too slow");
 
-  promise_timeout(pending, 20, "too slow");
-  // A synchronous catch cannot suspend, so the await lives in an acatch.
-  timeout_error = acatch {
-    await pending;
+  ASSERT(timed != pending);
+  mixed err = acatch {
+    await timed;
   };
+  ASSERT(stringp(err));
+  ASSERT(strsrch(err, "too slow") != -1);
+  // A timeout races the source; it never settles it.
+  ASSERT_EQ(0, promise_status(pending));
   "/command/tests"->complete_async(token);
 }
 
@@ -36,10 +39,4 @@ void do_tests() {
   timeout_token = "/command/tests"->begin_async();
   ASSERT_NE(0, timeout_token);
   timeout_then_record();
-}
-
-void complete_sleep_tests() {
-  ASSERT_EQ(1, sleep_result);
-  ASSERT(stringp(timeout_error));
-  ASSERT(strsrch(timeout_error, "too slow") != -1);
 }

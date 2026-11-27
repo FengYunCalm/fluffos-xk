@@ -6,7 +6,7 @@ title: promises / promise_timeout
 
 ### NAME
 
-    promise_timeout - reject a promise that takes too long
+    promise_timeout - race a promise against a deadline
 
 ### SYNOPSIS
 
@@ -14,23 +14,22 @@ title: promises / promise_timeout
 
 ### DESCRIPTION
 
-    Arranges for `p` to be rejected with `reason` when it is still pending after
-    `milliseconds` milliseconds, and returns `p` for chaining.
+    Returns a NEW promise that follows `p` until it settles, and rejects with
+    `reason` when `milliseconds` milliseconds pass first. `p` itself is never
+    touched: a call that finishes late still settles its own promise, it just no
+    longer decides this race.
 
-    The rejection is what an `await` sees as an error, so a timeout is handled
-    like any other failure:
+    Because the caller gets its own promise, a timeout also works on the result
+    of an async function, whose body is the only party allowed to settle it:
 
 ```c
-mixed pending = some_request();
-promise_timeout(pending, 2000, "request timed out");
-value = await pending;   // throws "request timed out" when it fires late
+mixed timed = promise_timeout(some_request(), 2000, "request timed out");
+value = await timed;        // throws "request timed out" after 2s
 ```
 
-    The promise must be pending and must not belong to a running async function
-    (only that function can settle its own promise). Once the timeout has
-    rejected the promise, a later attempt to fulfil it raises "already settled";
-    drop that path or check the state before settling.
+    The timer is destroyed as soon as the race is decided, so a fast call leaves
+    no pending timer behind.
 
 ### SEE ALSO
 
-    async_sleep(3), promise_create(3), promise_resolve(3)
+    async_sleep(3), promise_race(3), promise_cancel(3), promise_create(3)

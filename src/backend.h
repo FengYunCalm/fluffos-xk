@@ -88,6 +88,12 @@ TickEvent* add_walltime_event(std::chrono::milliseconds delay_msecs,
                               TickEvent::callback_type callback,
                               BackendEventPriority priority = BackendEventPriority::kNormal);
 
+/* Cancel a still-pending walltime event and destroy it now, releasing its
+ * callback and everything captured by it. Returns false when the event already
+ * fired (or was never registered), in which case its callback owns the
+ * teardown. Main thread only: libevent events belong to the loop thread. */
+bool cancel_walltime_event(TickEvent* tick);
+
 // Used in shutdownMudos()
 void clear_tick_events();
 

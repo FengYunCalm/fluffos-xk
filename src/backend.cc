@@ -595,6 +595,33 @@ TickEvent* add_walltime_event(std::chrono::milliseconds delay_msecs,
   return &walltime_event->tick;
 }
 
+bool cancel_walltime_event(TickEvent* tick) {
+  if (tick == nullptr || !vm_context_is_main_thread()) {
+    return false;
+  }
+  WalltimeEvent* found = nullptr;
+  {
+    std::lock_guard<std::mutex> lock(g_walltime_events_mutex);
+    for (auto* candidate : g_walltime_events) {
+      if (&candidate->tick == tick) {
+        found = candidate;
+        break;
+      }
+    }
+    if (found != nullptr) {
+      g_walltime_events.erase(found);
+    }
+  }
+  if (found == nullptr) {
+    return false;
+  }
+  // Mark it invalid before the free so a pending libevent callback that is
+  // already dispatched cannot run the cancelled work.
+  found->tick.cancel();
+  destroy_walltime_event(found);
+  return true;
+}
+
 void clear_tick_events() {
   TickQueue leftover_events;
   std::vector<WalltimeEvent*> leftover_walltime_events;

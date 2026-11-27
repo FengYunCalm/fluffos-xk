@@ -1,4 +1,10 @@
 #include "base/package_api.h"
+
+#include <cstddef>
+#include <memory>
+#include <string>
+
+#include "backend.h"
 #include "vm/internal/base/promise.h"
 
 #include "packages/core/call_out.h"
@@ -16,6 +22,16 @@ static funptr_t* require_handler(svalue_t* value, const char* efun) {
   }
   return value->u.fp;
 }
+
+/* Holds one reference on a native reaction for as long as its captured state
+ * exists, so destroying a pending timer releases the reference. */
+struct NativeRefGuard {
+  promise_native_reaction_t* native{nullptr};
+
+  ~NativeRefGuard() {
+    promise_native_unref(native);
+  }
+};
 
 /*
  * Promise efuns (issue #1319 phase 1). The T_PROMISE machinery itself lives
@@ -232,8 +248,10 @@ void f_async_info() {
  * async_sleep(ms): a promise that settles after `ms` milliseconds.
  *
  * The timer keeps its own reference to the promise, so an async function that
- * awaits it cannot lose it; a driver shutdown simply runs the timer callbacks
- * before the process exits.
+ * awaits it cannot lose it. Cancelling the promise (promise_cancel(), or a
+ * rejection of it) destroys the pending timer immediately instead of leaving
+ * it to fire into nothing: the sleep is the one driver-owned timer an LPC
+ * caller can already hold, so it is the one that must be releasable.
  */
 void f_async_sleep() {
   const LPC_INT milliseconds = sp->u.number;
@@ -248,14 +266,39 @@ void f_async_sleep() {
   promise->ref++;                       /* the timer below holds this reference */
   promise_register_async_root(promise); /* and it must be visible to the memory checker */
 
-  add_walltime_event(std::chrono::milliseconds(milliseconds), TickEvent::callback_type([promise] {
-                       svalue_t value = {};
-                       value.type = T_NUMBER;
-                       value.u.number = 1;
-                       promise_settle(promise, &value, 0);
-                       promise_unregister_async_root(promise);
-                       free_promise(promise);
-                     }));
+  struct SleepTimer {
+    promise_t* promise; /* borrowed: the promise owns the handler lifetime */
+    TickEvent* event;
+  };
+  auto* timer = new SleepTimer{promise, nullptr};
+  promise_set_cancel_handler(
+      promise,
+      [](void* data) {
+        auto* t = static_cast<SleepTimer*>(data);
+        if (t->event != nullptr) {
+          cancel_walltime_event(t->event);
+          t->event = nullptr;
+        }
+        promise_unregister_async_root(t->promise);
+        free_promise(t->promise);
+        delete t;
+      },
+      timer);
+
+  timer->event = add_walltime_event(
+      std::chrono::milliseconds(milliseconds), TickEvent::callback_type([promise, timer] {
+        if (timer->event != nullptr) {
+          timer->event = nullptr;
+        }
+        promise_clear_cancel_handler(promise);
+        delete timer;
+        svalue_t value = {};
+        value.type = T_NUMBER;
+        value.u.number = 1;
+        promise_settle(promise, &value, 0);
+        promise_unregister_async_root(promise);
+        free_promise(promise);
+      }));
 
   pop_stack();
   push_refed_promise(promise);
@@ -264,61 +307,388 @@ void f_async_sleep() {
 
 #ifdef F_PROMISE_TIMEOUT
 /*
- * promise_timeout(promise, ms, reason): reject `promise` when it is still
- * pending after `ms` milliseconds.
+ * promise_timeout(promise, ms, reason): a NEW promise that follows `promise`
+ * until it settles, and rejects with `reason` once `ms` milliseconds pass
+ * first.
  *
- * The rejection is what a timeout means for the awaiting code: it throws.
- * A pending async function body cannot be settled from outside, so a promise
- * owned by a running async function is refused here. The timer keeps its own
- * reference and is released when it fires.
+ * Returning a derived promise is what makes the call usable from the inside
+ * of an async function: the body owns its own promise, so an outside party
+ * cannot settle it, but it can always race it. The timer holds one reference
+ * and is destroyed as soon as the race is decided either way.
  */
 void f_promise_timeout() {
   const int num_arg = st_num_arg;
   svalue_t* args = sp - num_arg + 1;
-  promise_t* promise = require_promise(args, "promise_timeout");
+  promise_t* source = require_promise(args, "promise_timeout");
   const LPC_INT milliseconds = args[1].u.number;
   if (milliseconds < 0) {
     error("promise_timeout: the delay cannot be negative.\n");
   }
-  if (promise->body_owned) {
-    error("promise_timeout: promise belongs to an async function; only its body can settle it.\n");
-  }
-  if (promise->state != PROMISE_PENDING) {
-    error("promise_timeout: promise is already settled.\n");
-  }
 
-  // The reason is copied: the argument slot may be gone long before the timer
-  // fires.
-  const bool has_reason = num_arg > 2;
   std::string reason_text = "timeout";
-  if (has_reason) {
-    if (args[2].type == T_STRING) {
-      reason_text.assign(args[2].u.string, SVALUE_STRLEN(&args[2]));
-    } else {
-      reason_text = "timeout";
-    }
+  if (num_arg > 2 && args[2].type == T_STRING && args[2].u.string != nullptr) {
+    reason_text.assign(args[2].u.string, SVALUE_STRLEN(&args[2]));
   }
 
-  promise->ref++;                       /* the timer below holds this reference */
-  promise_register_async_root(promise); /* and it must be visible to the memory checker */
-  add_walltime_event(
-      std::chrono::milliseconds(milliseconds), TickEvent::callback_type([promise, reason_text] {
-        if (promise->state == PROMISE_PENDING) {
-          svalue_t reason = {};
-          reason.type = T_STRING;
-          reason.subtype = STRING_MALLOC;
-          reason.u.string = string_copy(reason_text.c_str(), "promise_timeout reason");
-          promise_settle(promise, &reason, 1);
-          free_svalue(&reason, "promise_timeout reason");
+  promise_t* derived = promise_alloc();
+
+  struct TimeoutRace {
+    promise_native_reaction_t native; /* first */
+    promise_t* derived;               /* ref held */
+    TickEvent* event;
+  };
+  auto* race = new TimeoutRace{};
+  race->native.ref = 1;
+  race->native.deliver = [](promise_t*, int rejected, svalue_t* value,
+                            promise_native_reaction_t* self) {
+    auto* r = reinterpret_cast<TimeoutRace*>(self);
+    /* The race is decided; the pending timer must go and release its own
+     * reference through the guard the callback captured. */
+    TickEvent* event = r->event;
+    r->event = nullptr;
+    cancel_walltime_event(event);
+    if (rejected) {
+      promise_settle(r->derived, value, 1);
+    } else {
+      promise_resolve_with(r->derived, value);
+    }
+  };
+#ifdef DEBUGMALLOC_EXTENSIONS
+  race->native.mark = [](promise_native_reaction_t* self) {
+    /* The race's own reference on the derived promise is invisible to the ref
+     * checker unless it is reported here. */
+    mark_promise(reinterpret_cast<TimeoutRace*>(self)->derived);
+  };
+#endif
+  race->native.release = [](promise_native_reaction_t* self) {
+    auto* r = reinterpret_cast<TimeoutRace*>(self);
+    TickEvent* event = r->event;
+    r->event = nullptr;
+    cancel_walltime_event(event);
+    free_promise(r->derived);
+    delete r;
+  };
+  race->derived = derived;
+  derived->ref++; /* the race holds this reference */
+
+  promise_add_native_reaction(source, &race->native); /* transfers the ref */
+
+  /* The timer holds the second reference. It is held by a guard the callback
+   * captures, so destroying the pending event -- by the race being decided or
+   * by driver shutdown -- releases that reference instead of leaking it. */
+  promise_native_ref(&race->native);
+  auto timer_ref = std::make_shared<NativeRefGuard>();
+  timer_ref->native = &race->native;
+  race->event = add_walltime_event(
+      std::chrono::milliseconds(milliseconds),
+      TickEvent::callback_type([timer_ref, reason = reason_text] {
+        auto* r = reinterpret_cast<TimeoutRace*>(timer_ref->native);
+        r->event = nullptr;
+        svalue_t reason_value = {};
+        reason_value.type = T_STRING;
+        reason_value.subtype = STRING_MALLOC;
+        reason_value.u.string = string_copy(reason.c_str(), "promise_timeout reason");
+        if (r->derived->state == PROMISE_PENDING) {
+          promise_settle(r->derived, &reason_value, 1);
         }
-        promise_unregister_async_root(promise);
-        free_promise(promise);
+        free_svalue(&reason_value, "promise_timeout reason");
       }));
 
   pop_n_elems(num_arg);
-  // Returning the promise gives the caller its own reference: the call site
-  // may hold the same promise in a variable already.
-  promise->ref++;
-  push_refed_promise(promise);
+  push_refed_promise(derived);
+}
+#endif
+
+/* ---------------------------------------------------------------------------
+ * Combinators
+ *
+ * All of them are one derived promise plus one native reaction per input. The
+ * shared record is refcounted because the reactions outlive the call and any
+ * one of them may be the last to run.
+ * ------------------------------------------------------------------------- */
+
+namespace {
+
+enum class AggregateKind { All, AllSettled, Any, Race };
+
+struct Aggregate {
+  uint32_t ref;
+  AggregateKind kind;
+  promise_t* derived; /* ref held */
+  int remaining;
+  int rejected_count;
+  array_t* values;  /* All / AllSettled: slot per input; ref held (borrowed arrays) */
+  array_t* reasons; /* Any: rejection reasons; ref held */
+};
+
+/* One input's view of the shared aggregate. */
+struct AggregateInput {
+  promise_native_reaction_t native; /* first */
+  Aggregate* aggregate;             /* one ref held */
+  int index;
+};
+
+void aggregate_release_values(Aggregate* agg) {
+  if (agg->values != nullptr) {
+    free_array(agg->values);
+    agg->values = nullptr;
+  }
+  if (agg->reasons != nullptr) {
+    free_array(agg->reasons);
+    agg->reasons = nullptr;
+  }
+}
+
+void aggregate_unref(Aggregate* agg) {
+  if (agg == nullptr || --agg->ref > 0) {
+    return;
+  }
+  aggregate_release_values(agg);
+  free_promise(agg->derived);
+  delete agg;
+}
+
+#ifdef DEBUGMALLOC_EXTENSIONS
+void aggregate_mark(promise_native_reaction_t* self) {
+  auto* agg = reinterpret_cast<AggregateInput*>(self)->aggregate;
+  if (agg->values != nullptr) {
+    agg->values->extra_ref++;
+  }
+  if (agg->reasons != nullptr) {
+    agg->reasons->extra_ref++;
+  }
+  mark_promise(agg->derived);
+}
+#endif
+
+void aggregate_visit(promise_native_reaction_t* self, void* visitor_data) {
+  auto* agg = reinterpret_cast<AggregateInput*>(self)->aggregate;
+  auto* visitor = static_cast<const promise_reclaim_visitor_t*>(visitor_data);
+  if (agg->values != nullptr) {
+    for (int i = 0; i < agg->values->size; i++) {
+      visitor->visit_svalue(&agg->values->item[i], visitor->data);
+    }
+  }
+  if (agg->reasons != nullptr) {
+    for (int i = 0; i < agg->reasons->size; i++) {
+      visitor->visit_svalue(&agg->reasons->item[i], visitor->data);
+    }
+  }
+}
+
+/* Decide the aggregate once every input has been accounted for. */
+void aggregate_maybe_finish(Aggregate* agg) {
+  if (agg->remaining > 0 || agg->derived->state != PROMISE_PENDING) {
+    return;
+  }
+  if (agg->kind == AggregateKind::Race) {
+    return; /* decided by the first delivery, never by counting */
+  }
+
+  /* Hand the collected array over: the aggregate's reference becomes the
+   * promise's result, so it is dropped after the settle. */
+  array_t* result = (agg->kind == AggregateKind::All || agg->kind == AggregateKind::AllSettled)
+                        ? agg->values
+                        : agg->reasons;
+  if (agg->kind == AggregateKind::All || agg->kind == AggregateKind::AllSettled) {
+    agg->values = nullptr;
+  } else {
+    agg->reasons = nullptr;
+  }
+
+  svalue_t out = const0;
+  out.type = T_ARRAY;
+  out.u.arr = result;
+  if (agg->kind == AggregateKind::Any) {
+    promise_settle(agg->derived, &out, 1);
+  } else {
+    promise_resolve_with(agg->derived, &out);
+  }
+  free_svalue(&out, "aggregate result");
+}
+
+void aggregate_input_deliver(promise_t*, int rejected, svalue_t* value,
+                             promise_native_reaction_t* self) {
+  auto* input = reinterpret_cast<AggregateInput*>(self);
+  Aggregate* agg = input->aggregate;
+
+  switch (agg->kind) {
+    case AggregateKind::Race:
+      if (rejected) {
+        promise_settle(agg->derived, value, 1);
+      } else {
+        promise_resolve_with(agg->derived, value);
+      }
+      break;
+    case AggregateKind::All:
+      if (rejected) {
+        promise_settle(agg->derived, value, 1);
+        break;
+      }
+      assign_svalue_no_free(&agg->values->item[input->index], value);
+      break;
+    case AggregateKind::AllSettled: {
+      array_t* entry = allocate_empty_array(2);
+      entry->item[0].type = T_NUMBER;
+      entry->item[0].u.number = rejected ? 0 : 1;
+      assign_svalue_no_free(&entry->item[1], value);
+      agg->values->item[input->index].type = T_ARRAY;
+      agg->values->item[input->index].u.arr = entry;
+      break;
+    }
+    case AggregateKind::Any:
+      if (!rejected) {
+        promise_resolve_with(agg->derived, value);
+        break;
+      }
+      agg->rejected_count++;
+      assign_svalue_no_free(&agg->reasons->item[input->index], value);
+      break;
+  }
+
+  agg->remaining--;
+  aggregate_maybe_finish(agg);
+}
+
+void aggregate_input_release(promise_native_reaction_t* self) {
+  auto* input = reinterpret_cast<AggregateInput*>(self);
+  aggregate_unref(input->aggregate);
+  delete input;
+}
+
+promise_t* start_aggregate(AggregateKind kind, svalue_t* list, const char* efun) {
+  if (list->type != T_ARRAY) {
+    error("%s: expected an array of promises.\n", efun);
+  }
+  array_t* inputs = list->u.arr;
+  const int count = inputs->size;
+  for (int i = 0; i < count; i++) {
+    if (inputs->item[i].type != T_PROMISE || inputs->item[i].u.prom == nullptr) {
+      error("%s: element %d is not a promise.\n", efun, i);
+    }
+  }
+
+  promise_t* derived = promise_alloc();
+  auto* agg = new Aggregate{};
+  agg->ref = 1; /* the call's reference, dropped at the end of this function */
+  agg->kind = kind;
+  agg->derived = derived;
+  agg->remaining = count;
+  agg->rejected_count = 0;
+  agg->values = (kind == AggregateKind::All || kind == AggregateKind::AllSettled)
+                    ? allocate_empty_array(count)
+                    : nullptr;
+  agg->reasons = (kind == AggregateKind::Any || kind == AggregateKind::Race)
+                     ? allocate_empty_array(count)
+                     : nullptr;
+  derived->ref++; /* the aggregate holds this reference */
+
+  if (count == 0) {
+    svalue_t out = const0;
+    out.type = T_ARRAY;
+    out.u.arr = allocate_empty_array(0);
+    if (kind == AggregateKind::Any) {
+      promise_settle(derived, &out, 1);
+    } else {
+      promise_resolve_with(derived, &out);
+    }
+    free_svalue(&out, "aggregate empty");
+    aggregate_unref(agg);
+    return derived;
+  }
+
+  for (int i = 0; i < count; i++) {
+    auto* input = new AggregateInput{};
+    input->native.ref = 1;
+    input->native.deliver = aggregate_input_deliver;
+    input->native.release = aggregate_input_release;
+#ifdef DEBUGMALLOC_EXTENSIONS
+    input->native.mark = aggregate_mark;
+#endif
+    input->native.visit = aggregate_visit;
+    input->aggregate = agg;
+    input->index = i;
+    agg->ref++; /* the reaction holds this reference */
+    promise_add_native_reaction(inputs->item[i].u.prom, &input->native);
+  }
+  aggregate_unref(agg); /* the call's own reference */
+  return derived;
+}
+
+}  // namespace
+
+#ifdef F_PROMISE_ALL
+void f_promise_all() {
+  promise_t* derived = start_aggregate(AggregateKind::All, sp, "promise_all");
+  pop_stack();
+  push_refed_promise(derived);
+}
+#endif
+
+#ifdef F_PROMISE_ALL_SETTLED
+void f_promise_all_settled() {
+  promise_t* derived = start_aggregate(AggregateKind::AllSettled, sp, "promise_all_settled");
+  pop_stack();
+  push_refed_promise(derived);
+}
+#endif
+
+#ifdef F_PROMISE_ANY
+void f_promise_any() {
+  promise_t* derived = start_aggregate(AggregateKind::Any, sp, "promise_any");
+  pop_stack();
+  push_refed_promise(derived);
+}
+#endif
+
+#ifdef F_PROMISE_RACE
+void f_promise_race() {
+  promise_t* derived = start_aggregate(AggregateKind::Race, sp, "promise_race");
+  pop_stack();
+  push_refed_promise(derived);
+}
+#endif
+
+/*
+ * promise_cancel(promise, reason?) -- abandon a pending promise.
+ *
+ * The cancel handler runs first (so a driver-owned timer or child process is
+ * released before anyone observes the rejection), then the promise rejects with
+ * `reason` or the string "cancelled". Returns 1 when this call cancelled it,
+ * 0 when it had already settled. An async function body's own promise is
+ * refused: only the body may settle it.
+ */
+#ifdef F_PROMISE_CANCEL
+void f_promise_cancel() {
+  const int num_arg = st_num_arg;
+  svalue_t* args = sp - num_arg + 1;
+  promise_t* promise = require_promise(args, "promise_cancel");
+  if (promise->body_owned) {
+    error("promise_cancel: promise belongs to an async function; only its body can settle it.\n");
+  }
+  int cancelled = 0;
+  if (promise->state == PROMISE_PENDING) {
+    svalue_t reason = {};
+    if (num_arg > 1 && args[1].type == T_STRING && args[1].u.string != nullptr) {
+      reason.type = T_STRING;
+      reason.subtype = STRING_MALLOC;
+      reason.u.string = string_copy(args[1].u.string, "promise_cancel reason");
+    } else {
+      reason.type = T_STRING;
+      reason.subtype = STRING_CONSTANT;
+      reason.u.string = "cancelled";
+    }
+    cancelled = promise_settle(promise, &reason, 1);
+    if (cancelled) {
+      /* Cancellation is a deliberate abandonment, not a failure nobody
+       * handled: do not report it as an unhandled rejection on dealloc. */
+      promise->handled = true;
+    }
+    if (reason.subtype == STRING_MALLOC) {
+      free_string_svalue(&reason);
+    }
+  }
+  pop_n_elems(num_arg);
+  push_number(cancelled);
 }
 #endif

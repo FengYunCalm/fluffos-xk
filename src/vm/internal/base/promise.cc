@@ -97,6 +97,7 @@ struct QueuedReaction {
   object_t* command_giver;
   lpc_coroutine_t* coro;
   promise_t* source;
+  promise_native_reaction_t* native; /* one ref held; when set, the fields above are unused */
 };
 
 std::deque<QueuedReaction> g_promise_microtasks;
@@ -451,6 +452,10 @@ void free_queued_reaction(QueuedReaction* qr) {
     free_coroutine(qr->coro, nullptr, false);
     qr->coro = nullptr;
   }
+  if (qr->native) {
+    promise_native_unref(qr->native);
+    qr->native = nullptr;
+  }
   if (qr->source) {
     free_promise(qr->source);
     qr->source = nullptr;
@@ -459,7 +464,8 @@ void free_queued_reaction(QueuedReaction* qr) {
 
 void enqueue_reaction(promise_t* source, promise_reaction_t* r) {
   source->ref++;
-  QueuedReaction qr{r->on_fulfilled, r->on_rejected, r->next, r->command_giver, r->coro, source};
+  QueuedReaction qr{r->on_fulfilled, r->on_rejected, r->next,  r->command_giver,
+                    r->coro,            source,              r->native};
   if (qr.coro != nullptr) {
     qr.coro->queued = true;
   }
@@ -571,6 +577,17 @@ void deliver_reaction(QueuedReaction* qr) {
     giver = nullptr;
   }
   save_command_giver(giver);
+
+  if (qr->native) {
+    /* Driver-side reaction: no LPC frame of its own, but it may append to a
+     * result array (allocation) and settle the promise it watches, so give it
+     * the same whole evaluation budget a handler gets. */
+    set_eval(max_eval_cost);
+    qr->native->deliver(src, rejected ? 1 : 0, &src->result, qr->native);
+    restore_command_giver();
+    free_queued_reaction(qr);
+    return;
+  }
 
   if (handler) {
     /* A whole budget of its own, as above: a handler runs to completion on
@@ -1296,6 +1313,9 @@ static void visit_queued_reaction(QueuedReaction& reaction,
                          promise_reclaim_object_role::kReactionCommandGiver, visitor.data);
   }
   visit_coroutine_reclaimable_values(reaction.coro, visitor);
+  if (reaction.native != nullptr && reaction.native->visit != nullptr) {
+    reaction.native->visit(reaction.native, const_cast<promise_reclaim_visitor_t*>(&visitor));
+  }
 }
 
 }  // namespace
@@ -1322,6 +1342,9 @@ void promise_visit_reclaimable_values(promise_t* promise,
                            promise_reclaim_object_role::kReactionCommandGiver, visitor.data);
     }
     visit_coroutine_reclaimable_values(reaction.coro, visitor);
+    if (reaction.native != nullptr && reaction.native->visit != nullptr) {
+      reaction.native->visit(reaction.native, const_cast<promise_reclaim_visitor_t*>(&visitor));
+    }
   }
 }
 
@@ -1591,6 +1614,9 @@ void dealloc_promise(promise_t* p) {
         err.u.string = "*awaited promise was collected before settling";
         free_coroutine(r.coro, &err, false);
       }
+      if (r.native) {
+        promise_native_unref(r.native);
+      }
     }
     delete p->reactions;
     p->reactions = nullptr;
@@ -1664,6 +1690,38 @@ void promise_resolve_with(promise_t* p, svalue_t* value) {
   promise_settle(p, value, 0);
 }
 
+void promise_native_ref(promise_native_reaction_t* native) {
+  if (native != nullptr) {
+    native->ref++;
+  }
+}
+
+void promise_native_unref(promise_native_reaction_t* native) {
+  if (native == nullptr || --native->ref > 0) {
+    return;
+  }
+  /* The record is an embedded first member of its owner's allocation, so the
+   * release hook frees the owner; nothing is freed here. */
+  if (native->release != nullptr) {
+    native->release(native);
+  }
+}
+
+void promise_add_native_reaction(promise_t* p, promise_native_reaction_t* native) {
+  /* The reaction observes the settlement, so a rejection is handled. */
+  p->handled = true;
+  promise_reaction_t r{};
+  r.native = native;
+  if (p->state == PROMISE_PENDING) {
+    if (!p->reactions) {
+      p->reactions = new std::vector<promise_reaction_t>();
+    }
+    p->reactions->push_back(r);
+  } else {
+    enqueue_reaction(p, &r);
+  }
+}
+
 void promise_add_reaction(promise_t* p, funptr_t* on_fulfilled, funptr_t* on_rejected,
                           promise_t* next, object_t* giver) {
   if (on_rejected || next) {
@@ -1684,7 +1742,7 @@ void promise_add_reaction(promise_t* p, funptr_t* on_fulfilled, funptr_t* on_rej
  * transfers to the promise machinery. */
 static void promise_add_coroutine(promise_t* p, lpc_coroutine_t* coro) {
   p->handled = true; /* the await observes a rejection */
-  promise_reaction_t r{nullptr, nullptr, nullptr, nullptr, coro};
+  promise_reaction_t r{nullptr, nullptr, nullptr, nullptr, coro, nullptr};
   if (p->state == PROMISE_PENDING) {
     if (!p->reactions) {
       p->reactions = new std::vector<promise_reaction_t>();
@@ -2143,6 +2201,9 @@ void mark_promise_contents(promise_t* p) {
     if (r.coro) {
       mark_coroutine(r.coro);
     }
+    if (r.native != nullptr && r.native->mark != nullptr) {
+      r.native->mark(r.native);
+    }
   }
 }
 
@@ -2192,6 +2253,9 @@ void mark_promise_queue() {
     }
     if (qr.coro) {
       mark_coroutine(qr.coro);
+    }
+    if (qr.native != nullptr && qr.native->mark != nullptr) {
+      qr.native->mark(qr.native);
     }
     mark_promise(qr.source);
   };
@@ -2266,6 +2330,21 @@ void promise_cleanup() {
     free_promise(p);
   }
   g_pending_yields.clear();
+  /* Timer roots (async_sleep, promise_timeout) hold the only reference until
+   * their walltime event fires, and clear_walltime_events() deletes the event
+   * without running it -- so without this loop the promise, its reactions and
+   * whatever they captured leak at exit. Same rule as g_pending_yields above:
+   * settle-reject, never just drop the reference, so a parked coroutine
+   * awaiting the timer is freed instead of stranded. */
+  for (auto* p : g_timer_roots) {
+    svalue_t err;
+    err.type = T_STRING;
+    err.subtype = STRING_CONSTANT;
+    err.u.string = "*timer never fired: the driver shut down";
+    (void)promise_settle(p, &err, 1);
+    free_promise(p);
+  }
+  g_timer_roots.clear();
   while (!g_promise_microtasks.empty()) {
     QueuedReaction qr = g_promise_microtasks.front();
     g_promise_microtasks.pop_front();
