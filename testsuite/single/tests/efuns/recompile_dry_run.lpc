@@ -1,0 +1,54 @@
+// recompile_object(ob, 1) rehearses everything that can reject a recompile and
+// reports it, without replacing the live program or touching a variable.
+//
+// __RECOMPILE_OBJECT_ENABLED__ is CFG_INT(70) = slot 326; recompiling is a
+// runtime switch that defaults to off.
+#define RECOMPILE_ENABLED_SLOT 326
+
+int counter = 0;
+
+int bump() {
+  counter++;
+  return counter;
+}
+
+void do_tests() {
+  mixed report;
+  int before;
+  int original_enabled;
+  object ob;
+  string path;
+
+  original_enabled = get_config(RECOMPILE_ENABLED_SLOT);
+  // The switch is off by default; a dry run must be rehearsable the same way a
+  // real recompile is, so enable it for this case and restore it afterwards.
+  set_config(RECOMPILE_ENABLED_SLOT, 1);
+
+  path = "/single/tests/efuns/recompile_dry_run_tmp";
+  write_file(path + ".lpc",
+    "int counter = 0;\nint bump() { counter++; return counter; }\n", 1);
+  ob = load_object(path);
+
+  before = ob->bump();
+  ASSERT_EQ(1, before);
+
+  report = recompile_object(ob, 1);
+  ASSERT(mapp(report));
+  ASSERT_EQ(1, report["ok"]);
+  ASSERT_EQ(1, report["layout_matches"]);
+  ASSERT_EQ(1, report["migratable"]);
+  ASSERT_EQ(0, report["variables_added"]);
+  ASSERT_EQ(0, report["variables_removed"]);
+  ASSERT(arrayp(report["reject_reasons"]));
+  ASSERT_EQ(0, sizeof(report["reject_reasons"]));
+  ASSERT_EQ("", report["first_difference"]);
+
+  // The object is untouched: same program, same variable state.
+  ASSERT_EQ(before + 1, ob->bump());
+
+  // A real recompile still works afterwards.
+  ASSERT_EQ(1, recompile_object(ob));
+  destruct(ob);
+  rm(path + ".lpc");
+  set_config(RECOMPILE_ENABLED_SLOT, original_enabled);
+}

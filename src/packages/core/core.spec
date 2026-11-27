@@ -241,7 +241,7 @@ void set_clean_up(object, void | int);
 // Re-arms the clean_up() sweep for an object whose clean_up() previously
 // returned 0 (the driver clears O_WILL_CLEAN_UP and never queries it again).
 int request_clean_up(object default: F__THIS_OBJECT);
-int recompile_object(object);
+mixed recompile_object(object, int | void);
 void set_reset(object, void | int);
 #endif
 

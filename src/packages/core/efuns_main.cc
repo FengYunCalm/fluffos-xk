@@ -3525,6 +3525,12 @@ void f_query_shadowing() {
 #ifdef F_SET_CLEAN_UP
 #ifdef F_RECOMPILE_OBJECT
 void f_recompile_object() {
+  // The optional second argument asks for a read-only rehearsal: everything a
+  // real recompile validates runs, but the live program is never replaced.
+  const bool dry_run = st_num_arg > 1 && sp->u.number != 0;
+  if (st_num_arg > 1) {
+    sp--;  // drop the flag so the object slot keeps its usual position
+  }
   object_t* ob = sp->u.ob;
 
   // 1. Main-thread check, no shared writes yet (owner workers get a stable
@@ -3628,6 +3634,43 @@ void f_recompile_object() {
       }
       error("recompile_object layout not migratable: %s\n", reasons.c_str());
     }
+  }
+
+  if (dry_run) {
+    // Everything that can reject a recompile has already run (staging compile,
+    // layout classification). Report it and release the staged program without
+    // touching the live one.
+    mapping_t* report = allocate_mapping(10);
+    add_mapping_pair(report, "ok", 1);
+    add_mapping_pair(
+        report, "layout_matches",
+        recompile_layouts_match(prepared.old_layout, prepared.new_layout, &first_diff) ? 1 : 0);
+    add_mapping_pair(report, "migratable", prepared.admission_diff.migratable() ? 1 : 0);
+    add_mapping_pair(report, "variables_old",
+                     static_cast<LPC_INT>(prepared.old_layout.num_variables_total));
+    add_mapping_pair(report, "variables_new",
+                     static_cast<LPC_INT>(prepared.new_layout.num_variables_total));
+    add_mapping_pair(report, "variables_added",
+                     static_cast<LPC_INT>(prepared.admission_diff.added.size()));
+    add_mapping_pair(report, "variables_removed",
+                     static_cast<LPC_INT>(prepared.admission_diff.removed.size()));
+    add_mapping_string(report, "first_difference", first_diff.c_str());
+
+    array_t* reasons =
+        allocate_empty_array(static_cast<int>(prepared.admission_diff.reject_reasons.size()));
+    for (size_t i = 0; i < prepared.admission_diff.reject_reasons.size(); i++) {
+      reasons->item[i].type = T_STRING;
+      reasons->item[i].subtype = STRING_MALLOC;
+      reasons->item[i].u.string =
+          string_copy(prepared.admission_diff.reject_reasons[i].c_str(), "recompile_object report");
+    }
+    add_mapping_array(report, "reject_reasons", reasons);
+
+    free_object(&sp->u.ob, "f_recompile_object dry run");
+    sp->type = T_MAPPING;
+    sp->subtype = 0;
+    sp->u.map = report;
+    return;
   }
 
   // v2: target kind decides the per-kind transaction extensions (create
