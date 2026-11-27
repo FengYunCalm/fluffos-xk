@@ -398,3 +398,27 @@ int write_json(const char* file, const svalue_t* value) {
   std::string content = json_value.dump();
   return write_file(file, content.c_str(), 1);
 }
+
+// Native JSON fast path for mudlibs: json_parse() decodes text with the same
+// limits and LPC-safety checks read_json() applies to a file, and
+// json_stringify() encodes with the same value validation as
+// json_encode_frozen(). Both are cheaper than the LPC std/json implementation
+// because the work stays in the driver.
+svalue_t json_parse_text(const char* text) {
+  nlohmann::json parsed;
+  try {
+    parsed = nlohmann::json::parse(text);
+  } catch (const nlohmann::json::exception& err) {
+    error("json_parse: %s\n", err.what());
+  }
+
+  if (!json_value_is_lpc_safe(parsed)) {
+    error("json_parse: value exceeds LPC container limits or contains an embedded NUL.\n");
+  }
+
+  return json_to_svalue_plain(parsed, 0);
+}
+
+std::string json_stringify_value(const svalue_t* value) {
+  return json_encode_frozen_value(value);
+}

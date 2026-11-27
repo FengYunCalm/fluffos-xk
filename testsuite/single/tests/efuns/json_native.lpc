@@ -1,0 +1,32 @@
+// json_parse()/json_stringify(): the driver's own JSON fast path.
+void do_tests() {
+  mixed value;
+  string text;
+
+  value = json_parse("{\"a\":[1,2.5,null,true],\"b\":\"x\"}");
+  ASSERT(mapp(value));
+  ASSERT_EQ(1, value["a"][0]);
+  ASSERT_EQ(2.5, value["a"][1]);
+  // The native decoder keeps its long-standing scalar mapping: true -> 1 and
+  // null -> 0 (std/json.c is the layer that maps null to undefined).
+  ASSERT_EQ(0, value["a"][2]);
+  ASSERT_EQ(1, value["a"][3]);
+  ASSERT_EQ("x", value["b"]);
+
+  // Round trip through the native encoder.
+  text = json_stringify(([ "n": 3, "f": 0.1, "s": "text", "arr": ({ 1, 2 }) ]));
+  value = json_parse(text);
+  ASSERT_EQ(3, value["n"]);
+  ASSERT_EQ(0.1, value["f"]);
+  ASSERT_EQ("text", value["s"]);
+  ASSERT_EQ(({ 1, 2 }), value["arr"]);
+
+  // The same limits as read_json: embedded NUL and oversized nesting are
+  // rejected instead of producing a broken value.
+  ASSERT(catch(json_parse("{\"k\":\"a\\u0000b\"}")));
+  ASSERT(catch(json_parse(repeat_string("[", 40) + "1" + repeat_string("]", 40))));
+  ASSERT(catch(json_parse("{not json")));
+
+  // Values the encoder cannot represent are rejected, not silently mangled.
+  ASSERT(catch(json_stringify(({ this_object() }))));
+}

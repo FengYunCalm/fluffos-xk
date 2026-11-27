@@ -1914,6 +1914,26 @@ void f_read_json() {
 }
 #endif
 
+#ifdef F_JSON_PARSE
+void f_json_parse() {
+  svalue_t result = json_parse_text(sp->u.string);
+
+  free_string_svalue(sp);
+  *sp = result;
+}
+#endif
+
+#ifdef F_JSON_STRINGIFY
+void f_json_stringify() {
+  auto encoded = json_stringify_value(sp);
+  free_svalue(sp, "f_json_stringify");
+  auto* result = new_string(encoded.size(), "f_json_stringify");
+  std::memcpy(result, encoded.data(), encoded.size());
+  result[encoded.size()] = '\0';
+  put_malloced_string(result);
+}
+#endif
+
 #ifdef F_JSON_ENCODE_FROZEN
 void f_json_encode_frozen() {
   auto encoded = json_encode_frozen_value(sp);
