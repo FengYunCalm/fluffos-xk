@@ -66,3 +66,5 @@ string *find_cycles(mixed);
 int break_cycles(mixed);
 string get_os_env(string);
 int set_os_env(string, string | void);
+
+void update_pluralize(mapping | string, string | void);

@@ -1,25 +1,28 @@
 ---
 layout: doc
-title: contrib / pluralize.pre
+title: contrib / pluralize
 ---
 # pluralize
 
 ### NAME
 
-    pluralize - return plural form
+    pluralize - pluralize an English phrase
 
 ### SYNOPSIS
 
-    string pluralize(string);
+    string pluralize(string phrase);
 
 ### DESCRIPTION
 
-    for english only!
+    Returns the plural of `phrase`. Only the last word is pluralized, so
+    adjectives and articles survive ("red sword" -> "red swords"). A leading
+    "a " or "an " is dropped, and an "X of Y" phrase pluralizes the "X" part.
 
-    returns plural form:
-    'a red house' -> 'red houses'
-    'a sack of rice' -> 'sacks of rice'
+    A table of built-in exceptions covers the irregular words (child, goose,
+    mouse, staff, ...); everything else follows the regular suffix rules. A
+    one-letter last word takes 's ("the letter y" -> "the letter y's").
+    Mudlibs can add or override entries with `update_pluralize()`.
 
 ### SEE ALSO
 
-    query_num(3)
+    update_pluralize(3)
