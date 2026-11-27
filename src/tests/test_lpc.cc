@@ -1590,3 +1590,48 @@ TEST_F(DriverTest, TestReentrantDestructObjectBorrowsItsPointer) {
   destruct_object_for_test(object);
   EXPECT_TRUE(object->flags & O_DESTRUCTED);
 }
+
+TEST_F(DriverTest, TestSharedStringTableIsThreadSafe) {
+  // The shared-string table is sharded across locks; concurrent interns,
+  // lookups and releases of the same and different strings must stay
+  // consistent (TSan catches a missed lock, the counts catch a lost update).
+  constexpr int kThreads = 8;
+  constexpr int kIterations = 500;
+  std::atomic<int> failures{0};
+  std::vector<std::thread> threads;
+  threads.reserve(kThreads);
+  for (int thread_index = 0; thread_index < kThreads; thread_index++) {
+    threads.emplace_back([thread_index, &failures] {
+      for (int i = 0; i < kIterations; i++) {
+        // Half the keys are shared between all threads, half are private.
+        std::string shared_key = "shared-key-" + std::to_string(i % 32);
+        std::string private_key =
+            "private-" + std::to_string(thread_index) + "-" + std::to_string(i);
+
+        const char* interned_shared = make_shared_string(shared_key.c_str());
+        const char* interned_private = make_shared_string(private_key.c_str());
+
+        if (findstring(shared_key.c_str()) != interned_shared) {
+          failures++;
+        }
+        if (findstring(private_key.c_str()) != interned_private) {
+          failures++;
+        }
+        if (strcmp(interned_shared, shared_key.c_str()) != 0) {
+          failures++;
+        }
+
+        free_string(interned_shared);
+        free_string(interned_private);
+
+        // A bare findstring() result carries no reference, so it may be freed
+        // by another thread at any moment: only the interning/lookup/release
+        // above is exercised here.
+      }
+    });
+  }
+  for (auto& thread : threads) {
+    thread.join();
+  }
+  ASSERT_EQ(failures.load(), 0);
+}

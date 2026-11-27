@@ -4,6 +4,8 @@
 #include <cstring>
 #include <cstdlib>
 #include <climits>
+#include <array>
+#include <atomic>
 #include <mutex>
 #include <string>
 #include <functional>
@@ -69,10 +71,18 @@ std::atomic<uint64_t> bytes_distinct_strings{0};
 std::atomic<uint64_t> overhead_bytes{0};
 std::atomic<uint64_t> allocd_strings{0};
 std::atomic<uint64_t> allocd_bytes{0};
-uint64_t search_len = 0;
-uint64_t num_str_searches = 0;
+std::atomic<uint64_t> search_len{0};
+std::atomic<uint64_t> num_str_searches{0};
 
-#define StrHash(s) (std::hash<std::string_view>{}(std::string_view(s)) & (htable_size_minus_one))
+/* The table is split across this many locks. A bucket belongs to exactly one
+ * shard, so an operation only ever holds one shard lock; whole-table walks lock
+ * every shard in ascending order. */
+constexpr int kStringShardCount = 64;
+
+static_assert((kStringShardCount & (kStringShardCount - 1)) == 0,
+              "shard count must be a power of two");
+
+#define StrHash(s) (str_hash_bounded(s))
 
 #define hfindblock(s, h) sfindblock(s, (h) = StrHash(s))
 #define findblock(s) sfindblock(s, StrHash(s))
@@ -90,12 +100,44 @@ static block_t* sfindblock(const char* /*s*/, int /*h*/);
 static block_t** base_table = (block_t**)nullptr;
 static int htable_size;
 static int htable_size_minus_one;
-static std::mutex stralloc_mutex;
+static std::array<std::mutex, kStringShardCount> shard_mutexes;
+
+static std::mutex& string_shard(int h) {
+  return shard_mutexes[static_cast<size_t>(h) & (kStringShardCount - 1)];
+}
+
+/* A stored string is truncated to __MAX_STRING_LENGTH__, so the lookup key is
+ * bounded the same way BEFORE hashing: hashing the untruncated text would put
+ * an over-long lookup in a different bucket than the string it should match. */
+static size_t str_hash_bounded(const char* s) {
+  const int configured_limit = CONFIG_INT(__MAX_STRING_LENGTH__);
+  const size_t limit = configured_limit > 0 ? static_cast<size_t>(configured_limit) : SIZE_MAX;
+  const size_t length = strnlen(s, limit);
+  return std::hash<std::string_view>{}(std::string_view(s, length)) & (htable_size_minus_one);
+}
+
+/* Locks every shard in ascending order; whole-table walks and the boot path use
+ * this so two of them can never deadlock against each other. */
+class AllStringShardsLocked {
+ public:
+  AllStringShardsLocked() {
+    for (auto& mutex : shard_mutexes) {
+      mutex.lock();
+    }
+  }
+  ~AllStringShardsLocked() {
+    for (auto it = shard_mutexes.rbegin(); it != shard_mutexes.rend(); ++it) {
+      it->unlock();
+    }
+  }
+  AllStringShardsLocked(const AllStringShardsLocked&) = delete;
+  AllStringShardsLocked& operator=(const AllStringShardsLocked&) = delete;
+};
 
 static block_t* alloc_new_shared_string(const char* /*string*/, int /*h*/, const char* /*why*/);
 
 void init_strings() {
-  std::lock_guard<std::mutex> lock(stralloc_mutex);
+  AllStringShardsLocked lock;
   int x, y;
 
   /* ensure that htable size is a power of 2 */
@@ -149,10 +191,11 @@ static block_t* sfindblock(const char* s, int h) {
 }
 
 const char* findstring(const char* s) {
-  std::lock_guard<std::mutex> lock(stralloc_mutex);
+  const int bucket = static_cast<int>(StrHash(s));
+  std::lock_guard<std::mutex> lock(string_shard(bucket));
   block_t* b;
 
-  if ((b = findblock(s))) {
+  if ((b = sfindblock(s, bucket))) {
     return STRING(b);
   }
   return (nullptr);
@@ -194,11 +237,11 @@ static block_t* alloc_new_shared_string(const char* string, int h, const char* w
 }
 
 const char* int_make_shared_string(const char* str, const char* desc) {
-  std::lock_guard<std::mutex> lock(stralloc_mutex);
+  int h = static_cast<int>(StrHash(str));
+  std::lock_guard<std::mutex> lock(string_shard(h));
   block_t* b;
-  int h;
 
-  b = hfindblock(str, h); /* hfindblock macro sets h = StrHash(s) */
+  b = sfindblock(str, h);
   if (!b) {
     b = alloc_new_shared_string(str, h, desc);
   } else {
@@ -218,12 +261,13 @@ const char* int_make_shared_string(const char* str, const char* desc) {
 */
 
 const char* int_ref_string(const char* str, const char* desc) {
-  std::lock_guard<std::mutex> lock(stralloc_mutex);
+  const int bucket = HASH(BLOCK(str));
+  std::lock_guard<std::mutex> lock(string_shard(bucket));
   block_t* b;
 
   b = BLOCK(str);
-  DEBUG_CHECK1(b != findblock(str), "stralloc.c: called ref_string on non-shared string: %s.\n",
-               str);
+  DEBUG_CHECK1(b != sfindblock(str, bucket),
+               "stralloc.c: called ref_string on non-shared string: %s.\n", str);
   if (REFS(b)) {
     REFS(b)++;
     md_record_ref_journal(PTR_TO_NODET(b), true, b->refs, "ref_string: " + std::string(desc));
@@ -240,13 +284,14 @@ const char* int_ref_string(const char* str, const char* desc) {
  */
 
 void int_free_string(const char* str, const char* desc) {
-  std::lock_guard<std::mutex> lock(stralloc_mutex);
+  const int bucket = HASH(BLOCK(str));
+  std::lock_guard<std::mutex> lock(string_shard(bucket));
   block_t **prev, *b;
   int h;
 
   b = BLOCK(str);
-  DEBUG_CHECK1(b != findblock(str), "stralloc.c: free_string called on non-shared string: %s.\n",
-               str);
+  DEBUG_CHECK1(b != sfindblock(str, bucket),
+               "stralloc.c: free_string called on non-shared string: %s.\n", str);
 
   /*
    * if a string has been ref'd USHRT_MAX times then we assume that its used
@@ -284,12 +329,12 @@ void int_free_string(const char* str, const char* desc) {
 }
 
 void deallocate_string(char* str) {
-  std::lock_guard<std::mutex> lock(stralloc_mutex);
+  const int bucket = HASH(BLOCK(str));
+  std::lock_guard<std::mutex> lock(string_shard(bucket));
   int h;
   block_t *b, **prev;
 
-  // h = StrHash(str);
-  h = HASH(BLOCK(str));
+  h = bucket;
   prev = base_table + h;
   while ((b = *prev)) {
     if (STRING(b) == str) {
@@ -304,7 +349,7 @@ void deallocate_string(char* str) {
 }
 
 uint64_t add_string_status(outbuffer_t* out, int verbose) {
-  std::lock_guard<std::mutex> lock(stralloc_mutex);
+  AllStringShardsLocked lock;
   const auto distinct_strings = num_distinct_strings.load(std::memory_order_relaxed);
   const auto distinct_bytes = bytes_distinct_strings.load(std::memory_order_relaxed);
   const auto string_overhead = overhead_bytes.load(std::memory_order_relaxed);
@@ -325,8 +370,11 @@ uint64_t add_string_status(outbuffer_t* out, int verbose) {
                 allocated_bytes == 0 ? 0.0
                                      : static_cast<double>(distinct_bytes + string_overhead) * 100 /
                                            allocated_bytes);
-    outbuf_addv(out, "Searches: %" PRIu64 "\tAverage search length: %6.3f\n", num_str_searches,
-                static_cast<double>(search_len) / num_str_searches);
+    const auto searches = num_str_searches.load(std::memory_order_relaxed);
+    outbuf_addv(out, "Searches: %" PRIu64 "\tAverage search length: %6.3f\n", searches,
+                searches
+                    ? static_cast<double>(search_len.load(std::memory_order_relaxed)) / searches
+                    : 0.0);
 
     auto load_factor = distinct_strings * 1.0 / htable_size;
     outbuf_addv(out, "Table size: %d, Load factor: %f\n", htable_size, load_factor);
@@ -490,7 +538,7 @@ void stralloc_print_entry(std::stringstream& ss, block_t* entry) {
 }
 
 void dump_stralloc(outbuffer_t* out) {
-  std::lock_guard<std::mutex> lock(stralloc_mutex);
+  AllStringShardsLocked lock;
   std::stringstream ss;
 
   ss << "===STRALLOC DUMP: allocd_strings:" << allocd_strings.load(std::memory_order_relaxed)
