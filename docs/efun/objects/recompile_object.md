@@ -31,7 +31,10 @@ int recompile_object(object blueprint);
 - master/simul_efun/virtual object/shadow 链/pending `replace_program()`
   （稳定报 `target is unsupported`）
 - 目标 program 正在执行（稳定报 `target program is executing`）
-- 旧函数指针（FP_LOCAL/FP_FUNCTIONAL）自动重绑——调用报稳定
+- 具名 lfun 指针（`(: foo :)`）随交换按名重绑：重载后继续调用新 program
+  里同名的 foo()，即使该函数换到了别的槽位也成立；目标函数被删除时保留
+  旧代际，调用报稳定 `stale function pointer`
+- 匿名闭包（FP_FUNCTIONAL）没有名字可查，交换后一律报
   `stale function pointer`，需重新创建
 - 跨进程/多 program 事务原子性——多文件依赖按 parent-first 独立批次重编译
 
@@ -65,6 +68,7 @@ int recompile_object(object blueprint);
   → 交换 → OPEN；全部在现有 runtime mutex 下，无第二把锁
 - commit 段无分配、无 LPC、无 error：所有可失败工作（编译/布局/apply 表
   预热/快照）在交换前完成
-- `prog_generation` 代际：旧 funptr 快照创建时代际，交换后稳定报 stale；
-  旧 program 由 ref/func_ref 自然收敛释放
+- `prog_generation` 代际：具名 lfun 指针在 commit 段按名改绑到新 program
+  并刷新代际；匿名闭包保留旧代际、稳定报 stale；旧 program 由 ref/func_ref
+  自然收敛释放
 - apply lookup table 在冻结期显式构建，reopen 后无懒构建竞态

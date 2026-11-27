@@ -210,25 +210,6 @@ int merge_arg_lists(int num_arg, array_t* arr, int start) {
   return num_arg;
 }
 
-funptr_t* make_efun_funp(int opcode, svalue_t* args) {
-  funptr_t* fp;
-
-  fp = reinterpret_cast<funptr_t*>(DMALLOC(sizeof(funptr_t), TAG_FUNP, "make_efun_funp"));
-  initialize_funp_header(fp, FP_EFUN, current_object);
-
-  fp->f.efun.index = opcode;
-
-  if (args->type == T_ARRAY) {
-    fp->hdr.args = args->u.arr;
-    args->u.arr->ref++;
-  } else {
-    fp->hdr.args = nullptr;
-  }
-
-  funptr_register(fp);
-  return fp;
-}
-
 /* A named function pointer is a value: `(: foo :)` written twice must be the
  * same pointer, or == / member_array() / mapping keys disagree about it. Named,
  * unbound pointers are therefore interned in their owner's registry; bound
@@ -268,6 +249,28 @@ static funptr_t* intern_named_funp(funptr_t* fresh) {
     return it;
   }
   return fresh;
+}
+
+funptr_t* make_efun_funp(int opcode, svalue_t* args) {
+  funptr_t* fp;
+
+  fp = reinterpret_cast<funptr_t*>(DMALLOC(sizeof(funptr_t), TAG_FUNP, "make_efun_funp"));
+  initialize_funp_header(fp, FP_EFUN, current_object);
+
+  fp->f.efun.index = opcode;
+  // An efun pointer is not tied to a program; keep the slot deterministic so
+  // value comparison and interning never read stale bytes.
+  fp->f.efun.prog = nullptr;
+
+  if (args->type == T_ARRAY) {
+    fp->hdr.args = args->u.arr;
+    args->u.arr->ref++;
+  } else {
+    fp->hdr.args = nullptr;
+  }
+
+  funptr_register(fp);
+  return intern_named_funp(fp);
 }
 
 funptr_t* make_lfun_funp(int index, svalue_t* args) {
@@ -314,6 +317,9 @@ funptr_t* make_simul_funp(int index, svalue_t* args) {
   initialize_funp_header(fp, FP_SIMUL, current_object);
 
   fp->f.simul.index = index;
+  // A simul_efun pointer is identified by its index alone (the simul_efun
+  // program is global), so the program slot stays null.
+  fp->f.simul.prog = nullptr;
 
   if (args->type == T_ARRAY) {
     fp->hdr.args = args->u.arr;
@@ -323,7 +329,7 @@ funptr_t* make_simul_funp(int index, svalue_t* args) {
   }
 
   funptr_register(fp);
-  return fp;
+  return intern_named_funp(fp);
 }
 
 funptr_t* make_functional_funp(short num_arg, short num_local, short len, svalue_t* args,

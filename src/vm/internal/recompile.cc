@@ -431,6 +431,58 @@ void snapshot_recompile_targets(object_t* blueprint, RecompilePrepared* prepared
 // No-fail commit + full resource release (v0.4 §9.1/§9.2)
 // ---------------------------------------------------------------------------
 
+// Called inside the no-fail commit segment, after every target already holds
+// new_prog. A live, unbound FP_LOCAL pointer survives a reload by name: the
+// new index is looked up in the new program, the same way the pointer was
+// created. A pointer whose function no longer exists keeps its old generation
+// and therefore keeps reporting the stable stale-pointer error. Anonymous
+// closures (FP_FUNCTIONAL) always go stale: their code offset has no name.
+static void rebind_named_lfun_funptrs(program_t* old_prog, object_t* ob) noexcept {
+  if (old_prog == nullptr || ob == nullptr) {
+    return;
+  }
+  const int old_count =
+      old_prog->num_functions_defined + static_cast<int>(old_prog->last_inherited);
+
+  for (funptr_t* fp = ob->funptr_registry_head; fp != nullptr; fp = fp->hdr.registry_next) {
+    if ((fp->hdr.type & FP_MASK) != FP_LOCAL || fp->hdr.args != nullptr ||
+        fp->hdr.state != funptr_hdr_t::lifecycle_state::Live) {
+      continue;
+    }
+    const int old_index = fp->f.local.index;
+    if (old_index < 0 || old_index >= old_count) {
+      continue;
+    }
+    const char* name = old_prog->function_table[old_index].funcname;
+    if (name == nullptr) {
+      continue;
+    }
+
+    auto lookup = apply_cache_lookup(name, ob->prog);
+    if (lookup.funp == nullptr) {
+      continue;
+    }
+    int index = lookup.runtime_index;
+    const unsigned short flags = ob->prog->function_flags[index];
+    if ((flags & (FUNC_UNDEFINED | FUNC_PROTOTYPE)) != 0) {
+      continue;
+    }
+    if ((flags & FUNC_ALIAS) != 0) {
+      index = flags & ~FUNC_ALIAS;
+    }
+
+    // Move the program func_ref with the binding; old_prog is still pinned by
+    // the targets here, so this decrement cannot free it early.
+    fp->f.local.index = index;
+    if (fp->f.local.prog != ob->prog) {
+      fp->f.local.prog->func_ref--;
+      fp->f.local.prog = ob->prog;
+      ob->prog->func_ref++;
+    }
+    fp->hdr.owner_gen = ob->prog_generation;
+  }
+}
+
 RecompilePrepared::RecompilePrepared() = default;
 
 void RecompilePrepared::retain_funptr_transaction_pins() noexcept {
@@ -791,6 +843,18 @@ void RecompilePrepared::commit_finish() noexcept {
   // -- free them.
   if (kind == RecompileTargetKind::SimulEfun) {
     simul_efuns_finish(&simuls);
+  }
+
+  // A named lfun pointer is a name, not an index: rebind it in the new
+  // program so `(: foo :)` keeps calling foo() across a hot reload. Only after
+  // this point is the swap irreversible, so a failed transaction never has to
+  // restore a binding.
+  if (kind == RecompileTargetKind::BlueprintFamily) {
+    for (const auto& target : targets) {
+      if (target.ob != nullptr) {
+        rebind_named_lfun_funptrs(old_prog, target.ob);
+      }
+    }
   }
 
   // #1247 B-S3: clearing releases the detached old payloads through the

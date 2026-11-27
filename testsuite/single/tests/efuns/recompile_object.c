@@ -21,6 +21,52 @@ int callout_count = 0;
 void heart_beat() { hb_count++; }
 void on_callout() { callout_count++; }
 
+// A named lfun pointer is a name, not an index: after a reload it must still
+// call the same function even when that function moved to another slot and
+// changed body. Writing the probe source between reloads is what shifts the
+// slot; nothing outside this file depends on it.
+private void do_tests_rebind_probe() {
+  string path = "/clone/f04_rebind_probe.c";
+  string v1 = "int first() { return 1; }\n"
+              "int target() { return 10; }\n"
+              "function make() { return (: target :); }\n"
+              "string tag() { return \"v1\"; }\n"
+              "void create() {}\n";
+  string v2 = "string tag() { return \"v2\"; }\n"
+              "int first() { return 1; }\n"
+              "int inserted() { return 2; }\n"
+              "int target() { return 20; }\n"
+              "function make() { return (: target :); }\n"
+              "void create() {}\n";
+  string v3 = "string tag() { return \"v3\"; }\n"
+              "int first() { return 1; }\n"
+              "function make() { return 0; }\n"
+              "void create() {}\n";
+
+  ASSERT_EQ(1, write_file(path, v1, 1));
+  object probe = load_object(path);
+  ASSERT_EQ("v1", probe->tag());
+  function named = probe->make();
+  ASSERT_EQ(10, named());
+
+  // v2 inserts a function in front of target(), so the old index would call
+  // the wrong function; only a name lookup finds the right one.
+  ASSERT_EQ(1, write_file(path, v2, 1));
+  ASSERT_EQ(1, recompile_object(probe));
+  ASSERT_EQ("v2", probe->tag());
+  ASSERT_EQ(20, named());
+
+  // v3 removes the function: the pointer now has no target and must say so.
+  ASSERT_EQ(1, write_file(path, v3, 1));
+  ASSERT_EQ(1, recompile_object(probe));
+  ASSERT_EQ("v3", probe->tag());
+  mixed stale = catch(named());
+  ASSERT2(stringp(stale), "a pointer whose function disappeared must go stale");
+
+  destruct(probe);
+  rm(path);
+}
+
 void do_tests_p6() {
   if (!get_config(326)) return;  // CFG_INT(70) = __RECOMPILE_OBJECT_ENABLED__
 
@@ -59,8 +105,9 @@ void do_tests() {
   ASSERT_EQ(1, blueprint->version());
   ASSERT_EQ(100, clone_a->get_value());
 
-  // Old funptr created on a family member before the swap must go stale
-  // afterwards (the owner's generation is bumped by the swap).
+  // A named lfun pointer keeps working across the swap: it is a name, and the
+  // commit rebinds it in the new program (see the rebind probe below). An
+  // anonymous closure has no name and must go stale.
   function old_fp = clone_a->make_fp();
   function old_functional_fp = clone_a->make_functional_fp();
   ASSERT_EQ(1, old_fp());
@@ -87,10 +134,9 @@ void do_tests() {
   ASSERT_EQ(200, clone_b->get_value());
   ASSERT_EQ(7, blueprint->get_value());
 
-  // Old funptr is now stale: stable error, no re-resolution against the
-  // new program.
-  mixed err = catch(old_fp());
-  ASSERT2(stringp(err), "expected stale function pointer error");
+  // The named pointer was rebound to the same-named function in the new
+  // program; the anonymous closure is still rejected.
+  ASSERT_EQ(1, old_fp());
   mixed functional_err = catch(old_functional_fp());
   ASSERT2(stringp(functional_err),
     "expected stale functional pointer error");
@@ -110,6 +156,8 @@ void do_tests() {
   object self = new("/clone/recompile_blueprint");
   self->set_family_blueprint(blueprint);
   ASSERT_EQ(1, self->self_reload());
+
+  do_tests_rebind_probe();
 
   destruct(self);
   destruct(clone_b);
