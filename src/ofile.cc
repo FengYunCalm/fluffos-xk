@@ -223,8 +223,8 @@ svalue_t svalue_from_json_recurse(nlohmann::json j) {
       // Copy by length: std::string may hold embedded NUL bytes that
       // string_copy() would silently truncate.
       const std::string& text = value.get_ref<const std::string&>();
-      char* copy = new_string(static_cast<unsigned int>(text.size()),
-                              "svalue_from_json_recurse: string");
+      char* copy =
+          new_string(static_cast<unsigned int>(text.size()), "svalue_from_json_recurse: string");
       memcpy(copy, text.data(), text.size());
       copy[text.size()] = '\0';
       sv.u.string = copy;

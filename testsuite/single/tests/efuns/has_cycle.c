@@ -32,6 +32,27 @@ private void run_checks() {
   a[0] = 0;
   ASSERT_EQ(0, has_cycle(a));
 
+  // bucket walk boundaries: the walker starts at bucket 0 and must stop at
+  // the last valid bucket (bucket_count - 1). An empty mapping and a mapping
+  // whose only remaining entry sits in the final bucket used to read one
+  // bucket past the table.
+  ASSERT_EQ(0, has_cycle(([])));
+  m1 = ([]);
+  for (i = 0; i < 64; i++) {
+    m1[sprintf("k%d", i)] = i;
+  }
+  ASSERT_EQ(0, has_cycle(m1));
+  for (i = 1; i < 64; i++) {
+    map_delete(m1, sprintf("k%d", i));
+  }
+  ASSERT_EQ(0, has_cycle(m1));
+  // self-cycle reachable only after every earlier bucket has been scanned
+  m2 = m1["k0"];
+  m1["k0"] = m1;
+  ASSERT_EQ(1, has_cycle(m1));
+  m1["k0"] = 0;
+  ASSERT_EQ(0, has_cycle(m1));
+
   // mutual mapping cycle
   m1 = ([]);
   m2 = ([]);

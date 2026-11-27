@@ -792,8 +792,7 @@ static inline bool logical_lvalue_is_false(const svalue_t* lval) {
   if (lval->type == T_LVALUE_BYTE) {
     return *lval->u.lvalue_byte == 0;
   }
-  return (lval->type == T_NUMBER && !lval->u.number) ||
-         (lval->type == T_REAL && !lval->u.real);
+  return (lval->type == T_NUMBER && !lval->u.number) || (lval->type == T_REAL && !lval->u.real);
 }
 
 struct codepoint_lvalue_t {

@@ -70,8 +70,8 @@ void reset_debug_message_fp() {
     std::lock_guard<std::mutex> lock(debug_log_mutex);
     auto* new_location = fopen(deb, "w");
     if (!new_location) {
-      notice = fmt::format("Unable to open log file: \"{}\", error: \"{}\"\n", deb,
-                           strerror(errno));
+      notice =
+          fmt::format("Unable to open log file: \"{}\", error: \"{}\"\n", deb, strerror(errno));
     } else {
       if (debug_message_fp) {
         fclose(debug_message_fp);

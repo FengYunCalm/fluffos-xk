@@ -690,8 +690,8 @@ class VMWorkerRuntime {
 
     {
       std::lock_guard<std::mutex> lock(results_mutex_);
-      register_result_locked(id,
-                             make_async_record(id, "bench", "global", input_hash, timeout_ms, ttl_ms));
+      register_result_locked(
+          id, make_async_record(id, "bench", "global", input_hash, timeout_ms, ttl_ms));
     }
 
     for (int i = 0; i < tasks; i++) {
@@ -862,8 +862,8 @@ class VMWorkerRuntime {
         continue;
       }
       auto terminal = it->second.state != VMWorkerTaskState::kPending;
-      if (!terminal || (async_results_.size() <= k_max_retained_results &&
-                        !is_expired_locked(it->second))) {
+      if (!terminal ||
+          (async_results_.size() <= k_max_retained_results && !is_expired_locked(it->second))) {
         break;
       }
       async_results_.erase(it);

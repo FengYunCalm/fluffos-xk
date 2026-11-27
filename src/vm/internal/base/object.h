@@ -99,8 +99,7 @@ inline constexpr bool are_flags_disjoint() {
   return true;
 }
 }  // namespace object_flags_detail
-static_assert(object_flags_detail::are_flags_disjoint(),
-              "O_* object flags must not share bits");
+static_assert(object_flags_detail::are_flags_disjoint(), "O_* object flags must not share bits");
 #endif
 
 struct sentence_t {
