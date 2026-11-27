@@ -75,6 +75,23 @@ polling adapter today; coroutine suspension is not enabled for legacy LPC.
 通过 owner future 合同返回当前 future 状态。当前它是 polling adapter；legacy LPC
 默认不启用 coroutine suspension。
 
+### `owner_await_promise(int future_id, int timeout_ms = 0)`
+
+The awaitable form of `owner_await()`: returns a promise over the same owner
+future. It fulfils with the future's frozen result (or `1` when it completed
+without a payload) and rejects with the future's error, a cancellation, the
+optional timeout, or `"unknown future"`. A future that is already terminal
+settles the promise immediately; a pending one is woken by the driver's terminal
+notification instead of being polled. Cancelling the promise -- or losing its
+last reference -- releases the listener, and the wait's timeout never touches
+the future itself.
+
+`owner_await()` is unchanged and stays the poll adapter.
+
+`owner_await()` 的可等待形式：返回同一 owner future 的 promise。future 已终态时
+立即结算，pending 时由 driver 的终态通知唤醒而不是轮询。取消 promise 或丢失最后
+一个引用会释放监听；等待自身的超时不会改动 future 本身。`owner_await()` 保持不变。
+
 ### `owner_commit(mapping proposal)`
 
 Records a proposal at the owner/service commit boundary. Use it for cross-owner

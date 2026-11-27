@@ -1,0 +1,161 @@
+// owner_await_promise(): a promise over an owner future.
+//
+// Fulfils with the future's frozen result (or 1 when it completed without a
+// payload), rejects with its error, a cancellation, or "unknown future", and
+// honours an optional timeout while the future is still pending.
+#ifdef __PACKAGE_ASYNC__
+private int fulfilled_token;
+private int unknown_token;
+private int pending_token;
+private int timeout_token;
+private int cancel_token;
+// Each case uses its own owner id: the cases run concurrently on one drain, so
+// a shared mailbox would let one case's drain complete another's future.
+private string owner_for(string tag) { return "owner/test/await-promise/" + tag; }
+
+// Drain the mailbox until this future leaves the pending state.
+private void settle_future(string owner, int future_id) {
+  for (int attempt = 0; attempt < 8; attempt++) {
+    if (owner_future_poll(future_id)["state"] != "pending") {
+      return;
+    }
+    vm_owner_drain(owner, 4);
+  }
+}
+
+// A mailbox submission whose future stays pending until the owner drains.
+private int send_probe(string owner, string type) {
+  mapping result = owner_send(owner, ([
+    "type": type,
+    "payload_key": "payload/v1",
+  ]));
+  ASSERT_EQ(1, result["success"]);
+  return result["future_id"];
+}
+
+private async void fulfilled_case() {
+  int token = fulfilled_token;
+  vm_owner_thread_stop();
+  string owner = owner_for("fulfilled");
+  int future_id = send_probe(owner, "await_promise_probe");
+  ASSERT(future_id > 0);
+  ASSERT_EQ("pending", owner_future_poll(future_id)["state"]);
+
+  settle_future(owner, future_id);
+  ASSERT_EQ("completed", owner_future_poll(future_id)["state"]);
+
+  // The promise delivers exactly what the poll contract reports as the result.
+  mapping polled = owner_future_poll(future_id);
+  mixed value = await owner_await_promise(future_id);
+  ASSERT_EQ(polled["result"], value);
+  "/command/tests"->complete_async(token);
+}
+
+private async void unknown_case() {
+  int token = unknown_token;
+  mixed err = acatch {
+    await owner_await_promise(987654321);
+  };
+  ASSERT(stringp(err));
+  ASSERT(strsrch(err, "unknown future") != -1);
+  "/command/tests"->complete_async(token);
+}
+
+// A watch registered while the future is pending is woken by the terminal
+// notification instead of polling.
+private async void pending_case() {
+  int token = pending_token;
+  vm_owner_thread_stop();
+  string owner = owner_for("pending");
+  int future_id = send_probe(owner, "await_promise_pending");
+  ASSERT(future_id > 0);
+
+  mixed waiting = owner_await_promise(future_id);
+  ASSERT(promisep(waiting));
+  ASSERT_EQ(0, promise_status(waiting));
+  settle_future(owner, future_id);
+
+  mixed value = await waiting;
+  mapping polled = owner_future_poll(future_id);
+  ASSERT_EQ(polled["result"], value);
+  "/command/tests"->complete_async(token);
+}
+
+private async void timeout_case() {
+  int token = timeout_token;
+  vm_owner_thread_stop();
+  string owner = owner_for("timeout");
+  int future_id = send_probe(owner, "await_promise_timeout");
+  ASSERT(future_id > 0);
+
+  mixed err = acatch {
+    await owner_await_promise(future_id, 20);
+  };
+  ASSERT(stringp(err));
+  ASSERT(strsrch(err, "timed out") != -1);
+  // The future itself is untouched by the wait's timeout.
+  ASSERT_EQ("pending", owner_future_poll(future_id)["state"]);
+  settle_future(owner, future_id);
+  "/command/tests"->complete_async(token);
+}
+
+// Cancelling the wait releases its listener: the future may still complete
+// afterwards without the dead wait being touched.
+private async void cancel_case() {
+  int token = cancel_token;
+  vm_owner_thread_stop();
+  string owner = owner_for("cancel");
+  int future_id = send_probe(owner, "await_promise_cancel");
+  ASSERT(future_id > 0);
+
+  mixed waiting = owner_await_promise(future_id);
+  ASSERT_EQ(1, promise_cancel(waiting, "not interested"));
+  ASSERT_EQ(2, promise_status(waiting));
+
+  settle_future(owner, future_id);
+  ASSERT_EQ("completed", owner_future_poll(future_id)["state"]);
+  "/command/tests"->complete_async(token);
+}
+
+void do_tests() {
+  fulfilled_token = "/command/tests"->begin_async();
+  ASSERT_NE(0, fulfilled_token);
+  fulfilled_case();
+
+  unknown_token = "/command/tests"->begin_async();
+  ASSERT_NE(0, unknown_token);
+  unknown_case();
+
+  pending_token = "/command/tests"->begin_async();
+  ASSERT_NE(0, pending_token);
+  pending_case();
+
+  timeout_token = "/command/tests"->begin_async();
+  ASSERT_NE(0, timeout_token);
+  timeout_case();
+
+  cancel_token = "/command/tests"->begin_async();
+  ASSERT_NE(0, cancel_token);
+  cancel_case();
+}
+#else
+// Cancelling the wait releases its listener: the future may still complete
+// afterwards without the dead wait being touched.
+private async void cancel_case() {
+  int token = cancel_token;
+  vm_owner_thread_stop();
+  string owner = owner_for("cancel");
+  int future_id = send_probe(owner, "await_promise_cancel");
+  ASSERT(future_id > 0);
+
+  mixed waiting = owner_await_promise(future_id);
+  ASSERT_EQ(1, promise_cancel(waiting, "not interested"));
+  ASSERT_EQ(2, promise_status(waiting));
+
+  settle_future(owner, future_id);
+  ASSERT_EQ("completed", owner_future_poll(future_id)["state"]);
+  "/command/tests"->complete_async(token);
+}
+
+void do_tests() { ASSERT(1); }
+#endif

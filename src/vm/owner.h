@@ -230,6 +230,11 @@ mapping_t* vm_owner_future_take(uint64_t future_id);
 mapping_t* vm_owner_future_take(uint64_t future_id, uint64_t* terminal_at_ns);
 VMOwnerFutureStringTakeResult vm_owner_future_take_string(uint64_t future_id);
 void vm_owner_set_future_terminal_notifier(VMOwnerFutureTerminalNotifier notifier);
+/* Additional subscribers, independent of the single gateway slot above:
+ * every future that reaches a terminal state calls each of them. Used by
+ * owner_await_promise() to wake its promise on the main thread. */
+void vm_owner_add_future_terminal_notifier(VMOwnerFutureTerminalNotifier notifier);
+void vm_owner_remove_future_terminal_notifier(VMOwnerFutureTerminalNotifier notifier);
 VMOwnerFutureState vm_owner_future_state(uint64_t future_id);
 bool vm_owner_future_targets_object(uint64_t future_id, object_t* target);
 mapping_t* vm_owner_future_cancel(uint64_t future_id, const char* reason);

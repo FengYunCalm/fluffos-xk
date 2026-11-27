@@ -595,10 +595,21 @@ void owner_record_thread_cpu(std::atomic<uint64_t>& total, std::atomic<uint64_t>
   total.fetch_add(static_cast<uint64_t>(finished_ns - started_ns), std::memory_order_relaxed);
 }
 
+std::mutex owner_future_notifier_mutex;
+std::vector<VMOwnerFutureTerminalNotifier> owner_future_subscribers;
+
 void notify_owner_future_terminal() {
   auto notifier = owner_future_terminal_notifier.load(std::memory_order_acquire);
   if (notifier) {
     notifier();
+  }
+  std::vector<VMOwnerFutureTerminalNotifier> subscribers;
+  {
+    std::lock_guard<std::mutex> const lock(owner_future_notifier_mutex);
+    subscribers = owner_future_subscribers;
+  }
+  for (auto* subscriber : subscribers) {
+    subscriber();
   }
 }
 
@@ -4083,6 +4094,24 @@ void vm_owner_test_support_reset_budget_yield_observations() {
 
 void vm_owner_set_future_terminal_notifier(VMOwnerFutureTerminalNotifier notifier) {
   owner_future_terminal_notifier.store(notifier, std::memory_order_release);
+}
+
+void vm_owner_add_future_terminal_notifier(VMOwnerFutureTerminalNotifier notifier) {
+  if (notifier == nullptr) {
+    return;
+  }
+  std::lock_guard<std::mutex> const lock(owner_future_notifier_mutex);
+  if (std::find(owner_future_subscribers.begin(), owner_future_subscribers.end(), notifier) ==
+      owner_future_subscribers.end()) {
+    owner_future_subscribers.push_back(notifier);
+  }
+}
+
+void vm_owner_remove_future_terminal_notifier(VMOwnerFutureTerminalNotifier notifier) {
+  std::lock_guard<std::mutex> const lock(owner_future_notifier_mutex);
+  owner_future_subscribers.erase(
+      std::remove(owner_future_subscribers.begin(), owner_future_subscribers.end(), notifier),
+      owner_future_subscribers.end());
 }
 
 const char* vm_owner_default_id() {

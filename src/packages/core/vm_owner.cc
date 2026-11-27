@@ -1,12 +1,15 @@
 #include "base/package_api.h"
 
+#include "backend.h"
 #include "vm/context.h"
 #include "vm/frozen_value.h"
 #include "vm/internal/base/object.h"
 #include "vm/object_handle.h"
 #include "vm/owner.h"
 
+#include <chrono>
 #include <cstring>
+#include <memory>
 #include <string>
 #include <thread>
 #include <vector>
@@ -666,6 +669,227 @@ void f_owner_await() {
   add_mapping_pair(result, "coroutine_runtime_ready", 0);
   pop_stack();
   push_refed_mapping(result);
+}
+#endif
+
+namespace {
+
+/* One pending owner_await_promise() wait.
+ *
+ * The store notifies terminal transitions from whatever thread finalizes the
+ * future, while a promise may only be settled on the main thread. The
+ * subscriber therefore only flags the drain; a zero-delay walltime event
+ * (parked and materialized on the main thread when raised off it) does the
+ * polling and settling. */
+struct OwnerFutureWatch {
+  uint64_t future_id{0};
+  promise_t* promise{nullptr}; /* ref held */
+  TickEvent* timeout{nullptr};
+};
+
+std::vector<OwnerFutureWatch*> g_owner_future_watches; /* main thread only */
+bool g_owner_future_drain_pending = false;
+bool g_owner_future_notifier_installed = false;
+
+void owner_future_watch_release(OwnerFutureWatch* watch);
+
+/* Fulfil or reject the watch's promise from the future's current state.
+ * Returns true when the future is terminal and the watch is finished. */
+bool owner_future_watch_settle(OwnerFutureWatch* watch) {
+  mapping_t* poll = vm_owner_future_poll(watch->future_id);
+  std::string const state = owner_mapping_string(poll, "state", "unknown");
+  svalue_t* success = find_string_in_mapping(poll, "success");
+
+  if (success == nullptr || success->type != T_NUMBER || success->u.number == 0) {
+    svalue_t reason = {};
+    reason.type = T_STRING;
+    reason.subtype = STRING_MALLOC;
+    reason.u.string = string_copy(owner_mapping_string(poll, "error", "unknown future").c_str(),
+                                  "owner_await_promise");
+    promise_settle(watch->promise, &reason, 1);
+    free_svalue(&reason, "owner_await_promise");
+    free_mapping(poll);
+    return true;
+  }
+  if (state == "pending") {
+    free_mapping(poll);
+    return false;
+  }
+
+  /* Terminal: this watch is finishing, so its cancel handler must not fire and
+   * release it from inside the settle below (a rejection does that) -- the
+   * caller releases exactly once, after the settle returns. */
+  promise_clear_cancel_handler(watch->promise);
+
+  /* Completed carries the frozen result when the producer supplied one; a
+   * cancelled or timed-out future is a rejection, not a value. */
+  svalue_t* cancelled = find_string_in_mapping(poll, "cancelled");
+  svalue_t* timed_out = find_string_in_mapping(poll, "timed_out");
+  bool const was_cancelled = cancelled && cancelled->type == T_NUMBER && cancelled->u.number != 0;
+  bool const was_timed_out = timed_out && timed_out->type == T_NUMBER && timed_out->u.number != 0;
+
+  if (state == "failed" || was_cancelled || was_timed_out) {
+    std::string error = owner_mapping_string(poll, "error", "");
+    if (error.empty()) {
+      error = was_cancelled ? "cancelled" : was_timed_out ? "timed out" : "owner future failed";
+    }
+    svalue_t reason = {};
+    reason.type = T_STRING;
+    reason.subtype = STRING_MALLOC;
+    reason.u.string = string_copy(error.c_str(), "owner_await_promise");
+    promise_settle(watch->promise, &reason, 1);
+    free_svalue(&reason, "owner_await_promise");
+    free_mapping(poll);
+    return true;
+  }
+
+  svalue_t* result = find_string_in_mapping(poll, "result");
+  if (result != nullptr) {
+    svalue_t value = const0;
+    assign_svalue(&value, result);
+    promise_resolve_with(watch->promise, &value);
+    free_svalue(&value, "owner_await_promise");
+  } else {
+    svalue_t value = const0;
+    value.type = T_NUMBER;
+    value.u.number = 1; /* completed without a payload */
+    promise_resolve_with(watch->promise, &value);
+  }
+  free_mapping(poll);
+  return true;
+}
+
+void owner_future_watch_drain() {
+  g_owner_future_drain_pending = false;
+  std::vector<OwnerFutureWatch*> const snapshot = g_owner_future_watches;
+  for (auto* watch : snapshot) {
+    if (owner_future_watch_settle(watch)) {
+      owner_future_watch_release(watch);
+    }
+  }
+}
+
+void owner_future_notifier() {
+  /* Called from the thread that finalized the future: only raise the flag and
+   * let the main thread do the promise work. */
+  if (g_owner_future_drain_pending) {
+    return;
+  }
+  g_owner_future_drain_pending = true;
+  add_walltime_event(std::chrono::milliseconds(0), TickEvent::callback_type([] {
+                        if (vm_context_is_main_thread()) {
+                          owner_future_watch_drain();
+                        }
+                      }));
+}
+
+void owner_future_watch_release(OwnerFutureWatch* watch) {
+  if (watch == nullptr) {
+    return;
+  }
+  for (auto it = g_owner_future_watches.begin(); it != g_owner_future_watches.end(); ++it) {
+    if (*it == watch) {
+      g_owner_future_watches.erase(it);
+      break;
+    }
+  }
+  if (watch->timeout != nullptr) {
+    TickEvent* event = watch->timeout;
+    watch->timeout = nullptr;
+    cancel_walltime_event(event);
+  }
+  promise_clear_cancel_handler(watch->promise);
+  /* The drain holds no reference while it runs, so this may be the last one. */
+  promise_t* promise = watch->promise;
+  watch->promise = nullptr;
+  delete watch;
+  free_promise(promise);
+}
+
+OwnerFutureWatch* owner_future_watch_find(promise_t* promise) {
+  for (auto* watch : g_owner_future_watches) {
+    if (watch->promise == promise) {
+      return watch;
+    }
+  }
+  return nullptr;
+}
+
+}  // namespace
+
+#ifdef F_OWNER_AWAIT_PROMISE
+void f_owner_await_promise() {
+  /* owner_await_promise(future_id) / (future_id, timeout_ms)
+   *
+   * A promise over an owner future: fulfils with the future's frozen result
+   * (or 1 when it completed without one), rejects with its error, a
+   * cancellation, the timeout, or "unknown future". */
+  const int num_arg = st_num_arg;
+  svalue_t* args = sp - num_arg + 1;
+  auto future_id = static_cast<uint64_t>(args[0].u.number);
+  const LPC_INT timeout_ms = num_arg > 1 ? args[1].u.number : 0;
+  if (timeout_ms < 0) {
+    error("owner_await_promise: the timeout cannot be negative.\n");
+  }
+  if (!vm_context_is_main_thread()) {
+    error("owner_await_promise requires the main thread\n");
+  }
+
+  promise_t* promise = promise_alloc();
+  auto* watch = new OwnerFutureWatch{};
+  watch->future_id = future_id;
+  watch->promise = promise;
+  promise->ref++; /* the watch holds this reference */
+
+  if (!owner_future_watch_settle(watch)) {
+    g_owner_future_watches.push_back(watch);
+    if (!g_owner_future_notifier_installed) {
+      vm_owner_add_future_terminal_notifier(owner_future_notifier);
+      g_owner_future_notifier_installed = true;
+    }
+    /* Cancelling the promise (or losing its last reference) releases the watch
+     * instead of leaving a listener behind. */
+    promise_set_cancel_handler(
+        promise,
+        [](void* data) {
+          auto* watched = static_cast<OwnerFutureWatch*>(data);
+          owner_future_watch_release(watched);
+        },
+        watch);
+    if (timeout_ms > 0) {
+      watch->timeout = add_walltime_event(
+          std::chrono::milliseconds(timeout_ms), TickEvent::callback_type([watch] {
+            if (std::find(g_owner_future_watches.begin(), g_owner_future_watches.end(), watch) ==
+                g_owner_future_watches.end()) {
+              return; /* already released: the future settled (or was cancelled) first */
+            }
+            watch->timeout = nullptr;
+            /* Rejecting would fire the cancel handler and release the watch from
+             * inside promise_settle(); release it once below instead. */
+            promise_clear_cancel_handler(watch->promise);
+            svalue_t reason = {};
+            reason.type = T_STRING;
+            reason.subtype = STRING_CONSTANT;
+            reason.u.string = "owner future timed out";
+            if (promise_settle(watch->promise, &reason, 1)) {
+              watch->promise->handled = true;
+            }
+            owner_future_watch_release(watch);
+          }));
+    }
+    pop_n_elems(num_arg);
+    push_refed_promise(promise);
+    return;
+  }
+
+  /* Already terminal: nothing to watch. */
+  promise_clear_cancel_handler(promise);
+  promise_t* done = watch->promise;
+  watch->promise = nullptr;
+  delete watch;
+  free_promise(done); /* the watch's reference */
+  pop_n_elems(num_arg);
+  push_refed_promise(promise);
 }
 #endif
 

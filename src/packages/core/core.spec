@@ -64,6 +64,7 @@ mixed promise_all_settled(mixed);
 mixed promise_any(mixed);
 mixed promise_race(mixed);
 int promise_cancel(mixed, string | void);
+mixed owner_await_promise(int, int default:0);
 void promise_resolve(mixed, void | mixed);
 void promise_reject(mixed, void | mixed);
 mixed promise_then(mixed, void | function, void | function);
