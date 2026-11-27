@@ -1,8 +1,9 @@
 #include "base/package_api.h"
 
 #include <sys/stat.h>  // for struct stat
-#include <string>
 #include <map>
+#include <mutex>
+#include <shared_mutex>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -1226,7 +1227,16 @@ using PluralTable = std::map<std::string, PluralRule, std::less<>>;
 
 PluralTable g_plural_overrides; /* the LPC layer, from update_pluralize() */
 PluralTable g_plural_table;     /* built-ins overlaid by the LPC layer */
-bool g_plural_table_built = false;
+
+/* pluralize() is callable from owner workers, update_pluralize() only from the
+ * main thread; readers take the shared side, the rebuild takes the exclusive
+ * side. Rebuilding destroys the entries, so pluralize() must copy anything it
+ * keeps out of the table before it drops the read lock. */
+std::shared_mutex g_plural_mutex;
+
+/* The table is built once, on the first reader, behind the lock so two workers
+ * cannot both rebuild it. */
+std::once_flag g_plural_table_once;
 
 /* The longest word, and the longest plural, the table holds. */
 constexpr size_t kMaxPluralWord = 64;
@@ -1260,7 +1270,8 @@ const BuiltinPlural* find_builtin_plural(std::string_view key) {
   return nullptr;
 }
 
-void rebuild_plural_table() {
+/* Caller holds g_plural_mutex for writing. */
+void rebuild_plural_table_locked() {
   g_plural_table.clear();
   for (const auto& b : kBuiltinPlurals) {
     g_plural_table[b.word] = PluralRule{b.chop, b.suffix};
@@ -1268,14 +1279,14 @@ void rebuild_plural_table() {
   for (const auto& entry : g_plural_overrides) {
     g_plural_table[entry.first] = entry.second;
   }
-  g_plural_table_built = true;
 }
 
-const PluralTable& plural_table() {
-  if (!g_plural_table_built) {
-    rebuild_plural_table();
-  }
-  return g_plural_table;
+/* Builds the merged table on first use, then reports whether it exists. */
+void ensure_plural_table() {
+  std::call_once(g_plural_table_once, [] {
+    std::unique_lock<std::shared_mutex> guard(g_plural_mutex);
+    rebuild_plural_table_locked();
+  });
 }
 
 /* The lowercased key for a word supplied from LPC; errors on a word that could
@@ -1337,6 +1348,9 @@ static char* pluralize(const char* str) {
   /* default rule */
   int found = 0;
   const char* suffix = "s";
+  /* The table rebuilds destroy their entries, so a matched suffix is copied
+   * here while the read lock is held and used after it is released. */
+  char matched_suffix[kMaxPluralWord + 1];
 
   sz = strlen(str);
   if (!sz) {
@@ -1396,13 +1410,15 @@ static char* pluralize(const char* str) {
       char c = rel[i];
       key[i] = (c >= 'A' && c <= 'Z') ? static_cast<char>(c - 'A' + 'a') : c;
     }
-    const auto& table = plural_table();
-    auto it = table.find(std::string_view(key, rlen));
-    if (it != table.end()) {
+    ensure_plural_table();
+    std::shared_lock<std::shared_mutex> guard(g_plural_mutex);
+    auto it = g_plural_table.find(std::string_view(key, rlen));
+    if (it != g_plural_table.end()) {
       /* PLURAL_CHOP + 0 would collide with PLURAL_SAME, so a rule that only
        * appends goes through PLURAL_SUFFIX (an empty suffix appends nothing) */
       found = it->second.chop ? PLURAL_CHOP + static_cast<int>(it->second.chop) : PLURAL_SUFFIX;
-      suffix = it->second.suffix.c_str();
+      snprintf(matched_suffix, sizeof(matched_suffix), "%s", it->second.suffix.c_str());
+      suffix = matched_suffix;
     }
   }
 
@@ -1562,6 +1578,11 @@ void f_update_pluralize() {
   const int num_arg = st_num_arg;
   svalue_t* args = sp - num_arg + 1;
 
+  if (!vm_context_is_main_thread()) {
+    pop_n_elems(num_arg);
+    error("update_pluralize() may only be called on the main thread.\n");
+  }
+
   const bool is_mapping = args[0].type == T_MAPPING;
   if (is_mapping && num_arg > 1) {
     pop_n_elems(num_arg);
@@ -1592,8 +1613,13 @@ void f_update_pluralize() {
   }
 
   /* Read the arguments only now: valid_pluralize() received the live mapping
-   * and may have edited it, and what it left there is what gets stored. */
+   * and may have edited it, and what it left there is what gets stored. The
+   * master apply above runs without g_plural_mutex: it may call pluralize(),
+   * and a nested read lock would deadlock against this write lock. The table is
+   * built before the lock too, because its once-init takes the write side. */
   const bool has_plural = num_arg > 1;
+  ensure_plural_table();
+  std::unique_lock<std::shared_mutex> guard(g_plural_mutex);
 
   if (is_mapping) {
     mapping_t* m = args[0].u.map;
@@ -1614,13 +1640,12 @@ void f_update_pluralize() {
       fresh[entry.first] = std::move(entry.second);
     });
     g_plural_overrides.swap(fresh);
-    rebuild_plural_table();
+    rebuild_plural_table_locked();
     pop_n_elems(num_arg);
     return;
   }
 
   std::string_view word(args[0].u.string, SVALUE_STRLEN(&args[0]));
-  plural_table(); /* make sure the merged table exists before editing it */
   if (has_plural) {
     std::string_view plural(args[1].u.string, SVALUE_STRLEN(&args[1]));
     auto entry = make_plural_entry(word, plural);

@@ -1,0 +1,54 @@
+#ifdef __PACKAGE_CONTRIB__
+// update_pluralize() rewrites the table pluralize() reads from every core, so
+// it is main-thread-only. A rejection has to run on an owner worker to be
+// observable, and that path enters the mudlib error handler on the worker;
+// those frames touch object references the owner model does not otherwise make
+// cross-owner safe, so this case is verified under the functional and ASan
+// suites and kept out of the TSan race gate on purpose.
+
+string checked_update_pluralize(mapping payload) {
+  mixed caught = catch(update_pluralize(payload["word"], payload["plural"]));
+  return stringp(caught) ? caught : "no error";
+}
+
+mapping wait_owner_future(int future_id) {
+  int i;
+  mapping future;
+
+  for (i = 0; i < 10000; i++) {
+    future = owner_future_poll(future_id);
+    if (future["state"] != "pending") {
+      return future;
+    }
+    vm_owner_thread_yield();
+  }
+  return future;
+}
+
+void do_tests() {
+  mapping result, future;
+
+  vm_owner_thread_stop();
+  ASSERT_EQ(1, vm_owner_thread_start(1));
+
+  result = owner_call_async(this_object(), "checked_update_pluralize", ([
+    "payload_key": "pluralize-write/v1",
+    "word": "cow",
+    "plural": "kine",
+  ]));
+  ASSERT_EQ(1, result["success"]);
+  future = wait_owner_future(result["future_id"]);
+  vm_owner_thread_stop();
+  ASSERT_EQ("completed", future["state"]);
+  ASSERT(strsrch(future["result"], "main thread") != -1);
+
+  // Nothing was written: the word still pluralizes by the default rule.
+  ASSERT_EQ("cows", pluralize("cow"));
+
+  // The main thread keeps the same operation working.
+  update_pluralize("cow", "kine");
+  ASSERT_EQ("kine", pluralize("cow"));
+  update_pluralize("cow");
+  ASSERT_EQ("cows", pluralize("cow"));
+}
+#endif

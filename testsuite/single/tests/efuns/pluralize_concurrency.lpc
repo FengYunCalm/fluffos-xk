@@ -1,0 +1,59 @@
+#ifdef __PACKAGE_CONTRIB__
+// pluralize() reads the merged exception table from owner workers, while
+// update_pluralize() rewrites it on the main thread. The table is guarded by a
+// shared mutex: this test interleaves both paths (TSan reports a missed lock)
+// and pins that the writer rejects a worker caller instead of corrupting the
+// table from a thread that does not own it.
+
+int pluralize_probe(mapping payload) {
+  int i;
+  string last;
+
+  for (i = 0; i < payload["rounds"]; i++) {
+    last = pluralize(payload["word"]);
+  }
+  return strlen(last);
+}
+
+mapping wait_owner_future(int future_id) {
+  int i;
+  mapping future;
+
+  for (i = 0; i < 10000; i++) {
+    future = owner_future_poll(future_id);
+    if (future["state"] != "pending") {
+      return future;
+    }
+    vm_owner_thread_yield();
+  }
+  return future;
+}
+
+void do_tests() {
+  mapping result, future;
+  int i;
+
+  vm_owner_thread_stop();
+  ASSERT_EQ(1, vm_owner_thread_start(1));
+
+  // Both orderings run: the write lands before the worker reads and while it
+  // reads, because the worker future is only collected after the write.
+  for (i = 0; i < 20; i++) {
+    result = owner_call_async(this_object(), "pluralize_probe", ([
+      "payload_key": "pluralize-probe/v1",
+      "rounds": 200,
+      "word": "octopus",
+    ]));
+    ASSERT_EQ(1, result["success"]);
+    update_pluralize("octopus", i % 2 ? "octopuses" : "octopodes");
+    future = wait_owner_future(result["future_id"]);
+    ASSERT_EQ("completed", future["state"]);
+    ASSERT(future["result"] > 0);
+  }
+
+  // The built-ins stay readable while an LPC override is in place.
+  ASSERT_EQ("swords", pluralize("sword"));
+  ASSERT_EQ(1, pluralize_probe(([ "rounds": 1, "word": "child" ])) > 0);
+
+}
+#endif

@@ -82,7 +82,7 @@ constexpr int kStringShardCount = 64;
 static_assert((kStringShardCount & (kStringShardCount - 1)) == 0,
               "shard count must be a power of two");
 
-#define StrHash(s) (str_hash_bounded(s))
+#define StrHash(s) (locate_string(s))
 
 #define hfindblock(s, h) sfindblock(s, (h) = StrHash(s))
 #define findblock(s) sfindblock(s, StrHash(s))
@@ -100,20 +100,36 @@ static block_t* sfindblock(const char* /*s*/, int /*h*/);
 static block_t** base_table = (block_t**)nullptr;
 static int htable_size;
 static int htable_size_minus_one;
-static std::array<std::mutex, kStringShardCount> shard_mutexes;
+/* Each shard holds its own lock on its own cache line: adjacent shards sharing
+ * a line make unrelated buckets contend for the same line (false sharing). */
+struct alignas(64) StrallocShardLock {
+  std::mutex mu;
+};
+
+static std::array<StrallocShardLock, kStringShardCount> shard_locks;
 
 static std::mutex& string_shard(int h) {
-  return shard_mutexes[static_cast<size_t>(h) & (kStringShardCount - 1)];
+  return shard_locks[static_cast<size_t>(h) & (kStringShardCount - 1)].mu;
 }
 
 /* A stored string is truncated to __MAX_STRING_LENGTH__, so the lookup key is
  * bounded the same way BEFORE hashing: hashing the untruncated text would put
  * an over-long lookup in a different bucket than the string it should match. */
-static size_t str_hash_bounded(const char* s) {
+static size_t bounded_string_length(const char* s) {
   const int configured_limit = CONFIG_INT(__MAX_STRING_LENGTH__);
   const size_t limit = configured_limit > 0 ? static_cast<size_t>(configured_limit) : SIZE_MAX;
-  const size_t length = strnlen(s, limit);
-  return std::hash<std::string_view>{}(std::string_view(s, length)) & (htable_size_minus_one);
+  return strnlen(s, limit);
+}
+
+static int bounded_string_hash(const char* s, size_t length) {
+  return static_cast<int>(std::hash<std::string_view>{}(std::string_view(s, length)) &
+                          (htable_size_minus_one));
+}
+
+/* Length and bucket of a lookup key, computed from one read of the configured
+ * limit so the caller never has to re-derive either under the shard lock. */
+static int locate_string(const char* s) {
+  return bounded_string_hash(s, bounded_string_length(s));
 }
 
 /* Locks every shard in ascending order; whole-table walks and the boot path use
@@ -121,20 +137,21 @@ static size_t str_hash_bounded(const char* s) {
 class AllStringShardsLocked {
  public:
   AllStringShardsLocked() {
-    for (auto& mutex : shard_mutexes) {
-      mutex.lock();
+    for (auto& shard : shard_locks) {
+      shard.mu.lock();
     }
   }
   ~AllStringShardsLocked() {
-    for (auto it = shard_mutexes.rbegin(); it != shard_mutexes.rend(); ++it) {
-      it->unlock();
+    for (auto it = shard_locks.rbegin(); it != shard_locks.rend(); ++it) {
+      it->mu.unlock();
     }
   }
   AllStringShardsLocked(const AllStringShardsLocked&) = delete;
   AllStringShardsLocked& operator=(const AllStringShardsLocked&) = delete;
 };
 
-static block_t* alloc_new_shared_string(const char* /*string*/, int /*h*/, const char* /*why*/);
+static block_t* alloc_new_shared_string(const char* /*string*/, int /*len*/, int /*h*/,
+                                        const char* /*why*/);
 
 void init_strings() {
   AllStringShardsLocked lock;
@@ -203,26 +220,18 @@ const char* findstring(const char* s) {
 
 /* alloc_new_string: Make a space for a string.  */
 
-static block_t* alloc_new_shared_string(const char* string, int h, const char* why) {
-  auto max_string_length = CONFIG_INT(__MAX_STRING_LENGTH__);
-
+/* len and h are the bounded length and bucket the caller hashed and locked on;
+ * this function must not derive either again, or a concurrent config change
+ * would file the block under a bucket whose lock it does not hold. */
+static block_t* alloc_new_shared_string(const char* string, int len, int h, const char* why) {
   block_t* b;
-  int len = strlen(string);
   int size;
-  int cut = 0;
-  if (len > max_string_length) {
-    len = max_string_length;
-    cut = 1;
-  }
   size = sizeof(block_t) + len + 1;
   b = reinterpret_cast<block_t*>(DMALLOC(size, TAG_SHARED_STRING, why));
   strncpy(STRING(b), string, len);
   STRING(b)
   [len] = '\0'; /* strncpy doesn't put on \0 if 'from' too
                  * long */
-  if (cut) {
-    h = StrHash(STRING(b));
-  }
   SIZE(b) = (len > UINT_MAX ? UINT_MAX : len);
   REFS(b) = 1;
   b->ascii = MSTR_ASCII_UNKNOWN;  // computed lazily on first EGC query
@@ -237,13 +246,14 @@ static block_t* alloc_new_shared_string(const char* string, int h, const char* w
 }
 
 const char* int_make_shared_string(const char* str, const char* desc) {
-  int h = static_cast<int>(StrHash(str));
+  const size_t len = bounded_string_length(str);
+  const int h = bounded_string_hash(str, len);
   std::lock_guard<std::mutex> lock(string_shard(h));
   block_t* b;
 
   b = sfindblock(str, h);
   if (!b) {
-    b = alloc_new_shared_string(str, h, desc);
+    b = alloc_new_shared_string(str, static_cast<int>(len), h, desc);
   } else {
     if (REFS(b)) {
       REFS(b)++;

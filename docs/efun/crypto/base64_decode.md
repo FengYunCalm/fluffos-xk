@@ -15,9 +15,13 @@ title: crypto / base64_decode
 ### DESCRIPTION
 
     Decodes a padded base64 string (RFC 4648). The result is a buffer because
-    decoded bytes may include NUL, which an LPC string cannot hold. Input whose
-    length is not a multiple of four, or that contains characters outside the
-    alphabet, raises an error.
+    decoded bytes may include NUL, which an LPC string cannot hold.
+
+    The input is validated before decoding: its length must be a multiple of
+    four, every character before the padding must be in the base64 alphabet, and
+    `=` may appear only as the last one or two characters. Whitespace, embedded
+    `=` and any other character outside the alphabet raise an error instead of
+    being skipped.
 
 ### SEE ALSO
 

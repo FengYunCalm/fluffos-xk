@@ -1,8 +1,7 @@
 #ifdef __PACKAGE_CRYPTO__
 // RFC 4231 (HMAC), RFC 6070 (PBKDF2) and RFC 4648 (base64) vectors.
 void do_tests() {
-  buffer decoded;
-  string encoded;
+  buffer decoded, key, salt, with_nul;
 
   // RFC 4231 test case 1: key 20x 0x0b, data "Hi There".
   ASSERT_EQ("b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7",
@@ -55,5 +54,53 @@ void do_tests() {
   ASSERT(catch(hmac("no-such-hash", "k", "d")));
   ASSERT(catch(pbkdf2("p", "s", 0, 16, "sha256")));
   ASSERT(catch(random_bytes(-1)));
+
+  // Keys, salts and digests are bytes: a buffer carries them exactly, including
+  // an embedded NUL, and random_bytes() hands out buffers.
+  key = allocate_buffer(20);
+  write_buffer(key, 0, sprintf("%c", 11) + sprintf("%c", 11) +
+    sprintf("%c", 11) + sprintf("%c", 11) + sprintf("%c", 11) +
+    sprintf("%c", 11) + sprintf("%c", 11) + sprintf("%c", 11) +
+    sprintf("%c", 11) + sprintf("%c", 11) + sprintf("%c", 11) +
+    sprintf("%c", 11) + sprintf("%c", 11) + sprintf("%c", 11) +
+    sprintf("%c", 11) + sprintf("%c", 11) + sprintf("%c", 11) +
+    sprintf("%c", 11) + sprintf("%c", 11) + sprintf("%c", 11));
+  ASSERT_EQ(20, sizeof(key));
+  ASSERT_EQ("b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7",
+    hmac("sha256", key, "Hi There"));
+  ASSERT_EQ("b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7",
+    hmac("sha256", key, base64_decode("SGkgVGhlcmU=")));
+
+  // A salt from random_bytes() goes straight into pbkdf2().
+  salt = allocate_buffer(4);
+  write_buffer(salt, 0, "salt");
+  ASSERT_EQ("0c60c80f961f0e71f3a9b524af6012062fe037a6",
+    pbkdf2("password", salt, 1, 20, "sha1"));
+  ASSERT_EQ("0c60c80f961f0e71f3a9b524af6012062fe037a6",
+    pbkdf2(base64_decode("cGFzc3dvcmQ="), salt, 1, 20, "sha1"));
+
+  // crypto_equal compares bytes whether either side is a string or a buffer.
+  ASSERT_EQ(1, crypto_equal("foo", base64_decode("Zm9v")));
+  ASSERT_EQ(0, crypto_equal("foo", base64_decode("Zm8=")));
+  ASSERT_EQ(1, crypto_equal(base64_decode("Zm9v"), base64_decode("Zm9v")));
+  with_nul = allocate_buffer(3);
+  write_buffer(with_nul, 0, "a\0b");
+  ASSERT_EQ(1, crypto_equal(with_nul, with_nul));
+  ASSERT_EQ(0, crypto_equal(with_nul, "ab"));
+
+  // An iteration count is a work factor: the top of the accepted range is
+  // enforced, so an LPC caller cannot freeze the driver for an unbounded time
+  // and a count wider than int cannot wrap into an accepted negative.
+  ASSERT(stringp(catch(pbkdf2("p", "s", 10000001, 16, "sha256"))));
+  ASSERT(stringp(catch(pbkdf2("p", "s", 4294967297, 16, "sha256"))));
+  ASSERT_EQ(20, strlen(pbkdf2("p", "s", 1, 10, "sha256")));
+
+  // base64_decode validates the alphabet and the padding position instead of
+  // letting EVP_DecodeBlock skip whitespace or stop at an embedded '='.
+  ASSERT(stringp(catch(base64_decode("Zm9v\n\n\n\n"))));
+  ASSERT(stringp(catch(base64_decode("Zm=v"))));
+  ASSERT(stringp(catch(base64_decode("===  "))));
+  ASSERT(stringp(catch(base64_decode("Zm9v===="))));
+  ASSERT_EQ("fo", read_buffer(base64_decode("Zm8="), 0, 2));
 }
 #endif

@@ -10,8 +10,8 @@ title: crypto / pbkdf2
 
 ### SYNOPSIS
 
-    string pbkdf2(string password, string salt, int iterations, int key_length,
-                  string algorithm);
+    string pbkdf2(string | buffer password, string | buffer salt, int iterations,
+                  int key_length, string algorithm);
 
 ### DESCRIPTION
 
@@ -19,13 +19,18 @@ title: crypto / pbkdf2
     PBKDF2-HMAC using `algorithm` (e.g. `"sha256"`) and returns them as a
     lowercase hexadecimal string.
 
-    `iterations` must be positive. Store the salt and the iteration count with
-    the derived key, and compare derived keys with `crypto_equal()`.
+    `password` and `salt` accept a string or a buffer, so a salt from
+    `random_bytes()` can be passed straight through.
+
+    `iterations` must be between 1 and 10000000. The whole range is allowed
+    because the cost is linear: the upper bound stops a single call from
+    freezing the driver for an unbounded time. Store the salt and the iteration
+    count with the derived key, and compare derived keys with `crypto_equal()`.
 
 ### EXAMPLE
 
 ```c
-string salt = sprintf("%@64x", random_bytes(16));
+buffer salt = random_bytes(16);
 string stored = pbkdf2(password, salt, 600000, 32, "sha256");
 ```
 

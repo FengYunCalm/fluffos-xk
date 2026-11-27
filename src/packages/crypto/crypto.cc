@@ -48,6 +48,34 @@
 #include <openssl/ripemd.h>
 #endif
 
+/*
+ * PBKDF2 cost is linear in the iteration count, so an LPC-supplied count is a
+ * direct main-thread stall (and LPC_INT is wider than the int OpenSSL takes,
+ * so an unchecked value could also wrap into a negative). 10M still covers
+ * every realistic work factor.
+ */
+constexpr LPC_INT kMaxPbkdf2Iterations = 10000000;
+
+#if defined(F_HMAC) || defined(F_PBKDF2) || defined(F_CRYPTO_EQUAL)
+namespace {
+
+/* Keys, salts and digests are raw bytes, so both LPC strings and buffers are
+ * accepted; a buffer is the only way to carry an embedded NUL. */
+struct ByteSpan {
+  const unsigned char* data;
+  size_t length;
+};
+
+ByteSpan svalue_bytes(const svalue_t* value) {
+  if (value->type == T_BUFFER) {
+    return ByteSpan{value->u.buf->item, static_cast<size_t>(value->u.buf->size)};
+  }
+  return ByteSpan{reinterpret_cast<const unsigned char*>(value->u.string), SVALUE_STRLEN(value)};
+}
+
+}  // namespace
+#endif
+
 #ifdef F_HASH
 #if defined(__GNUC__) || defined(__clang__)
 #define FLUFFOS_CRYPTO_DIAGNOSTIC_PUSH _Pragma("GCC diagnostic push")
@@ -225,9 +253,9 @@ result:
 
 #ifdef F_HMAC
 void f_hmac() {
-  // hmac(string algorithm, string key, string data) -> hex digest
-  const char* data = sp->u.string;
-  const char* key = (sp - 1)->u.string;
+  // hmac(string algorithm, string | buffer key, string | buffer data) -> hex digest
+  const ByteSpan data = svalue_bytes(sp);
+  const ByteSpan key = svalue_bytes(sp - 1);
   const char* algorithm = (sp - 2)->u.string;
 
   const EVP_MD* md = EVP_get_digestbyname(algorithm);
@@ -237,8 +265,8 @@ void f_hmac() {
 
   unsigned char digest[EVP_MAX_MD_SIZE];
   unsigned int digest_length = 0;
-  if (HMAC(md, key, static_cast<int>(strlen(key)), reinterpret_cast<const unsigned char*>(data),
-           strlen(data), digest, &digest_length) == nullptr) {
+  if (HMAC(md, key.data, static_cast<int>(key.length), data.data, static_cast<int>(data.length),
+           digest, &digest_length) == nullptr) {
     error("hmac() failed for algorithm: %s\n", algorithm);
   }
 
@@ -250,30 +278,31 @@ void f_hmac() {
 
 #ifdef F_PBKDF2
 void f_pbkdf2() {
-  // pbkdf2(string password, string salt, int iterations, int key_length, string algorithm)
-  // -> hex key
+  // pbkdf2(string | buffer password, string | buffer salt, int iterations,
+  //        int key_length, string algorithm) -> hex key
   const char* algorithm = sp->u.string;
   const LPC_INT key_length = (sp - 1)->u.number;
   const LPC_INT iterations = (sp - 2)->u.number;
-  const char* salt = (sp - 3)->u.string;
-  const char* password = (sp - 4)->u.string;
+  const ByteSpan salt = svalue_bytes(sp - 3);
+  const ByteSpan password = svalue_bytes(sp - 4);
 
   const EVP_MD* md = EVP_get_digestbyname(algorithm);
   if (md == nullptr) {
     error("pbkdf2() unknown algorithm: %s\n", algorithm);
   }
-  if (iterations < 1) {
-    error("pbkdf2() needs a positive iteration count\n");
+  if (iterations < 1 || iterations > kMaxPbkdf2Iterations) {
+    error("pbkdf2() iteration count must be between 1 and %ld\n",
+          static_cast<long>(kMaxPbkdf2Iterations));
   }
   if (key_length < 1 || key_length > 1024) {
     error("pbkdf2() key length must be between 1 and 1024 bytes\n");
   }
 
   std::vector<unsigned char> key(static_cast<size_t>(key_length));
-  if (PKCS5_PBKDF2_HMAC(password, static_cast<int>(strlen(password)),
-                        reinterpret_cast<const unsigned char*>(salt),
-                        static_cast<int>(strlen(salt)), static_cast<int>(iterations), md,
-                        static_cast<int>(key_length), key.data()) != 1) {
+  if (PKCS5_PBKDF2_HMAC(reinterpret_cast<const char*>(password.data),
+                        static_cast<int>(password.length), salt.data, static_cast<int>(salt.length),
+                        static_cast<int>(iterations), md, static_cast<int>(key_length),
+                        key.data()) != 1) {
     error("pbkdf2() failed\n");
   }
 
@@ -286,14 +315,12 @@ void f_pbkdf2() {
 #ifdef F_CRYPTO_EQUAL
 void f_crypto_equal() {
   // Constant-time comparison, so it can be used on secrets.
-  const char* b = sp->u.string;
-  const char* a = (sp - 1)->u.string;
-  const size_t a_length = SVALUE_STRLEN(sp - 1);
-  const size_t b_length = SVALUE_STRLEN(sp);
+  const ByteSpan b = svalue_bytes(sp);
+  const ByteSpan a = svalue_bytes(sp - 1);
 
   int equal = 0;
-  if (a_length == b_length) {
-    equal = CRYPTO_memcmp(a, b, a_length) == 0;
+  if (a.length == b.length) {
+    equal = CRYPTO_memcmp(a.data, b.data, a.length) == 0;
   }
 
   pop_n_elems(st_num_arg);
@@ -351,11 +378,33 @@ void f_base64_encode() {
 #endif
 
 #ifdef F_BASE64_DECODE
+namespace {
+
+bool is_base64_alphabet(unsigned char c) {
+  return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '+' ||
+         c == '/';
+}
+
+}  // namespace
+
 void f_base64_decode() {
   const char* input = sp->u.string;
   const size_t length = SVALUE_STRLEN(sp);
   if (length % 4 != 0) {
     error("base64_decode() needs a padded base64 string\n");
+  }
+
+  /* EVP_DecodeBlock silently skips whitespace and stops at an embedded '=', so
+   * validate the RFC 4648 alphabet and padding here: only the last one or two
+   * characters may be '=', and every earlier character must be a data byte. */
+  size_t padding = 0;
+  if (length > 0 && input[length - 1] == '=') {
+    padding = (length > 1 && input[length - 2] == '=') ? 2 : 1;
+  }
+  for (size_t i = 0; i + padding < length; i++) {
+    if (!is_base64_alphabet(static_cast<unsigned char>(input[i]))) {
+      error("base64_decode() invalid base64 input\n");
+    }
   }
 
   std::string decoded;

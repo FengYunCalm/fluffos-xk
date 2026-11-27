@@ -31,6 +31,10 @@ title: contrib / update_pluralize
     undefined value for the mapping and remove forms). Without approval the call
     raises an error.
 
+    The table it edits is read by `pluralize()` from every core, so
+    `update_pluralize()` may only be called on the main thread; a call from an
+owner worker raises an error.
+
 ### EXAMPLE
 
 ```c

@@ -2094,6 +2094,23 @@ void push_refed_promise(promise_t* p) {
   sp->u.prom = p;
 }
 
+/* The timer root registry is live state in every build: shutdown settles these
+ * promises, and in a debug build the memory checker also marks them. */
+void promise_register_async_root(promise_t* promise) {
+  if (promise != nullptr) {
+    g_timer_roots.push_back(promise);
+  }
+}
+
+void promise_unregister_async_root(promise_t* promise) {
+  for (auto it = g_timer_roots.begin(); it != g_timer_roots.end(); ++it) {
+    if (*it == promise) {
+      g_timer_roots.erase(it);
+      return;
+    }
+  }
+}
+
 #ifdef DEBUGMALLOC_EXTENSIONS
 void mark_promise(promise_t* p) {
   if (p) {
@@ -2155,21 +2172,6 @@ void mark_coroutine(lpc_coroutine_t* coro) {
     for (struct defer_list* d = m.defers; d; d = d->next) {
       mark_svalue(&d->func);
       mark_svalue(&d->tp);
-    }
-  }
-}
-
-void promise_register_async_root(promise_t* promise) {
-  if (promise != nullptr) {
-    g_timer_roots.push_back(promise);
-  }
-}
-
-void promise_unregister_async_root(promise_t* promise) {
-  for (auto it = g_timer_roots.begin(); it != g_timer_roots.end(); ++it) {
-    if (*it == promise) {
-      g_timer_roots.erase(it);
-      return;
     }
   }
 }
