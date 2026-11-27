@@ -21,7 +21,13 @@
 #include "base/package_api.h"
 
 #include <openssl/opensslconf.h>
+#include <openssl/crypto.h>
 #include <openssl/evp.h>
+#include <openssl/hmac.h>
+#include <openssl/rand.h>
+
+#include <string>
+#include <vector>
 
 #ifndef OPENSSL_NO_SHA
 #include <openssl/sha.h>
@@ -214,5 +220,170 @@ result:
   /* Pop the arguments off the stack and push the result */
   pop_n_elems(st_num_arg);
   push_malloced_string(result);
+}
+#endif
+
+#ifdef F_HMAC
+void f_hmac() {
+  // hmac(string algorithm, string key, string data) -> hex digest
+  const char* data = sp->u.string;
+  const char* key = (sp - 1)->u.string;
+  const char* algorithm = (sp - 2)->u.string;
+
+  const EVP_MD* md = EVP_get_digestbyname(algorithm);
+  if (md == nullptr) {
+    error("hmac() unknown algorithm: %s\n", algorithm);
+  }
+
+  unsigned char digest[EVP_MAX_MD_SIZE];
+  unsigned int digest_length = 0;
+  if (HMAC(md, key, static_cast<int>(strlen(key)), reinterpret_cast<const unsigned char*>(data),
+           strlen(data), digest, &digest_length) == nullptr) {
+    error("hmac() failed for algorithm: %s\n", algorithm);
+  }
+
+  char* result = hexdump(digest, static_cast<int>(digest_length));
+  pop_n_elems(st_num_arg);
+  push_malloced_string(result);
+}
+#endif
+
+#ifdef F_PBKDF2
+void f_pbkdf2() {
+  // pbkdf2(string password, string salt, int iterations, int key_length, string algorithm)
+  // -> hex key
+  const char* algorithm = sp->u.string;
+  const LPC_INT key_length = (sp - 1)->u.number;
+  const LPC_INT iterations = (sp - 2)->u.number;
+  const char* salt = (sp - 3)->u.string;
+  const char* password = (sp - 4)->u.string;
+
+  const EVP_MD* md = EVP_get_digestbyname(algorithm);
+  if (md == nullptr) {
+    error("pbkdf2() unknown algorithm: %s\n", algorithm);
+  }
+  if (iterations < 1) {
+    error("pbkdf2() needs a positive iteration count\n");
+  }
+  if (key_length < 1 || key_length > 1024) {
+    error("pbkdf2() key length must be between 1 and 1024 bytes\n");
+  }
+
+  std::vector<unsigned char> key(static_cast<size_t>(key_length));
+  if (PKCS5_PBKDF2_HMAC(password, static_cast<int>(strlen(password)),
+                        reinterpret_cast<const unsigned char*>(salt),
+                        static_cast<int>(strlen(salt)), static_cast<int>(iterations), md,
+                        static_cast<int>(key_length), key.data()) != 1) {
+    error("pbkdf2() failed\n");
+  }
+
+  char* result = hexdump(key.data(), static_cast<int>(key.size()));
+  pop_n_elems(st_num_arg);
+  push_malloced_string(result);
+}
+#endif
+
+#ifdef F_CRYPTO_EQUAL
+void f_crypto_equal() {
+  // Constant-time comparison, so it can be used on secrets.
+  const char* b = sp->u.string;
+  const char* a = (sp - 1)->u.string;
+  const size_t a_length = SVALUE_STRLEN(sp - 1);
+  const size_t b_length = SVALUE_STRLEN(sp);
+
+  int equal = 0;
+  if (a_length == b_length) {
+    equal = CRYPTO_memcmp(a, b, a_length) == 0;
+  }
+
+  pop_n_elems(st_num_arg);
+  push_number(equal);
+}
+#endif
+
+#ifdef F_RANDOM_BYTES
+void f_random_bytes() {
+  const LPC_INT count = sp->u.number;
+  if (count < 0 || count > CONFIG_INT(__MAX_BUFFER_SIZE__)) {
+    error("random_bytes() size out of range\n");
+  }
+
+  buffer_t* buffer = allocate_buffer(static_cast<int>(count));
+  if (count > 0 && RAND_bytes(buffer->item, static_cast<int>(count)) != 1) {
+    free_buffer(buffer);
+    error("random_bytes() could not obtain entropy\n");
+  }
+
+  pop_stack();
+  push_refed_buffer(buffer);
+}
+#endif
+
+#ifdef F_BASE64_ENCODE
+void f_base64_encode() {
+  // Accepts a string (raw bytes) or a buffer.
+  const unsigned char* data = nullptr;
+  size_t length = 0;
+  if (sp->type == T_BUFFER) {
+    data = sp->u.buf->item;
+    length = sp->u.buf->size;
+  } else if (sp->type == T_STRING) {
+    data = reinterpret_cast<const unsigned char*>(sp->u.string);
+    length = SVALUE_STRLEN(sp);
+  } else {
+    error("base64_encode() needs a string or a buffer\n");
+  }
+
+  if (length > static_cast<size_t>(CONFIG_INT(__MAX_STRING_LENGTH__))) {
+    error("base64_encode() input too large\n");
+  }
+  std::string encoded;
+  encoded.resize(4 * ((length + 2) / 3) + 1);
+  const int written = EVP_EncodeBlock(reinterpret_cast<unsigned char*>(&encoded[0]), data,
+                                      static_cast<int>(length));
+  if (written < 0) {
+    error("base64_encode() failed\n");
+  }
+
+  pop_stack();
+  push_malloced_string(string_copy(encoded.c_str(), "base64_encode"));
+}
+#endif
+
+#ifdef F_BASE64_DECODE
+void f_base64_decode() {
+  const char* input = sp->u.string;
+  const size_t length = SVALUE_STRLEN(sp);
+  if (length % 4 != 0) {
+    error("base64_decode() needs a padded base64 string\n");
+  }
+
+  std::string decoded;
+  decoded.resize(length / 4 * 3 + 1);
+  const int written =
+      EVP_DecodeBlock(reinterpret_cast<unsigned char*>(&decoded[0]),
+                      reinterpret_cast<const unsigned char*>(input), static_cast<int>(length));
+  if (written < 0) {
+    error("base64_decode() invalid base64 input\n");
+  }
+
+  // EVP_DecodeBlock always emits whole groups; trailing padding is not data.
+  size_t actual = static_cast<size_t>(written);
+  if (length > 0 && input[length - 1] == '=') {
+    actual--;
+    if (length > 1 && input[length - 2] == '=') {
+      actual--;
+    }
+  }
+  decoded.resize(actual);
+
+  // Raw bytes, so the result is a buffer: LPC strings cannot carry a NUL.
+  buffer_t* buffer = allocate_buffer(static_cast<int>(decoded.size()));
+  if (!decoded.empty()) {
+    memcpy(buffer->item, decoded.data(), decoded.size());
+  }
+
+  pop_stack();
+  push_refed_buffer(buffer);
 }
 #endif
