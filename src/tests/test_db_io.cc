@@ -5,9 +5,13 @@
 #include <condition_variable>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <iterator>
 #include <mutex>
 #include <string>
 #include <thread>
+#include <unistd.h>
 
 #include "packages/db/db.h"
 
@@ -540,6 +544,41 @@ TEST_F(DbIoTest, AuditBackendCleanupSqliteFailedExecuteReleasesPreviousResult) {
   EXPECT_EQ(sqlite_finalize_calls.load(), 1);
   EXPECT_EQ(sqlite_null_finalize_calls.load(), 0);
   EXPECT_EQ(sqlite_close_calls.load(), 1);
+}
+
+TEST_F(DbIoTest, AuditBackendCleanupSqliteCachedResultsSurviveCheckMemory) {
+  // The materialised result set is owned by the connection, not the allocation
+  // table; check_memory() must not report it as orphaned while it is live. The
+  // driver writes those diagnostics to stdout, so capture it around the probe.
+  reset_db_api_probe();
+  auto* object = load_cleanup_probe();
+  ASSERT_NE(object, nullptr);
+  ProbeGuard probe(object);
+
+  std::fflush(stdout);
+  char capture_path[] = "/tmp/dbio_check_memoryXXXXXX";
+  const int capture_fd = mkstemp(capture_path);
+  ASSERT_GE(capture_fd, 0);
+  const int saved_stdout = dup(fileno(stdout));
+  ASSERT_GE(saved_stdout, 0);
+  ASSERT_GE(dup2(capture_fd, fileno(stdout)), 0);
+
+  invoke_number(object, "sqlite_exec_check_memory", 1);
+
+  std::fflush(stdout);
+  ASSERT_GE(dup2(saved_stdout, fileno(stdout)), 0);
+  close(saved_stdout);
+
+  std::string output;
+  {
+    std::ifstream captured(capture_path);
+    output.assign(std::istreambuf_iterator<char>(captured), std::istreambuf_iterator<char>());
+  }
+  close(capture_fd);
+  unlink(capture_path);
+
+  EXPECT_EQ(output.find("unaccounted node block"), std::string::npos) << output;
+  EXPECT_EQ(output.find("Bad ref count"), std::string::npos) << output;
 }
 #endif
 

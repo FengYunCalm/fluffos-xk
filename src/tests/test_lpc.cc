@@ -1572,3 +1572,20 @@ TEST_F(DriverTest, TestStatelessEfunHelpersAreThreadSafe) {
   }
   ASSERT_EQ(failures.load(), 0);
 }
+
+TEST_F(DriverTest, TestReentrantDestructObjectBorrowsItsPointer) {
+  // destruct_object() borrows the object pointer: a re-entrant call (the object
+  // is already inside its own teardown) must not drop a reference it does not
+  // own, otherwise the outer teardown frees the object too early.
+  auto* object = load_object_for_test("single/void");
+  ASSERT_NE(object, nullptr);
+  const auto refs_before = object->ref;
+
+  object->flags |= O_BEING_DESTRUCTED;
+  destruct_object_for_test(object);
+  EXPECT_EQ(object->ref, refs_before) << "re-entrant destruct consumed a borrowed reference";
+  object->flags &= ~O_BEING_DESTRUCTED;
+
+  destruct_object_for_test(object);
+  EXPECT_TRUE(object->flags & O_DESTRUCTED);
+}

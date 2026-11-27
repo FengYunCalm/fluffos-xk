@@ -444,6 +444,11 @@ int write_file(const char* file, const char* str, int flags) {
 char* read_file(const char* file, LPC_INT start, LPC_INT lines) {
   const auto read_file_max_size = CONFIG_INT(__MAX_READ_FILE_SIZE__);
 
+  if (read_file_max_size <= 0) {
+    // A zero or negative limit would make the per-call buffer size underflow.
+    debug(file, "read_file: __MAX_READ_FILE_SIZE__ must be positive\n");
+    return nullptr;
+  }
   if (lines < 0) {
     debug(file, "read_file: trying to read negative lines: %" LPC_INT_FMTSTR_P, lines);
     return nullptr;

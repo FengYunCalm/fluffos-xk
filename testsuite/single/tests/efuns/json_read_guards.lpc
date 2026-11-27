@@ -21,5 +21,15 @@ void do_tests() {
   ASSERT_EQ(1, write_file(path, "{\"key\":[1,2,3]}", 1));
   value = read_json(path);
   ASSERT_EQ(3, sizeof(value["key"]));
+
+  // Nesting deeper than the conversion limit is rejected before either pass
+  // recurses far enough to exhaust the C stack (k_max_json_depth is 20).
+  ASSERT_EQ(1, write_file(path, repeat_string("[", 40) + "1" + repeat_string("]", 40), 1));
+  ASSERT(catch(read_json(path)));
+
+  // The limit still admits a document within it.
+  ASSERT_EQ(1, write_file(path, repeat_string("[", 15) + "1" + repeat_string("]", 15), 1));
+  ASSERT(arrayp(read_json(path)));
+
   ASSERT_EQ(1, rm(path));
 }

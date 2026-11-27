@@ -1165,10 +1165,10 @@ void destruct_object(object_t* ob) {
     return;
   }
   // on_destruct() may destruct the same object again; the outer call owns the
-  // teardown, so the nested one must not restart the destruction sequence. It
-  // must still release the reference the caller handed over.
+  // teardown, so the nested one must not restart the destruction sequence.
+  // destruct_object() borrows the pointer, so it must not drop any reference
+  // here -- f_destruct() releases the stack slot it pushed.
   if (ob->flags & O_BEING_DESTRUCTED) {
-    free_object(&ob, "destruct_object: reentrant");
     return;
   }
   auto stage_start = object_lifecycle_stage_start();

@@ -573,7 +573,11 @@ void f_deep_inventory() {
 void f_destruct() {
   vm_recompile_reject_lifecycle(sp->u.ob, "destruct");
   destruct_object(sp->u.ob);
-  sp--; /* Ok since the object was removed from the stack */
+  // destruct_object() borrows the pointer: a normal teardown already swept this
+  // slot (remove_object_from_stack() zeroes it, so pop_stack() is a no-op), and
+  // a re-entrant call from on_destruct() leaves it intact, so popping releases
+  // exactly the reference the caller pushed.
+  pop_stack();
 }
 #endif
 

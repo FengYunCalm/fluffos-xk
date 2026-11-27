@@ -744,6 +744,28 @@ void mark_db_conn() {
   if (node) {
     DO_MARK(node, TAG_DB);
   }
+#ifdef USE_SQLITE3
+  // A live SQLite3 connection owns its materialised result set outside the
+  // allocation table, so every cached array needs an extra reference or
+  // check_memory() reports it as orphaned.
+  for (int i = 0; i < db_conn_alloc; i++) {
+    if ((db_conn_list[i].flags & DB_FLAG_EMPTY) || db_conn_list[i].type != &SQLite3) {
+      continue;
+    }
+    auto& sqlite = db_conn_list[i].c.SQLite3;
+    if (sqlite.columns != nullptr) {
+      sqlite.columns->extra_ref++;
+    }
+    if (sqlite.rows != nullptr) {
+      DO_MARK(sqlite.rows, TAG_DB);
+      for (int row = 0; row < sqlite.nrows; row++) {
+        if (sqlite.rows[row] != nullptr) {
+          sqlite.rows[row]->extra_ref++;
+        }
+      }
+    }
+  }
+#endif
 }
 #endif
 

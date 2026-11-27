@@ -171,8 +171,13 @@ bool json_string_is_lpc_safe(const std::string& value) {
 }
 
 // read_json must not import values that LPC containers cannot represent:
-// oversized containers or strings with embedded NUL bytes.
-bool json_value_is_lpc_safe(const nlohmann::json& value) {
+// oversized containers, strings with embedded NUL bytes, or nesting deeper than
+// the conversion below can recurse. Without the depth bound, a hostile document
+// would blow the C stack before json_to_svalue_plain() ever ran.
+bool json_value_is_lpc_safe(const nlohmann::json& value, int depth = 0) {
+  if (depth > k_max_json_depth) {
+    return false;
+  }
   if (value.is_object()) {
     const auto max_array_size = CONFIG_INT(__MAX_ARRAY_SIZE__);
     const auto max_mapping_size = CONFIG_INT(__MAX_MAPPING_SIZE__);
@@ -182,7 +187,8 @@ bool json_value_is_lpc_safe(const nlohmann::json& value) {
       return false;
     }
     for (const auto& entry : value.items()) {
-      if (!json_string_is_lpc_safe(entry.key()) || !json_value_is_lpc_safe(entry.value())) {
+      if (!json_string_is_lpc_safe(entry.key()) ||
+          !json_value_is_lpc_safe(entry.value(), depth + 1)) {
         return false;
       }
     }
@@ -195,7 +201,7 @@ bool json_value_is_lpc_safe(const nlohmann::json& value) {
       return false;
     }
     for (const auto& item : value) {
-      if (!json_value_is_lpc_safe(item)) {
+      if (!json_value_is_lpc_safe(item, depth + 1)) {
         return false;
       }
     }

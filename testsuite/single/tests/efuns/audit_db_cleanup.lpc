@@ -25,6 +25,25 @@ int sqlite_exec_failure() {
   // A failed statement must surface the SQLite error string, not 0.
   return first == 1 && stringp(failed) && closed == 1;
 }
+
+int sqlite_exec_check_memory() {
+  int handle = db_connect("", "/audit_db_cleanup.sqlite", "", __USE_SQLITE3__);
+  if (handle <= 0) {
+    return 0;
+  }
+  int rows = db_exec(handle, "select 1 as one, 'x' as label");
+  if (rows != 1) {
+    db_close(handle);
+    return 0;
+  }
+  // The cached result set is alive but unreferenced from LPC here, so it is
+  // exactly the case check_memory() would report as orphaned.
+  check_memory(0);
+  mixed first_row = db_fetch(handle, 1);
+  check_memory(0);
+  int closed = db_close(handle);
+  return arrayp(first_row) && sizeof(first_row) == 2 && closed == 1;
+}
 #endif
 
 #if defined(__USE_MYSQL__)
