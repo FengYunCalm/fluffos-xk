@@ -598,19 +598,35 @@ mixed json_decode(string text) {
 
 // A float must survive the round trip, and JSON has no NaN/Infinity: encode
 // the shortest decimal that parses back to the same float, and null for the
-// values JSON cannot carry.
+// values JSON cannot carry. The search uses %g rather than %f so an extreme
+// magnitude stays short: %f needs 200+ digits for 1e200.
 private string json_encode_float(float value) {
+  string best;
+
   // NaN is the only value that differs from itself; an infinity times zero is
   // NaN, which no finite float produces.
-  if (value != value || (value * 0.0) != 0.0)
+  if (value != value || (value * 0.0) != 0.0) {
     return "null";
-
-  for (int digits = 1; digits <= 17; digits++) {
-    string text = sprintf("%." + digits + "f", value);
-    if (to_float(text) == value)
-      return text;
   }
-  return sprintf("%.17f", value);
+
+  // Every precision is tried: %g switches between fixed and exponent form by
+  // magnitude, so 100 needs three significant digits to print as "100" rather
+  // than "1e+02", and only the shortest round-tripping form is kept.
+  for (int digits = 1; digits <= 17; digits++) {
+    string text = sprintf("%." + digits + "g", value);
+    if (to_float(text) == value && (!best || strlen(text) < strlen(best))) {
+      best = text;
+    }
+  }
+  if (!best) {
+    best = sprintf("%.17g", value);
+  }
+  // Keep the ".0" marker an integral real had before: without a fraction or an
+  // exponent it would read back as an integer.
+  if (strsrch(best, ".") == -1 && strsrch(best, "e") == -1 && strsrch(best, "E") == -1) {
+    best += ".0";
+  }
+  return best;
 }
 
 varargs string json_encode(mixed value, mixed *pointers) {

@@ -463,5 +463,5 @@ int vm_owner_thread_yield();
 mapping vm_owner_thread_status();
 int vm_context_is_main_thread();
 
-void lpc_vm_profile_control();
+void lpc_vm_profile_control(void | int, void | int);
 mapping lpc_vm_profile_snapshot();

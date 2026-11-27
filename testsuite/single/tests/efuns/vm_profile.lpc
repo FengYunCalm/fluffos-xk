@@ -1,12 +1,30 @@
-// Read-only engine counters: allocation totals, apply-cache traffic and the
-// owner queue depth, plus deltas since a recorded baseline.
+// Read-only engine counters: allocation totals, apply-cache traffic, the owner
+// queue depth and the dispatch counters of the opt-in engine profiler, plus
+// deltas since a recorded baseline.
+
+// The profiler flag is read when an execution starts, so the work being
+// measured runs in its own call rather than in the function that enabled it.
+void probe_loop() {
+  int i;
+  string last;
+
+  // sprintf() with a loop counter cannot be folded at compile time, so every
+  // iteration really is an efun dispatch.
+  for (i = 0; i < 100; i++) {
+    last = sprintf("%d", i);
+  }
+}
+
 void do_tests() {
   mapping snapshot;
   int arrays_before;
+  int opcodes_before;
+  int efuns_before;
 
   snapshot = lpc_vm_profile_snapshot();
   ASSERT(mapp(snapshot));
   ASSERT_EQ(0, snapshot["baseline_armed"]);
+  ASSERT_EQ(0, snapshot["recording_enabled"]);
   ASSERT(intp(snapshot["objects_allocated"]));
   ASSERT(intp(snapshot["arrays"]));
   ASSERT(intp(snapshot["mappings"]));
@@ -15,13 +33,55 @@ void do_tests() {
   ASSERT(intp(snapshot["owner_queue_depth"]));
   ASSERT(snapshot["gametick"] > 0);
 
+  // Every dispatch counter of the engine profiler is reported, whether or not
+  // recording is on; a disabled profiler just leaves them at zero.
+  foreach (string key in ({
+    "apply_cache_lookup_count", "apply_cache_hit_count", "apply_cache_miss_count",
+    "apply_cache_table_build_count", "apply_cache_table_item_count",
+    "apply_cache_table_build_ns", "apply_dispatch_cache_lookup_count",
+    "apply_dispatch_cache_hit_count", "apply_dispatch_cache_epoch_invalidation_count",
+    "opcode_dispatch_count", "efun_dispatch_count", "efun_dispatch_ns",
+    "call_other_dispatch_count", "function_pointer_dispatch_count",
+    "function_pointer_efun_dispatch_count", "parser_action_lookup_count",
+    "parser_action_match_count", "mapping_lookup_count", "mapping_insert_lookup_count",
+    "string_push_count",
+  })) {
+    ASSERT2(intp(snapshot[key]), key);
+    ASSERT2(snapshot[key] >= 0, key);
+  }
+
   // Taking a baseline makes the deltas available.
   lpc_vm_profile_control();
   arrays_before = lpc_vm_profile_snapshot()["arrays"];
   allocate(16);
   snapshot = lpc_vm_profile_snapshot();
   ASSERT_EQ(1, snapshot["baseline_armed"]);
+  ASSERT_EQ(1, snapshot["recording_enabled"]);
   ASSERT(intp(snapshot["delta_arrays"]));
   ASSERT_EQ(arrays_before - snapshot["arrays"], -snapshot["delta_arrays"]);
   ASSERT(snapshot["arrays"] >= arrays_before);
+
+  // Recording fills the dispatch counters. The explicit (enable, reset) form
+  // starts a fresh window, so the counts below belong to this loop.
+  lpc_vm_profile_control(1, 1);
+  opcodes_before = lpc_vm_profile_snapshot()["opcode_dispatch_count"];
+  efuns_before = lpc_vm_profile_snapshot()["efun_dispatch_count"];
+  // call_other() starts a new execution, which is where the profiler flag is
+  // read: a direct in-program call would keep running the frame that enabled
+  // recording, and that frame still sees the flag it entered with.
+  call_other(this_object(), "probe_loop");
+  snapshot = lpc_vm_profile_snapshot();
+  ASSERT(snapshot["opcode_dispatch_count"] > opcodes_before);
+  ASSERT(snapshot["efun_dispatch_count"] > efuns_before);
+  ASSERT(snapshot["efun_dispatch_ns"] >= 0);
+
+  // Stopping keeps the counters: (0) only turns recording off.
+  lpc_vm_profile_control(0);
+  ASSERT_EQ(0, lpc_vm_profile_snapshot()["recording_enabled"]);
+  ASSERT(lpc_vm_profile_snapshot()["efun_dispatch_count"] > efuns_before);
+  // ... and (1, 0) resumes into the same window instead of resetting it.
+  lpc_vm_profile_control(1, 0);
+  ASSERT_EQ(1, lpc_vm_profile_snapshot()["recording_enabled"]);
+  ASSERT(lpc_vm_profile_snapshot()["efun_dispatch_count"] > efuns_before);
+  lpc_vm_profile_control(0);
 }

@@ -3,6 +3,7 @@
 #include "gateway.h"
 
 #include "backend.h"
+#include "packages/core/json_codec.h"
 #include "base/internal/port.h"
 #include "base/internal/rc.h"
 #include "vm/context.h"
@@ -54,7 +55,9 @@ constexpr size_t kGatewayMinPacketSize = 1024;
 constexpr size_t kGatewayAbsoluteMaxPacketSize = 16 * 1024 * 1024;
 constexpr size_t kGatewayWriteFlushBudget = 128;
 constexpr auto kGatewayWriteFlushContinuationDelay = std::chrono::milliseconds(1);
-constexpr int kGatewayMaxJsonDepth = 20;
+// The depth bound and the LPC-safety guards are the shared JSON codec's, so a
+// frame the wire accepts decodes to the same value json_parse() would build.
+constexpr int kGatewayMaxJsonDepth = kJsonCodecMaxDepth;
 constexpr int kGatewayMaxWireJsonDepth = kGatewayMaxJsonDepth + 4;
 // One admitted gameplay frame can execute a tens-of-milliseconds LPC command
 // and reserve output for hundreds of sessions. Yield after every complete
@@ -189,66 +192,17 @@ bool gateway_parse_inbound_json(const char* data, size_t len, nlohmann::json* ou
   }
 }
 
+/* The guard and the two conversions live in packages/core/json_codec.*: the
+ * wire path and the json_* efuns must accept and produce the same values, and
+ * two copies had already drifted apart. The names stay here because the
+ * gateway white-box tests and call sites use them. */
 bool gateway_json_string_is_lpc_safe(const std::string& value) {
-  const auto max_string_length = CONFIG_INT(__MAX_STRING_LENGTH__);
-  return max_string_length > 0 && value.size() <= static_cast<size_t>(max_string_length) &&
-         value.find('\0') == std::string::npos;
+  return json_codec_string_is_lpc_safe(value);
 }
 
 bool gateway_json_value_is_lpc_safe(const nlohmann::json& value, int depth) {
-  if (depth > kGatewayMaxJsonDepth) {
-    return false;
-  }
-  if (value.is_object()) {
-    const auto max_array_size = CONFIG_INT(__MAX_ARRAY_SIZE__);
-    const auto max_mapping_size = CONFIG_INT(__MAX_MAPPING_SIZE__);
-    if (max_array_size < 0 || max_mapping_size < 0 ||
-        value.size() > static_cast<size_t>(max_array_size) ||
-        value.size() > static_cast<size_t>(max_mapping_size) ||
-        value.size() > static_cast<size_t>(std::numeric_limits<int>::max())) {
-      return false;
-    }
-    for (const auto& entry : value.items()) {
-      if (!gateway_json_string_is_lpc_safe(entry.key()) ||
-          !gateway_json_value_is_lpc_safe(entry.value(), depth + 1)) {
-        return false;
-      }
-    }
-    return true;
-  }
-  if (value.is_array()) {
-    const auto max_array_size = CONFIG_INT(__MAX_ARRAY_SIZE__);
-    if (max_array_size < 0 || value.size() > static_cast<size_t>(max_array_size) ||
-        value.size() > static_cast<size_t>(std::numeric_limits<int>::max())) {
-      return false;
-    }
-    for (const auto& item : value) {
-      if (!gateway_json_value_is_lpc_safe(item, depth + 1)) {
-        return false;
-      }
-    }
-    return true;
-  }
-  if (value.is_string()) {
-    return gateway_json_string_is_lpc_safe(value.get_ref<const std::string&>());
-  }
-  if (value.is_number_unsigned()) {
-    return value.get<std::uint64_t>() <=
-           static_cast<std::uint64_t>(std::numeric_limits<LPC_INT>::max());
-  }
-  return value.is_null() || value.is_boolean() || value.is_number_integer() ||
-         value.is_number_float();
+  return json_codec_value_is_lpc_safe(value, depth);
 }
-
-struct GatewayArrayDeleter {
-  void operator()(array_t* value) const {
-    if (value) {
-      free_array(value);
-    }
-  }
-};
-
-using GatewayArrayPtr = std::unique_ptr<array_t, GatewayArrayDeleter>;
 
 uint64_t gateway_now_ns() {
   return static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(
@@ -613,66 +567,7 @@ bool gateway_apply_receive(object_t* user, svalue_t* data_sv) {
 
 svalue_t json_to_gateway_svalue(const nlohmann::json& value) {
   svalue_t sv = {};
-
-  if (value.is_object()) {
-    auto count = static_cast<int>(value.size());
-    GatewayArrayPtr keys(allocate_array(count));
-    GatewayArrayPtr values(allocate_array(count));
-    int i = 0;
-    for (const auto& entry : value.items()) {
-      keys.get()->item[i].type = T_STRING;
-      keys.get()->item[i].subtype = STRING_MALLOC;
-      keys.get()->item[i].u.string = string_copy(entry.key().c_str(), "gateway_json_key");
-      auto item = json_to_gateway_svalue(entry.value());
-      assign_svalue_no_free(&values.get()->item[i], &item);
-      free_svalue(&item, "gateway_json_value");
-      i++;
-    }
-    sv.type = T_MAPPING;
-    sv.u.map = mkmapping(keys.get(), values.get());
-    return sv;
-  }
-  if (value.is_array()) {
-    auto count = static_cast<int>(value.size());
-    GatewayArrayPtr values(allocate_array(count));
-    sv.type = T_ARRAY;
-    for (int i = 0; i < count; i++) {
-      auto item = json_to_gateway_svalue(value[i]);
-      assign_svalue_no_free(&values.get()->item[i], &item);
-      free_svalue(&item, "gateway_json_array_item");
-    }
-    sv.u.arr = values.release();
-    return sv;
-  }
-  if (value.is_string()) {
-    sv.type = T_STRING;
-    sv.subtype = STRING_MALLOC;
-    sv.u.string = string_copy(value.get_ref<const std::string&>().c_str(), "gateway_json_string");
-    return sv;
-  }
-  if (value.is_boolean()) {
-    sv.type = T_NUMBER;
-    sv.u.number = value.get<bool>() ? 1 : 0;
-    return sv;
-  }
-  if (value.is_number_unsigned()) {
-    sv.type = T_NUMBER;
-    sv.u.number = static_cast<LPC_INT>(value.get<std::uint64_t>());
-    return sv;
-  }
-  if (value.is_number_integer()) {
-    sv.type = T_NUMBER;
-    sv.u.number = value.get<LPC_INT>();
-    return sv;
-  }
-  if (value.is_number_float()) {
-    sv.type = T_REAL;
-    sv.u.real = value.get<LPC_FLOAT>();
-    return sv;
-  }
-
-  sv.type = T_NUMBER;
-  sv.u.number = 0;
+  json_codec_plain_to_svalue(value, &sv);
   return sv;
 }
 
@@ -686,60 +581,7 @@ bool gateway_json_to_svalue(const nlohmann::json& value, svalue_t* out) {
 }
 
 bool gateway_svalue_to_json_impl(const svalue_t* sv, nlohmann::json* out, int depth) {
-  if (!sv || !out || depth > kGatewayMaxJsonDepth) {
-    return false;
-  }
-
-  switch (sv->type) {
-    case T_NUMBER:
-      *out = sv->u.number;
-      return true;
-    case T_REAL:
-      *out = sv->u.real;
-      return true;
-    case T_STRING:
-      *out = sv->u.string ? nlohmann::json(std::string(sv->u.string)) : nlohmann::json("");
-      return true;
-    case T_ARRAY: {
-      nlohmann::json arr = nlohmann::json::array();
-      for (int i = 0; i < sv->u.arr->size; i++) {
-        nlohmann::json item;
-        if (!gateway_svalue_to_json_impl(&sv->u.arr->item[i], &item, depth + 1)) {
-          return false;
-        }
-        arr.push_back(item);
-      }
-      *out = std::move(arr);
-      return true;
-    }
-    case T_MAPPING: {
-      nlohmann::json obj = nlohmann::json::object();
-      for (size_t bucket = 0; bucket < mapping_bucket_count(sv->u.map); bucket++) {
-        for (auto* node = sv->u.map->table[bucket]; node; node = node->next) {
-          if (node->values[0].type != T_STRING || !node->values[0].u.string) {
-            return false;
-          }
-          nlohmann::json item;
-          if (!gateway_svalue_to_json_impl(&node->values[1], &item, depth + 1)) {
-            return false;
-          }
-          obj[std::string(node->values[0].u.string)] = std::move(item);
-        }
-      }
-      *out = std::move(obj);
-      return true;
-    }
-    case T_OBJECT:
-      if (!sv->u.ob || (sv->u.ob->flags & O_DESTRUCTED)) {
-        *out = nullptr;
-        return true;
-      }
-      *out = std::string(sv->u.ob->obname);
-      return true;
-    default:
-      *out = nullptr;
-      return true;
-  }
+  return json_codec_svalue_to_plain(sv, out, depth);
 }
 
 int gateway_svalue_to_json_string_impl(const svalue_t* sv, std::string* out) {

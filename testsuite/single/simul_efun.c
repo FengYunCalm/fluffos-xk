@@ -22,6 +22,7 @@ inherit "std/reduce";
 inherit "std/percent";
 inherit "std/all_environment";
 inherit "std/present_clone";
+inherit "std/decimal";
 
 // I15 probe: mode 1 attempts to lazily compile an unrelated object from the
 // simul create phase. Simul dispatch must reject every new LPC compilation

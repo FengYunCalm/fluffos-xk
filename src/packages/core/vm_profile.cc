@@ -3,13 +3,15 @@
  *
  * There is no per-instruction sampling here: the numbers are the counters the
  * driver already keeps (allocation totals, apply-cache traffic, owner queue
- * depth, promise bookkeeping). A control call records a baseline, so a snapshot
- * can report both absolute values and the delta since that baseline without
- * adding anything to the interpreter's hot path.
+ * depth, promise bookkeeping) plus the dispatch counters of the opt-in engine
+ * profiler in vm/internal/lpc_vm_profile.h. A control call records a baseline,
+ * so a snapshot can report both absolute values and the delta since that
+ * baseline without adding anything to the interpreter's hot path.
  */
 #include "base/package_api.h"
 
 #include "base/internal/stats.h"
+#include "vm/internal/lpc_vm_profile.h"
 #include "vm/owner.h"
 
 #include <atomic>
@@ -37,6 +39,16 @@ ProfileBaseline g_profile_baseline;
 
 #ifdef F_LPC_VM_PROFILE_CONTROL
 void f_lpc_vm_profile_control() {
+  const int num_arg = st_num_arg;
+  svalue_t* args = sp - num_arg + 1;
+
+  /* The baseline is one unlocked struct that every snapshot compares against,
+   * and the profiler counters it arms are shared, so a worker caller could
+   * rewrite the window another report is reading. */
+  if (!vm_context_is_main_thread()) {
+    error("lpc_vm_profile_control() may only be called on the main thread.\n");
+  }
+
   // Gated like the other operational hooks: the mudlib decides whether an
   // object may take measurements.
   push_object(current_object);
@@ -44,6 +56,19 @@ void f_lpc_vm_profile_control() {
   if (!MASTER_APPROVED(approval)) {
     error("Master object denied permission to lpc_vm_profile_control().\n");
   }
+
+  // No argument keeps the original contract: turn recording on and start a new
+  // measurement window. With arguments the two switches are independent, so a
+  // caller can stop recording without losing the counters it already has.
+  const bool enable = num_arg > 0 ? args[0].u.number != 0 : true;
+  const bool start_window = num_arg == 0 || (num_arg > 1 && args[1].u.number != 0);
+
+  lpc_vm_profile_set_recording(enable);
+  if (!start_window) {
+    pop_n_elems(num_arg);
+    return;
+  }
+  lpc_vm_profile_reset();
 
   g_profile_baseline.arrays = num_arrays;
   g_profile_baseline.array_bytes = total_array_size;
@@ -59,21 +84,52 @@ void f_lpc_vm_profile_control() {
   g_profile_baseline.objects_allocated = tot_alloc_object;
   g_profile_baseline.object_bytes = tot_alloc_object_size;
   g_profile_baseline.armed = true;
+  pop_n_elems(num_arg);
 }
 #endif
 
 #ifdef F_LPC_VM_PROFILE_SNAPSHOT
 void f_lpc_vm_profile_snapshot() {
+  /* A snapshot flushes the calling thread's dispatch batch and reads the
+   * baseline; both are main-thread state. */
+  if (!vm_context_is_main_thread()) {
+    error("lpc_vm_profile_snapshot() may only be called on the main thread.\n");
+  }
+
   push_object(current_object);
   svalue_t* approval = apply_master_ob(APPLY_VALID_VM_PROFILE, 1);
   if (!MASTER_APPROVED(approval)) {
     error("Master object denied permission to lpc_vm_profile_snapshot().\n");
   }
 
-  mapping_t* map = allocate_mapping(48);
+  const LpcVmProfileSnapshot counters = lpc_vm_profile_snapshot();
+  mapping_t* map = allocate_mapping(72);
   const auto put = [map](const char* key, uint64_t value) {
     add_mapping_pair(map, key, static_cast<LPC_INT>(value));
   };
+
+  put("recording_enabled", lpc_vm_profile_recording_enabled() ? 1 : 0);
+  put("apply_cache_lookup_count", counters.apply_cache_lookup_count);
+  put("apply_cache_hit_count", counters.apply_cache_hit_count);
+  put("apply_cache_miss_count", counters.apply_cache_miss_count);
+  put("apply_cache_table_build_count", counters.apply_cache_table_build_count);
+  put("apply_cache_table_item_count", counters.apply_cache_table_item_count);
+  put("apply_cache_table_build_ns", counters.apply_cache_table_build_ns);
+  put("apply_dispatch_cache_lookup_count", counters.apply_dispatch_cache_lookup_count);
+  put("apply_dispatch_cache_hit_count", counters.apply_dispatch_cache_hit_count);
+  put("apply_dispatch_cache_epoch_invalidation_count",
+      counters.apply_dispatch_cache_epoch_invalidation_count);
+  put("opcode_dispatch_count", counters.opcode_dispatch_count);
+  put("efun_dispatch_count", counters.efun_dispatch_count);
+  put("efun_dispatch_ns", counters.efun_dispatch_ns);
+  put("call_other_dispatch_count", counters.call_other_dispatch_count);
+  put("function_pointer_dispatch_count", counters.function_pointer_dispatch_count);
+  put("function_pointer_efun_dispatch_count", counters.function_pointer_efun_dispatch_count);
+  put("parser_action_lookup_count", counters.parser_action_lookup_count);
+  put("parser_action_match_count", counters.parser_action_match_count);
+  put("mapping_lookup_count", counters.mapping_lookup_count);
+  put("mapping_insert_lookup_count", counters.mapping_insert_lookup_count);
+  put("string_push_count", counters.string_push_count);
 
   put("objects_allocated", tot_alloc_object);
   put("object_bytes", tot_alloc_object_size);
