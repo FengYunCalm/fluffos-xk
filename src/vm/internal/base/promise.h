@@ -267,6 +267,9 @@ void mark_promise(promise_t* p);
 void mark_promise_contents(promise_t* p);
 /* mark the microtask delivery queue's direct references (mark phase hook) */
 void mark_promise_queue();
+/* Register a promise a driver timer holds, so the memory checker sees it. */
+void promise_register_async_root(promise_t* promise);
+void promise_unregister_async_root(promise_t* promise);
 #endif
 
 /* shutdown: drop queued deliveries (before clear_tick_events()) */

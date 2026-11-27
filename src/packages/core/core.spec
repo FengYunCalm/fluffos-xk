@@ -57,6 +57,8 @@ int call_out_walltime(string | function, int|float, ...);
 /* Native promises and cooperative async execution. `async T` functions
  * return promise<T>; callback-based async efuns remain separate APIs. */
 mixed promise_create();
+mixed async_sleep(int);
+mixed promise_timeout(mixed, int, string | void);
 void promise_resolve(mixed, void | mixed);
 void promise_reject(mixed, void | mixed);
 mixed promise_then(mixed, void | function, void | function);

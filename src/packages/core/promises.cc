@@ -226,3 +226,99 @@ void f_async_info() {
   }
 }
 #endif
+
+#ifdef F_ASYNC_SLEEP
+/*
+ * async_sleep(ms): a promise that settles after `ms` milliseconds.
+ *
+ * The timer keeps its own reference to the promise, so an async function that
+ * awaits it cannot lose it; a driver shutdown simply runs the timer callbacks
+ * before the process exits.
+ */
+void f_async_sleep() {
+  const LPC_INT milliseconds = sp->u.number;
+  if (milliseconds < 0) {
+    error("async_sleep: the delay cannot be negative.\n");
+  }
+  if (milliseconds > 24LL * 60 * 60 * 1000) {
+    error("async_sleep: the delay is longer than a day.\n");
+  }
+
+  promise_t* promise = promise_alloc();
+  promise->ref++;                       /* the timer below holds this reference */
+  promise_register_async_root(promise); /* and it must be visible to the memory checker */
+
+  add_walltime_event(std::chrono::milliseconds(milliseconds), TickEvent::callback_type([promise] {
+                       svalue_t value = {};
+                       value.type = T_NUMBER;
+                       value.u.number = 1;
+                       promise_settle(promise, &value, 0);
+                       promise_unregister_async_root(promise);
+                       free_promise(promise);
+                     }));
+
+  pop_stack();
+  push_refed_promise(promise);
+}
+#endif
+
+#ifdef F_PROMISE_TIMEOUT
+/*
+ * promise_timeout(promise, ms, reason): reject `promise` when it is still
+ * pending after `ms` milliseconds.
+ *
+ * The rejection is what a timeout means for the awaiting code: it throws.
+ * A pending async function body cannot be settled from outside, so a promise
+ * owned by a running async function is refused here. The timer keeps its own
+ * reference and is released when it fires.
+ */
+void f_promise_timeout() {
+  const int num_arg = st_num_arg;
+  svalue_t* args = sp - num_arg + 1;
+  promise_t* promise = require_promise(args, "promise_timeout");
+  const LPC_INT milliseconds = args[1].u.number;
+  if (milliseconds < 0) {
+    error("promise_timeout: the delay cannot be negative.\n");
+  }
+  if (promise->body_owned) {
+    error("promise_timeout: promise belongs to an async function; only its body can settle it.\n");
+  }
+  if (promise->state != PROMISE_PENDING) {
+    error("promise_timeout: promise is already settled.\n");
+  }
+
+  // The reason is copied: the argument slot may be gone long before the timer
+  // fires.
+  const bool has_reason = num_arg > 2;
+  std::string reason_text = "timeout";
+  if (has_reason) {
+    if (args[2].type == T_STRING) {
+      reason_text.assign(args[2].u.string, SVALUE_STRLEN(&args[2]));
+    } else {
+      reason_text = "timeout";
+    }
+  }
+
+  promise->ref++;                       /* the timer below holds this reference */
+  promise_register_async_root(promise); /* and it must be visible to the memory checker */
+  add_walltime_event(
+      std::chrono::milliseconds(milliseconds), TickEvent::callback_type([promise, reason_text] {
+        if (promise->state == PROMISE_PENDING) {
+          svalue_t reason = {};
+          reason.type = T_STRING;
+          reason.subtype = STRING_MALLOC;
+          reason.u.string = string_copy(reason_text.c_str(), "promise_timeout reason");
+          promise_settle(promise, &reason, 1);
+          free_svalue(&reason, "promise_timeout reason");
+        }
+        promise_unregister_async_root(promise);
+        free_promise(promise);
+      }));
+
+  pop_n_elems(num_arg);
+  // Returning the promise gives the caller its own reference: the call site
+  // may hold the same promise in a variable already.
+  promise->ref++;
+  push_refed_promise(promise);
+}
+#endif

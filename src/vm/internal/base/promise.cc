@@ -254,6 +254,10 @@ LPC_INT g_drain_arms_loop_total = 0;
  * burst of async_yield() calls in one execution costs one TickEvent, not one
  * each. */
 std::vector<promise_t*> g_pending_yields;
+/* Promises a driver-side timer still holds a reference to (async_sleep,
+ * promise_timeout). They are roots for the memory checker, exactly like the
+ * suspended-yield list above. */
+std::vector<promise_t*> g_timer_roots;
 TickEvent* g_yield_event = nullptr;
 
 /* True while drain_promise_microtasks() is running. A settle made BY a
@@ -2155,6 +2159,21 @@ void mark_coroutine(lpc_coroutine_t* coro) {
   }
 }
 
+void promise_register_async_root(promise_t* promise) {
+  if (promise != nullptr) {
+    g_timer_roots.push_back(promise);
+  }
+}
+
+void promise_unregister_async_root(promise_t* promise) {
+  for (auto it = g_timer_roots.begin(); it != g_timer_roots.end(); ++it) {
+    if (*it == promise) {
+      g_timer_roots.erase(it);
+      return;
+    }
+  }
+}
+
 void mark_promise_queue() {
   auto mark_one = [](auto& qr) {
     if (qr.on_fulfilled) {
@@ -2175,6 +2194,9 @@ void mark_promise_queue() {
     mark_promise(qr.source);
   };
   for (auto* p : g_pending_yields) {
+    mark_promise(p);
+  }
+  for (auto* p : g_timer_roots) {
     mark_promise(p);
   }
   if (g_delivering != nullptr) {
