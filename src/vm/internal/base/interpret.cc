@@ -4155,7 +4155,9 @@ void eval_instruction(char* p) {
             }
 
             i = sp->u.buf->size - (sp - 1)->u.number;
-            if ((i > sp->u.buf->size) || (i < 0)) {
+            // The index is the total size at b[<0]; it must already be out of
+            // bounds (item[size] would read one byte past the payload).
+            if ((i >= static_cast<LPC_INT>(sp->u.buf->size)) || (i < 0)) {
               error("Buffer index out of bounds.\n");
             }
 

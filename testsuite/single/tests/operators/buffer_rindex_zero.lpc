@@ -1,0 +1,19 @@
+// b[<0] is the index one past the end: it must raise, not read item[size].
+void do_tests() {
+  buffer b = allocate_buffer(3);
+
+  b[0] = 7;
+  b[1] = 8;
+  b[2] = 9;
+
+  ASSERT_EQ(9, b[<1]);
+  ASSERT_EQ(8, b[<2]);
+  ASSERT_EQ(7, b[<3]);
+  ASSERT(stringp(catch(b[<0])));
+  ASSERT(stringp(catch(b[<4])));
+  ASSERT(stringp(catch(b[<100])));
+
+  // A range with reverse indices still works after a rejected reverse index.
+  ASSERT(bufferp(b[<3..<1]));
+  ASSERT_EQ(3, sizeof(b[<3..<1]));
+}
