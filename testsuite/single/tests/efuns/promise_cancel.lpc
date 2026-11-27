@@ -1,0 +1,72 @@
+// promise_cancel(): idempotent abandonment of a pending promise, the default
+// reason, and the cancel handlers driver-owned work registers.
+int default_token;
+int chain_token;
+int handle_token;
+
+async void default_reason_case() {
+  int token = default_token;
+  mixed pending = promise_create();
+
+  ASSERT_EQ(0, promise_status(pending));
+  ASSERT_EQ(1, promise_cancel(pending));
+  ASSERT_EQ(2, promise_status(pending));
+  mixed reason = promise_result(pending);
+  ASSERT_EQ("cancelled", reason);
+  // Idempotent: a second cancel changes nothing.
+  ASSERT_EQ(0, promise_cancel(pending, "again"));
+  ASSERT_EQ("cancelled", promise_result(pending));
+  "/command/tests"->complete_async(token);
+}
+
+// A cancelled promise still runs the rejection path, so a catch handler sees
+// the reason like any other failure.
+async void chain_case() {
+  int token = chain_token;
+  mixed pending = promise_create();
+  mixed chain = promise_catch(pending, function(mixed reason) { return "saw " + reason; });
+
+  promise_cancel(pending, "stopped");
+  mixed recovered = await chain;
+  ASSERT_EQ("saw stopped", recovered);
+  "/command/tests"->complete_async(token);
+}
+
+// Cancelling a child-process promise must terminate the child (its registered
+// cancel handler), not leave it running behind a promise nobody waits for.
+#ifdef __PACKAGE_EXTERNAL__
+async void external_cancel_case() {
+  int token = handle_token;
+  int handle = external_create(5, ({ "10" })); /* sleep 10s */
+  ASSERT(handle >= 0);
+
+  mixed running = external_run(handle);
+  ASSERT_EQ(1, promise_cancel(running, "abandoned"));
+
+  mixed err = acatch {
+    await running;
+  };
+  ASSERT(stringp(err));
+  ASSERT(strsrch(err, "abandoned") != -1);
+
+  // The child is gone: the handle is no longer running and can be closed.
+  external_close(handle);
+  "/command/tests"->complete_async(token);
+}
+#endif
+
+void do_tests() {
+  default_token = "/command/tests"->begin_async();
+  ASSERT_NE(0, default_token);
+  default_reason_case();
+
+  chain_token = "/command/tests"->begin_async();
+  ASSERT_NE(0, chain_token);
+  chain_case();
+
+#ifdef __PACKAGE_EXTERNAL__
+  handle_token = "/command/tests"->begin_async();
+  ASSERT_NE(0, handle_token);
+  external_cancel_case();
+#endif
+}
