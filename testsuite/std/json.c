@@ -53,7 +53,14 @@
 #define JSON_DECODE_PARSE_POS       1
 #define JSON_DECODE_PARSE_LINE      2
 #define JSON_DECODE_PARSE_CHAR      3
-#define JSON_DECODE_PARSE_FIELDS    4
+#define JSON_DECODE_PARSE_NULL      4
+#define JSON_DECODE_PARSE_FIELDS    5
+
+// JSON null decodes to `undefined` (the value an uninitialised mixed holds).
+// The parser cannot synthesize that directly, so it returns a marker string
+// unique to this decode call and json_decode() replaces it afterwards. The
+// marker carries a random suffix, so a document cannot accidentally contain
+// it.
 
 private mixed json_decode_parse_value(mixed *parse);
 private varargs mixed json_decode_parse_string(mixed *parse, int initiator_checked);
@@ -519,7 +526,7 @@ private mixed json_decode_parse_value(mixed *parse) {
       case 'n':
         if (json_decode_parse_at_token(parse, "null", 1)) {
           json_decode_parse_next_chars(parse, 4);
-          return 0;
+          return parse[JSON_DECODE_PARSE_NULL];
         } else {
           json_decode_parse_error(parse, "Unexpected character", ch);
         }
@@ -552,6 +559,25 @@ private mixed json_decode_parse(mixed *parse) {
   return 0;
 }
 
+// Turn every JSON-null marker the parser produced into `undefined`.
+private mixed json_decode_replace_nulls(mixed value, string marker) {
+  mixed undef;
+
+  if (stringp(value) && value == marker)
+    return undef;
+  if (arrayp(value)) {
+    for (int i = 0; i < sizeof(value); i++)
+      value[i] = json_decode_replace_nulls(value[i], marker);
+    return value;
+  }
+  if (mapp(value)) {
+    foreach (mixed key, mixed item in value)
+      value[key] = json_decode_replace_nulls(item, marker);
+    return value;
+  }
+  return value;
+}
+
 mixed json_decode(string text) {
   mixed *parse;
   buffer endl = allocate_buffer(1);
@@ -566,13 +592,33 @@ mixed json_decode(string text) {
   parse[JSON_DECODE_PARSE_POS] = 0;
   parse[JSON_DECODE_PARSE_CHAR] = 1;
   parse[JSON_DECODE_PARSE_LINE] = 1;
-  return json_decode_parse(parse);
+  parse[JSON_DECODE_PARSE_NULL] = sprintf("\x01json-null-%d", random(1 << 30));
+  return json_decode_replace_nulls(json_decode_parse(parse), parse[JSON_DECODE_PARSE_NULL]);
+}
+
+// A float must survive the round trip, and JSON has no NaN/Infinity: encode
+// the shortest decimal that parses back to the same float, and null for the
+// values JSON cannot carry.
+private string json_encode_float(float value) {
+  // NaN is the only value that differs from itself; an infinity times zero is
+  // NaN, which no finite float produces.
+  if (value != value || (value * 0.0) != 0.0)
+    return "null";
+
+  for (int digits = 1; digits <= 17; digits++) {
+    string text = sprintf("%." + digits + "f", value);
+    if (to_float(text) == value)
+      return text;
+  }
+  return sprintf("%.17f", value);
 }
 
 varargs string json_encode(mixed value, mixed *pointers) {
   if (undefinedp(value))
     return "null";
-  if (intp(value) || floatp(value))
+  if (floatp(value))
+    return json_encode_float(value);
+  if (intp(value))
     return to_string(value);
   if (stringp(value)) {
     if (member_array('"', value) != -1)

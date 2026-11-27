@@ -9,6 +9,7 @@
 #include <nlohmann/json.hpp>
 
 #include <cmath>
+#include <cstdlib>
 #include <cstdint>
 #include <cstdio>
 #include <limits>
@@ -72,8 +73,22 @@ void append_frozen_json_value(const svalue_t* value, int depth, std::string* out
         out->append("null", 4);
         return;
       }
+      // Shortest decimal that parses back to the same float, matching what
+      // std/json.c's json_encode() produces (the two must agree).
       char buffer[128];
-      std::snprintf(buffer, sizeof(buffer), "%f", value->u.real);
+      bool written = false;
+      for (int digits = 1; digits <= 17; digits++) {
+        std::snprintf(buffer, sizeof(buffer), "%.*f", digits, value->u.real);
+        char* end = nullptr;
+        const double parsed = std::strtod(buffer, &end);
+        if (end != nullptr && *end == '\0' && parsed == value->u.real) {
+          written = true;
+          break;
+        }
+      }
+      if (!written) {
+        std::snprintf(buffer, sizeof(buffer), "%.17f", value->u.real);
+      }
       out->append(buffer);
       return;
     }

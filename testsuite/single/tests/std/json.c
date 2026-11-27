@@ -24,6 +24,24 @@ void do_tests() {
   // Encoding
   ASSERT_EQ("[1,2,3,4]", json_encode(({ 1, 2, 3, 4 })));
 
+  // null decodes to undefined, at the top level and inside containers.
+  ASSERT(undefinedp(json_decode("null")));
+  ASSERT(undefinedp(json_decode("[1,null]")[1]));
+  ASSERT(undefinedp(json_decode("{\"k\":null}")["k"]));
+  ASSERT_EQ(([ "k": 0 ]), json_decode("{\"k\":null}"));
+
+  // Floats keep their exact value through a round trip, and the native
+  // encoder agrees with this one.
+  ASSERT_EQ("0.1", json_encode(0.1));
+  ASSERT_EQ("1.23456789", json_encode(1.23456789));
+  ASSERT_EQ(0.1, json_decode(json_encode(0.1)));
+  ASSERT_EQ(1.23456789, json_decode(json_encode(1.23456789)));
+  ASSERT_EQ(json_encode(({ 0.1, 1.23456789 })), json_encode_frozen(({ 0.1, 1.23456789 })));
+
+  // NaN/Infinity cannot be built from an LPC constant (the compiler rejects a
+  // constant division by zero), so the null substitution is covered by the
+  // native json_encode_frozen test instead.
+
   content = read_file("/single/tests/std/test.json");
   ASSERT(content);
   ASSERT(json_encode(json_decode(content)));
