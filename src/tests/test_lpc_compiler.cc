@@ -2640,3 +2640,109 @@ void plain(mixed value) {
   assert_no_local_opcode(";; Function: public void plain");
 }
 #endif  // !_WIN32
+
+TEST_F(DriverTest, TestLargeSourceKeepsRealLineNumbers) {
+  // A source file past 65535 lines must not wrap the line table: the decoder
+  // used by tracebacks, error() and dump_prog() has to report the real line.
+  constexpr int kPaddingLines = 70000;
+  std::ostringstream source;
+  for (int i = 0; i < kPaddingLines; i++) {
+    source << "\n";
+  }
+  source << "void target() { return; }\n";
+  const int expected_line = kPaddingLines + 1;
+
+  std::istringstream stream(source.str());
+  auto lex_stream = std::make_unique<IStreamLexStream>(stream);
+  auto* prog = compile_file(std::move(lex_stream), "large_source");
+  ASSERT_NE(prog, nullptr);
+
+  bool found = false;
+  for (int i = 0; i < static_cast<int>(prog->num_functions_defined); i++) {
+    const auto& function = prog->function_table[i];
+    if (function.funcname == nullptr || std::strcmp(function.funcname, "target") != 0) {
+      continue;
+    }
+    const char* file = nullptr;
+    int line = 0;
+    get_explicit_line_number_info(prog->program + function.address, prog, &file, &line);
+    EXPECT_STREQ(file, "large_source");
+    EXPECT_EQ(line, expected_line);
+    found = true;
+    break;
+  }
+  EXPECT_TRUE(found) << "target() was not compiled";
+  deallocate_program(prog);
+}
+
+TEST_F(DriverTest, TestExplicitReturnKeepsItsOwnLine) {
+  // `return <constant>;` is built entirely from lineless nodes; without an
+  // explicit stamp its bytecode inherits the previously active line.
+  const std::string source =
+      "void first() {}\n"
+      "int second() {\n"
+      "  int unused = 1;\n"
+      "  return 4242;\n"
+      "}\n";
+  std::istringstream stream(source);
+  auto lex_stream = std::make_unique<IStreamLexStream>(stream);
+  auto* prog = compile_file(std::move(lex_stream), "return_line");
+  ASSERT_NE(prog, nullptr);
+
+  bool found = false;
+  for (int i = 0; i < static_cast<int>(prog->num_functions_defined); i++) {
+    const auto& function = prog->function_table[i];
+    if (function.funcname == nullptr || std::strcmp(function.funcname, "second") != 0) {
+      continue;
+    }
+    const auto* begin = reinterpret_cast<const unsigned char*>(prog->program + function.address);
+    const auto* end = begin + 64;
+    for (const auto* cursor = begin; cursor < end; cursor++) {
+      if (*cursor != F_RETURN) {
+        continue;
+      }
+      const char* file = nullptr;
+      int line = 0;
+      get_explicit_line_number_info(
+          prog->program + (cursor - reinterpret_cast<const unsigned char*>(prog->program)), prog,
+          &file, &line);
+      EXPECT_STREQ(file, "return_line");
+      EXPECT_EQ(line, 4);
+      found = true;
+      break;
+    }
+    break;
+  }
+  EXPECT_TRUE(found) << "no F_RETURN found in second()";
+  deallocate_program(prog);
+}
+
+namespace {
+program_t* compile_source_string(const std::string& source, const char* name) {
+  std::istringstream stream(source);
+  auto lex_stream = std::make_unique<IStreamLexStream>(stream);
+  return compile_file(std::move(lex_stream), name);
+}
+}  // namespace
+
+TEST_F(DriverTest, TestTreeBlockEndsItsLocalScope) {
+  // __TREE__ {} is a block in expression position: without pop_n_locals() its
+  // locals stayed in scope, so a later declaration of the same name in the same
+  // function was rejected as a redeclaration.
+  const std::string probe_source = "int f() { int x = __TREE__ { return 0; }; return x; }\n";
+  auto* probe = compile_source_string(probe_source, "tree_probe");
+  if (probe == nullptr) {
+    GTEST_SKIP() << "__TREE__ is not available in this build";
+  }
+  deallocate_program(probe);
+
+  const std::string source =
+      "int f() {\n"
+      "  int first = __TREE__ { int inner = 1; return inner; };\n"
+      "  int inner = 2;\n"
+      "  return first + inner;\n"
+      "}\n";
+  auto* prog = compile_source_string(source, "tree_scope");
+  ASSERT_NE(prog, nullptr) << "__TREE__ block leaked its local into the enclosing scope";
+  deallocate_program(prog);
+}

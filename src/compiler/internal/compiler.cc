@@ -80,6 +80,12 @@ class CompilerLocaleScope {
     if (current_locale == nullptr) {
       error("Unable to query the compiler locale.\n");
     }
+    /* The driver pins the process locale to "C"; when the thread is already
+     * there the scope has nothing to save or restore. */
+    if (strcmp(current_locale, "C") == 0 || strcmp(current_locale, "POSIX") == 0) {
+      return;
+    }
+    active_ = true;
     previous_locale_ = current_locale;
 
     previous_thread_locale_ = _configthreadlocale(_ENABLE_PER_THREAD_LOCALE);
@@ -97,6 +103,12 @@ class CompilerLocaleScope {
       error("Unable to set the compiler thread locale to C.\n");
     }
 #else
+    /* uselocale((locale_t)0) reports the calling thread's current locale. When
+     * it is already the shared C locale, entering the scope is a no-op. */
+    if (uselocale(static_cast<locale_t>(nullptr)) == shared_c_locale()) {
+      return;
+    }
+    active_ = true;
     compiler_locale_ = newlocale(LC_ALL_MASK, "C", nullptr);
     if (compiler_locale_ == nullptr) {
       error("Unable to create the compiler C locale.\n");
@@ -111,6 +123,9 @@ class CompilerLocaleScope {
   }
 
   ~CompilerLocaleScope() {
+    if (!active_) {
+      return;
+    }
 #ifdef _WIN32
     if (setlocale(LC_ALL, previous_locale_.c_str()) == nullptr ||
         (thread_locale_enabled_ && _configthreadlocale(previous_thread_locale_) == -1)) {
@@ -125,6 +140,13 @@ class CompilerLocaleScope {
   }
 
  private:
+#ifndef _WIN32
+  static locale_t shared_c_locale() {
+    static locale_t locale = newlocale(LC_ALL_MASK, "C", nullptr);
+    return locale;
+  }
+#endif
+  bool active_ = false;
 #ifdef _WIN32
   std::string previous_locale_;
   int previous_thread_locale_ = -1;

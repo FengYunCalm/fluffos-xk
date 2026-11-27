@@ -42,10 +42,16 @@ private void normal_cases() {
 
   foreach (string directory in ({ root + "/inc", root[1 ..] + "/inc",
     root + "/inc/" })) {
+    // A directory spelled with a trailing slash is joined without a doubled
+    // separator, and valid_read() still sees it exactly as the master spelled
+    // it. Once a candidate has opened, the recorded name (current_file, and
+    // therefore the base of a following quoted include) is root-relative.
+    string separator = directory[<1] == '/' ? "" : "/";
+    string recorded = directory[0] == '/' ? directory[1 ..] : directory;
     directories = ({ directory, ":DEFAULT:" });
     compiled = compile_source("#include <probe.h>\n", root);
-    ASSERT_EQ(1, sizeof(filter(requests, (: $1 == $(directory) + "/probe.h" :))));
-    ASSERT(member_array(directory + "/nested.h", requests) >= 0);
+    ASSERT_EQ(1, sizeof(filter(requests, (: $1 == $(directory) + $(separator) + "probe.h" :))));
+    ASSERT(member_array(recorded + separator + "nested.h", requests) >= 0);
     verify_includes(compiled);
   }
 

@@ -2252,6 +2252,10 @@ return:
       if (exact_types && !IS_TYPE(exact_types, TYPE_VOID))
         yywarn("Non-void functions must return a value.");
       CREATE_RETURN($$, 0);
+      /* CREATE_RETURN stays lineless because it also synthesizes implicit
+       * returns after the body has been consumed; a real `return;` is reduced
+       * while current_line is still on the statement, so stamp it. */
+      $$->line = current_line_base + current_line;
     }
   | L_RETURN comma_expr ';'
     {
@@ -2277,6 +2281,10 @@ return:
       } else {
         CREATE_RETURN($$, $2);
       }
+      /* `return <constant>;` is built entirely from lineless nodes, so without
+       * this stamp its bytecode inherits the previous statement's line (0 for
+       * the first function of an #included header). */
+      $$->line = current_line_base + current_line;
     }
 ;
 
@@ -3101,12 +3109,24 @@ acatch:
   ;
 
 tree:
-  L_TREE block
+  L_TREE
+    {
+      /* __TREE__ {} is a block in expression position: it owes the same two
+       * duties as expr_or_block -- end the block's local scope and leave the
+       * enclosing declarator's type untouched. Both are read after the block
+       * has been reduced, so the entry type has to be saved here. */
+      $<number>$ = current_type;
+    }
+  block
     {
 #ifdef DEBUG
       $$ = new_node_no_line();
-      lpc_tree_form($2.node, $$);
+      lpc_tree_form($3.node, $$);
+#else
+      $$ = 0;
 #endif
+      pop_n_locals($3.num);
+      current_type = $<number>2;
     }
   | L_TREE '(' comma_expr ')'
     {

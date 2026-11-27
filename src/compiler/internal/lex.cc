@@ -1143,16 +1143,31 @@ static int inc_open(char* buf, size_t capacity, const char* name, int check_loca
     }
   }
   for (i = 0; i < inc_path_size; i++) {
-    const int length = snprintf(buf, capacity, "%s/%s", inc_path[i], name);
+    /* A mudlib that spells its include dirs with a trailing slash is not an
+     * error; joining blindly just produced ".../include//header.h". */
+    const size_t dir_len = strlen(inc_path[i]);
+    const bool need_separator = dir_len == 0 || inc_path[i][dir_len - 1] != '/';
+    const int length =
+        snprintf(buf, capacity, need_separator ? "%s/%s" : "%s%s", inc_path[i], name);
     if (length < 0 || static_cast<size_t>(length) >= capacity) {
       continue;
     }
+    // check_valid_path() sees the candidate exactly as the master spelled the
+    // directory: a mudlib may key its include policy on that spelling.
     tmp = check_valid_path(buf, master_ob, "include", 0);
     if (tmp && (f = open(tmp, O_RDONLY)) != -1) {
 #ifdef _WIN32
       // TODO: change everything to use fopen instead.
       _setmode(f, _O_BINARY);
 #endif
+      /* The resolved name becomes current_file and, through add_slash(), an
+       * include_list() entry, so record the root-relative form: keeping the
+       * master's leading slash came back out as "//std/include/foo.h", which
+       * stat() cannot open. */
+      const size_t first_significant = strspn(buf, "/");
+      if (first_significant > 0) {
+        memmove(buf, buf + first_significant, strlen(buf + first_significant) + 1);
+      }
       return f;
     }
   }
