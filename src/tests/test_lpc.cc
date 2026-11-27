@@ -245,11 +245,12 @@ TEST_F(DriverTest, TestAuditConfigLineBoundaries) {
     }
   };
 
-  run_case(119, false, true, true);
-  run_case(119, false, false, true);
-  run_case(119, true, true, true);
-  run_case(120, false, true, false);
-  run_case(121, false, false, false);
+  // K_MAX_CONFIG_LINE_LENGTH is 4096 bytes: a line of 4095 fits, 4096 does not.
+  run_case(4095, false, true, true);
+  run_case(4095, false, false, true);
+  run_case(4095, true, true, true);
+  run_case(4096, false, true, false);
+  run_case(4097, false, false, false);
 #else
   GTEST_SKIP() << "AUD-013 native config boundary test requires Linux process isolation";
 #endif
