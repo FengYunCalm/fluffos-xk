@@ -242,9 +242,12 @@ bool reclaim_pass_scan_objects(ReclaimPass* pass, int64_t started_us) {
     pass->cursor = next;
     object = next;
     if (pass->budget_us > 0 && steady_now_us() - started_us >= pass->budget_us) {
-      /* The worklist is drained before yielding: a step owns what it enqueued,
-       * so a later step never walks a compound that was freed in the meantime. */
+      /* Drain the worklist AND clear visited before yielding: between steps,
+       * LPC may free a compound and allocate a new one at the same address, so
+       * retaining raw pointers in visited across slices would falsely skip the
+       * newly allocated container on a later step. */
       drain_worklist(&pass->context);
+      pass->context.visited.clear();
       return pass->cursor == nullptr;
     }
   }
@@ -284,6 +287,10 @@ void reclaim_object_unlinked(object_t* object) {
   g_reclaim_pass.cursor = object->next_all;
 }
 
+void reclaim_reset_sliced_pass() {
+  g_reclaim_pass = ReclaimPass{};
+}
+
 int reclaim_objects(bool is_auto) {
   if (is_auto) {
     add_gametick_event(time_to_next_gametick(std::chrono::seconds(30 + random_number(30))),
@@ -319,15 +326,19 @@ int reclaim_objects(bool is_auto) {
     return context.cleaned;
   }
 
-  /* Sliced: continue a pass already in flight, or start a new one. The steps
-   * are driven by zero-delay gametick events so each one returns to the game
-   * loop, and the pass ends with the promise roots (which cannot be split). */
-  if (!g_reclaim_pass.active) {
+  /* Sliced: continue a pass already in flight, or start a new one. Only when a
+   * fresh pass starts do we arm the next step; if a pass is already running
+   * when the next auto tick arrives, let the in-flight pass carry on without
+   * spawning a duplicate continuation timer. */
+  const bool started_new_pass = !g_reclaim_pass.active;
+  if (started_new_pass) {
     reclaim_call_outs();
     g_reclaim_pass = ReclaimPass{};
     g_reclaim_pass.active = true;
     g_reclaim_pass.cursor = obj_list;
     g_reclaim_pass.budget_us = budget_us;
+  } else if (is_auto) {
+    return g_reclaim_pass.context.cleaned;
   }
 
   auto const started_us = steady_now_us();

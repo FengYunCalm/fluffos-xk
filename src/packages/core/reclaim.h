@@ -13,6 +13,10 @@ int reclaim_objects(bool);
  * suspended mid-scan never resumes on an object that no longer exists. */
 void reclaim_object_unlinked(object_t* object);
 
+/* Drop any suspended sliced-reclaim pass state on driver shutdown so the
+ * cursor cannot dangle past teardown. */
+void reclaim_reset_sliced_pass();
+
 /* Test hook: true while a sliced pass is suspended between steps. Not part of
  * the LPC or runtime API. */
 bool reclaim_sliced_pass_active_for_test();

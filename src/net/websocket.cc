@@ -529,9 +529,13 @@ int reload_websocket_tls(port_def_t* port) {
   }
 
   struct lws_context_creation_info info = {0};
-  fill_ws_tls_info(&info, port);
   info.vhost_name = name.c_str();
   info.port = CONTEXT_PORT_NO_LISTEN_SERVER;
+  info.protocols = protocols;
+  info.extensions = extensions;
+  info.mounts = &mount;
+  info.options = LWS_SERVER_OPTION_VALIDATE_UTF8;
+  fill_ws_tls_info(&info, port);
 
   if (lws_create_vhost(port->lws_context, &info) == nullptr) {
     return 2;

@@ -24,6 +24,7 @@ struct array_t;
 union dbconn_t {
 #ifdef USE_POSTGRES
   struct tmp_postgres {
+    char errormsg[256];
     PGconn* conn;
     PGresult* res;
   } postgres;

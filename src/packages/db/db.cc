@@ -1612,6 +1612,9 @@ static void Postgres_cleanup(dbconn_t* c) {
 }
 
 static char* Postgres_errormsg(dbconn_t* c) {
+  if (c->postgres.errormsg[0] != '\0') {
+    return string_copy(c->postgres.errormsg, "postgresql_errormsg:0");
+  }
   if (!c->postgres.conn) {
     return string_copy("Postgres connection is not initialized", "postgresql_errormsg:1");
   }
@@ -1632,10 +1635,81 @@ static int Postgres_close(dbconn_t* c) {
   return 1;
 }
 
+/* Translate portable '?' placeholders outside quotes and SQL comments into
+ * PostgreSQL's positional '$1', '$2', ... markers, validating that the count
+ * matches `expected`. Returns false and populates `errormsg` on mismatch or an
+ * unterminated block comment. */
+static bool Postgres_translate_placeholders(const char* sql, size_t expected, std::string* out,
+                                            char* errormsg, size_t errormsg_size) {
+  out->clear();
+  out->reserve(std::strlen(sql) + expected * 3 + 16);
+  size_t count = 0;
+  const char* p = sql;
+
+  while (*p != '\0') {
+    if (*p == '\'' || *p == '"') {
+      const char quote = *p;
+      out->push_back(*p++);
+      while (*p != '\0') {
+        if (*p == quote && p[1] == quote) {
+          out->push_back(*p++);
+          out->push_back(*p++);
+          continue;
+        }
+        const char ch = *p++;
+        out->push_back(ch);
+        if (ch == quote) {
+          break;
+        }
+      }
+      continue;
+    }
+    if (*p == '-' && p[1] == '-') {
+      while (*p != '\0' && *p != '\n') {
+        out->push_back(*p++);
+      }
+      continue;
+    }
+    if (*p == '/' && p[1] == '*') {
+      const char* end = std::strstr(p + 2, "*/");
+      if (end == nullptr) {
+        snprintf(errormsg, errormsg_size, "unterminated comment in statement");
+        return false;
+      }
+      out->append(p, end + 2 - p);
+      p = end + 2;
+      continue;
+    }
+    if (*p == '?') {
+      count++;
+      out->push_back('$');
+      *out += std::to_string(count);
+      p++;
+      continue;
+    }
+    out->push_back(*p++);
+  }
+
+  if (count != expected) {
+    snprintf(errormsg, errormsg_size, "statement has %zu placeholders but %zu values were given",
+             count, expected);
+    return false;
+  }
+  return true;
+}
+
 static int Postgres_execute(dbconn_t* c, const char* s, const db_params_t* params) {
+  c->postgres.errormsg[0] = '\0';
   if (params != nullptr) {
-    /* One parameter per '?', in order. Values travel in their natural format:
-     * a number as its decimal text, a string as text and a buffer as binary. */
+    /* Translate portable '?' placeholders into PostgreSQL '$1', '$2', ...
+     * markers before calling PQexecParams(). Values travel in their natural
+     * format: a number as its decimal text, a string as text, and a buffer as
+     * binary. */
+    std::string translated;
+    if (!Postgres_translate_placeholders(s, params->size(), &translated, c->postgres.errormsg,
+                                         sizeof(c->postgres.errormsg))) {
+      return -1;
+    }
     std::vector<const char*> values(params->size());
     std::vector<int> lengths(params->size(), 0);
     std::vector<int> formats(params->size(), 0);
@@ -1665,8 +1739,9 @@ static int Postgres_execute(dbconn_t* c, const char* s, const db_params_t* param
           break;
       }
     }
-    c->postgres.res = PQexecParams(c->postgres.conn, s, static_cast<int>(params->size()), nullptr,
-                                   values.data(), lengths.data(), formats.data(), 0);
+    c->postgres.res =
+        PQexecParams(c->postgres.conn, translated.c_str(), static_cast<int>(params->size()),
+                     nullptr, values.data(), lengths.data(), formats.data(), 0);
   } else {
     c->postgres.res = PQexec(c->postgres.conn, s);
   }
@@ -1711,6 +1786,7 @@ static int Postgres_connect(dbconn_t* c, const char* host, const char* database,
   const char* keywords[] = {"host", "dbname", "user", "password", nullptr};
   const char* values[] = {host, database, username, password, nullptr};
 
+  c->postgres.errormsg[0] = '\0';
   c->postgres.conn = nullptr;
   c->postgres.res = nullptr;
   c->postgres.conn = PQconnectdbParams(keywords, values, 0);

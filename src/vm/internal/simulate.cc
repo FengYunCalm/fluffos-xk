@@ -208,6 +208,7 @@ void shutdownMudOS(int exit_code) {
   external_cleanup();
 #endif
   promise_cleanup();
+  reclaim_reset_sliced_pass();
 
 #ifdef PACKAGE_DB
   db_cleanup();
