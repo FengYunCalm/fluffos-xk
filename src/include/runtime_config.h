@@ -130,6 +130,8 @@
 #define __RC_MAX_ASYNC_WORKERS__ CFG_INT(78)
 #define __RC_MAX_ASYNC_REQUESTS__ CFG_INT(79)
 #define __RC_MAX_ASYNC_PENDING_BYTES__ CFG_INT(80)
+/* 0 keeps the classic single-shot sweep; >0 slices it into microsecond steps. */
+#define __RC_RECLAIM_SLICE_BUDGET_US__ CFG_INT(81)
 
 #define RC_LAST_CONFIG_INT CFG_INT(255)
 #endif /* RUNTIME_CONFIG_H */

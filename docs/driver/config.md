@@ -102,6 +102,7 @@ A missing file or an unclosed quote/bracket remains a compilation error.
 | `time to swap` | Seconds before swap | `time to swap : 300` |
 | `evaluator stack size` | Max function call depth | `evaluator stack size : 65536` |
 | `inherit chain size` | Max inheritance depth | `inherit chain size : 30` |
+| `reclaim slice budget us` | Microseconds of object scanning per incremental `reclaim_objects()` step; `0` (default) keeps the classic single pass | `reclaim slice budget us : 2000` |
 
 ### Performance & Limits
 

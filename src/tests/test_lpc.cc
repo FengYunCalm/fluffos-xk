@@ -6,6 +6,7 @@
 #include <fstream>
 #include <sstream>
 #include <thread>
+#include <unordered_set>
 #include <vector>
 
 #if defined(__linux__)
@@ -396,6 +397,77 @@ TEST_F(DriverTest, TestAuditPromiseReclaimGraph) {
   destruct_object_for_test(doomed);
   EXPECT_GE(reclaim_objects(false), 1);
   EXPECT_EQ(reclaim_objects(false), 0);
+  destruct_object_for_test(holder);
+}
+
+// A sliced reclaim pass suspends between objects. An object destructed while
+// the pass is parked must not leave the cursor pointing at freed memory: the
+// scan steps over it. This destructs the parked-on object at every step, so
+// every resume would land on freed memory without that step.
+TEST_F(DriverTest, TestAuditReclaimSlicedPassSurvivesCursorDestruction) {
+  clear_tick_events();
+  struct TickQueueGuard {
+    ~TickQueueGuard() {
+      clear_tick_events();
+    }
+  } tick_queue_guard;
+
+  ASSERT_FALSE(reclaim_sliced_pass_active_for_test());
+  int const saved_budget = CONFIG_INT(__RC_RECLAIM_SLICE_BUDGET_US__);
+  CONFIG_INT(__RC_RECLAIM_SLICE_BUDGET_US__) = 1;
+  struct BudgetGuard {
+    int saved;
+    ~BudgetGuard() {
+      CONFIG_INT(__RC_RECLAIM_SLICE_BUDGET_US__) = saved;
+    }
+  } budget_guard{saved_budget};
+
+  // A destructed object still referenced by a live one gives the pass real work
+  // to do, and enough clones make it need many steps.
+  constexpr int kObjectCount = 5000;
+  std::vector<object_t*> clones;
+  clones.reserve(kObjectCount);
+  for (int i = 0; i < kObjectCount; ++i) {
+    object_t* clone = clone_object_for_test("single/void");
+    ASSERT_NE(clone, nullptr);
+    clones.push_back(clone);
+  }
+  object_t* holder = load_object_for_test("single/tests/reclaim_deep");
+  ASSERT_NE(holder, nullptr);
+  push_object(clones.back());
+  ASSERT_NE(safe_apply("build_deep", holder, 1, ORIGIN_DRIVER), nullptr);
+  vm_apply_return_clear();
+  destruct_object_for_test(clones.back());
+  std::unordered_set<object_t*> released{clones.back()};
+
+  int cleaned = reclaim_objects(false);
+  int steps = 1;
+  // remove_destructed_objects() frees the memory of what we destruct, so the
+  // cleanup below must not touch those pointers again.
+  while (reclaim_sliced_pass_active_for_test()) {
+    object_t* cursor = reclaim_sliced_cursor_for_test();
+    if (cursor != nullptr) {
+      released.insert(cursor);
+      destruct_object_for_test(cursor);
+      remove_destructed_objects();
+    }
+    cleaned = reclaim_objects(false);
+    ASSERT_FALSE(HasFatalFailure()) << "step " << steps << " resumed on freed memory";
+    ++steps;
+    ASSERT_LT(steps, kObjectCount * 4) << "the pass never reached the end of the object list";
+  }
+  EXPECT_GT(steps, 1);
+  EXPECT_GE(cleaned, 1) << "the destructed object held by the holder was never collected";
+  // The finished pass left a suspended one? Only assert with the classic pass,
+  // which must find nothing: a fresh sliced pass would stay parked on obj_list.
+  CONFIG_INT(__RC_RECLAIM_SLICE_BUDGET_US__) = 0;
+  EXPECT_EQ(reclaim_objects(false), 0);
+
+  for (auto* clone : clones) {
+    if (released.count(clone) == 0) {
+      destruct_object_for_test(clone);
+    }
+  }
   destruct_object_for_test(holder);
 }
 

@@ -212,7 +212,77 @@ void drain_worklist(ReclaimContext* context) {
   }
 }
 
+/* One incremental pass over obj_list, suspended between steps. */
+struct ReclaimPass {
+  bool active{false};
+  object_t* cursor{nullptr}; /* next object to scan */
+  ReclaimContext context;
+  int64_t budget_us{0};
+};
+
+ReclaimPass g_reclaim_pass;
+
+int64_t steady_now_us() {
+  return std::chrono::duration_cast<std::chrono::microseconds>(
+             std::chrono::steady_clock::now().time_since_epoch())
+      .count();
+}
+
+// Scans objects from the cursor until the budget elapses, returning true when
+// the object list is exhausted.
+bool reclaim_pass_scan_objects(ReclaimPass* pass, int64_t started_us) {
+  object_t* object = pass->cursor;
+  while (object != nullptr) {
+    object_t* next = object->next_all;
+    if (object->prog != nullptr) {
+      for (int i = 0; i < static_cast<int>(object->variables.count); ++i) {
+        reclaim_svalue(&object->variables.data[i], &pass->context);
+      }
+    }
+    pass->cursor = next;
+    object = next;
+    if (pass->budget_us > 0 && steady_now_us() - started_us >= pass->budget_us) {
+      /* The worklist is drained before yielding: a step owns what it enqueued,
+       * so a later step never walks a compound that was freed in the meantime. */
+      drain_worklist(&pass->context);
+      return pass->cursor == nullptr;
+    }
+  }
+  return true;
+}
+
+void reclaim_promise_roots(ReclaimContext* context) {
+  promise_reclaim_visitor_t visitor{
+      .visit_svalue =
+          [](svalue_t* value, void* data) {
+            reclaim_svalue(value, static_cast<ReclaimContext*>(data));
+          },
+      .visit_object = reclaim_object_ref,
+      .visit_funptr = enqueue_function,
+      .data = context,
+  };
+  promise_visit_reclaim_roots(visitor);
+  drain_worklist(context);
+}
+
 }  // namespace
+
+bool reclaim_sliced_pass_active_for_test() {
+  return g_reclaim_pass.active;
+}
+
+object_t* reclaim_sliced_cursor_for_test() {
+  return g_reclaim_pass.active ? g_reclaim_pass.cursor : nullptr;
+}
+
+void reclaim_object_unlinked(object_t* object) {
+  if (!g_reclaim_pass.active || g_reclaim_pass.cursor != object) {
+    return;
+  }
+  /* The scan is parked on this object and destruct_object() is about to unlink
+   * and free it; step over it now rather than resuming on freed memory. */
+  g_reclaim_pass.cursor = object->next_all;
+}
 
 int reclaim_objects(bool is_auto) {
   if (is_auto) {
@@ -232,28 +302,44 @@ int reclaim_objects(bool is_auto) {
     return 0;
   }
 
-  reclaim_call_outs();
-  ReclaimContext context;
-  for (object_t* object = obj_list; object != nullptr; object = object->next_all) {
-    if (object->prog == nullptr) {
-      continue;
+  int64_t budget_us = CONFIG_INT(__RC_RECLAIM_SLICE_BUDGET_US__);
+  if (budget_us <= 0) {
+    /* Classic behaviour: one uninterruptible pass. */
+    reclaim_call_outs();
+    ReclaimContext context;
+    for (object_t* object = obj_list; object != nullptr; object = object->next_all) {
+      if (object->prog == nullptr) {
+        continue;
+      }
+      for (int i = 0; i < static_cast<int>(object->variables.count); ++i) {
+        reclaim_svalue(&object->variables.data[i], &context);
+      }
     }
-    for (int i = 0; i < static_cast<int>(object->variables.count); ++i) {
-      reclaim_svalue(&object->variables.data[i], &context);
-    }
+    reclaim_promise_roots(&context);
+    return context.cleaned;
   }
 
-  promise_reclaim_visitor_t visitor{
-      .visit_svalue =
-          [](svalue_t* value, void* data) {
-            reclaim_svalue(value, static_cast<ReclaimContext*>(data));
-          },
-      .visit_object = reclaim_object_ref,
-      .visit_funptr = enqueue_function,
-      .data = &context,
-  };
-  promise_visit_reclaim_roots(visitor);
-  drain_worklist(&context);
+  /* Sliced: continue a pass already in flight, or start a new one. The steps
+   * are driven by zero-delay gametick events so each one returns to the game
+   * loop, and the pass ends with the promise roots (which cannot be split). */
+  if (!g_reclaim_pass.active) {
+    reclaim_call_outs();
+    g_reclaim_pass = ReclaimPass{};
+    g_reclaim_pass.active = true;
+    g_reclaim_pass.cursor = obj_list;
+    g_reclaim_pass.budget_us = budget_us;
+  }
 
-  return context.cleaned;
+  auto const started_us = steady_now_us();
+  if (!reclaim_pass_scan_objects(&g_reclaim_pass, started_us)) {
+    add_gametick_event(0, TickEvent::callback_type([] {
+                         reclaim_objects(false);
+                       }));
+    return g_reclaim_pass.context.cleaned;
+  }
+
+  reclaim_promise_roots(&g_reclaim_pass.context);
+  int cleaned = g_reclaim_pass.context.cleaned;
+  g_reclaim_pass = ReclaimPass{};
+  return cleaned;
 }

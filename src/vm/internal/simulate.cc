@@ -28,6 +28,7 @@
 #include "backend.h"      // for clear_tick_events , FIXME
 #include "user.h"         // for users_foreach, FIXME
 #include "interactive.h"  // for interactive_t, FIXME
+#include "packages/core/reclaim.h"
 #include "vm/context.h"
 #include "vm/internal/apply.h"
 #include "vm/internal/base/machine.h"
@@ -1415,6 +1416,9 @@ void destruct_object(object_t* ob) {
    * because an error in the above code would halt execution.
    */
   // removed = 0;
+  /* A sliced reclaim pass may be parked on this object; it must step over it
+   * before the object leaves the list and is freed. */
+  reclaim_object_unlinked(ob);
   stage_start = object_lifecycle_stage_start();
   if (ob->prev_all) {
     ob->prev_all->next_all = ob->next_all;

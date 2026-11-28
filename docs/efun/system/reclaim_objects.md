@@ -27,6 +27,13 @@ title: system / reclaim_objects
     iterative worklist so deeply nested compound values do not consume the
     C++ call stack.
 
+    With `reclaim slice budget us` set to a nonzero value, the pass becomes
+    incremental: it scans for at most that many microseconds, returns the
+    number of destructed objects it has released so far, and continues on the
+    next game tick. Only the last step of a pass includes the Promise-owned
+    state, which is not split. Setting the value back to `0` restores the
+    classic single pass.
+
 ### SEE ALSO
 
     destruct(3)
