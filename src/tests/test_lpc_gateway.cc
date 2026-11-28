@@ -2795,7 +2795,7 @@ TEST_F(DriverTest, TestGatewayOwnerRoomOutputPublishRetryIsBoundedAndPreservesFi
 }
 
 TEST_F(DriverTest, TestGatewayRoomOutputRetrySchedulerHasHardBudgets) {
-  const auto source = read_source_file_for_test("../src/packages/gateway/gateway_session.cc");
+  const auto source = read_gateway_source_for_test();
   const auto watch_start = source.find("int gateway_process_session_future_watches_at");
   const auto watch_end = source.find("gateway_session_future_watch_count()", watch_start);
   ASSERT_NE(watch_start, std::string::npos);
@@ -2820,7 +2820,7 @@ TEST_F(DriverTest, TestGatewayRoomOutputRetrySchedulerHasHardBudgets) {
 }
 
 TEST_F(DriverTest, TestGatewayRoomOutputPreparesFlushSessionsBeforeFifoStage) {
-  const auto source = read_source_file_for_test("../src/packages/gateway/gateway_session.cc");
+  const auto source = read_gateway_source_for_test();
   const auto publish_start =
       source.find("bool gateway_publish_room_output_wave(uint64_t wave_id) {");
   const auto publish_end =
@@ -2837,7 +2837,7 @@ TEST_F(DriverTest, TestGatewayRoomOutputPreparesFlushSessionsBeforeFifoStage) {
 }
 
 TEST_F(DriverTest, TestGatewayRoomOutputPartialWatchRollbackCountsCancellation) {
-  const auto source = read_source_file_for_test("../src/packages/gateway/gateway_session.cc");
+  const auto source = read_gateway_source_for_test();
   const auto submit_start =
       source.find("bool gateway_submit_pending_message_event_batches_for_objects");
   const auto submit_end =
@@ -2858,7 +2858,7 @@ TEST_F(DriverTest, TestGatewayRoomOutputPartialWatchRollbackCountsCancellation) 
 }
 
 TEST_F(DriverTest, TestGatewayFutureWatchQueueMutationIsTransactional) {
-  const auto source = read_source_file_for_test("../src/packages/gateway/gateway_session.cc");
+  const auto source = read_gateway_source_for_test();
   const auto session_register = source.find("bool gateway_register_session_future_watch_state");
   const auto session_requeue = source.find("bool gateway_requeue_session_future_watch");
   const auto generic_register = source.find("bool gateway_register_generic_future_watch_state");
@@ -2915,7 +2915,7 @@ TEST_F(DriverTest, TestGatewayFutureWatchQueueMutationIsTransactional) {
 }
 
 TEST_F(DriverTest, TestGatewayFutureWatchLimitIsSharedAcrossWatchKinds) {
-  const auto source = read_source_file_for_test("../src/packages/gateway/gateway_session.cc");
+  const auto source = read_gateway_source_for_test();
 
   const auto limit_start = source.find("bool gateway_future_watch_limit_reached()");
   const auto limit_end = source.find("void gateway_future_watch_timer_cb", limit_start);
@@ -2943,11 +2943,11 @@ TEST_F(DriverTest, TestGatewayFutureWatchLimitIsSharedAcrossWatchKinds) {
 }
 
 TEST_F(DriverTest, TestGatewayOwnerStaleNotificationDoesNotReuseWaveAfterCallback) {
-  const auto source = read_source_file_for_test("../src/packages/gateway/gateway_session.cc");
+  const auto source = read_gateway_source_for_test();
   const auto process_start = source.find(
       "int gateway_process_room_output_wave_watch(\n"
       "    const GatewaySessionFutureWatch &watch, uint64_t now_ms) {");
-  const auto process_end = source.find("}  // namespace", process_start);
+  const auto process_end = source.find("mapping_t* gateway_owner_output_quiesce", process_start);
   ASSERT_NE(process_start, std::string::npos);
   ASSERT_NE(process_end, std::string::npos);
   const auto process_body = source.substr(process_start, process_end - process_start);

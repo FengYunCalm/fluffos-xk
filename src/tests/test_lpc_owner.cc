@@ -3030,7 +3030,7 @@ TEST_F(DriverTest, TestGatewayReadBatchDrainsAdmittedTasksBeforeDeferredRemainde
 }
 
 TEST_F(DriverTest, TestGatewayCommandPendingCountUsesAtomicSessionLifecycle) {
-  const auto source = read_source_file_for_test("../src/packages/gateway/gateway_session.cc");
+  const auto source = read_gateway_source_for_test();
   const auto count_pos = source.find("LPC_INT gateway_session_command_pending_count()");
   const auto count_end = source.find("\nuint64_t gateway_session_fifo_enqueued_total", count_pos);
   const auto unbind_pos = source.find("void gateway_unbind_session_object");
@@ -3077,8 +3077,7 @@ TEST_F(DriverTest, TestGatewayCommandPendingCountUsesAtomicSessionLifecycle) {
 TEST_F(DriverTest, TestGatewayLivePressureCountsUseLpcIntegerWidth) {
   const auto header = read_source_file_for_test("../src/packages/gateway/gateway.h");
   const auto source = read_source_file_for_test("../src/packages/gateway/gateway.cc");
-  const auto session_source =
-      read_source_file_for_test("../src/packages/gateway/gateway_session.cc");
+  const auto session_source = read_gateway_source_for_test();
 
   for (const auto* signature : {
            "LPC_INT gateway_session_command_input_pending_count();",

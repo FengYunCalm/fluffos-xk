@@ -446,6 +446,25 @@ SourceText read_owner_source_with_status_for_test() {
   return SourceText(contents.str());
 }
 
+/* The gateway session source is split across three translation units; a
+ * white-box test that scans for a session, watch or room-batch body reads all
+ * three as one text, followed by the shared header that carries the tuning
+ * constants. The source files come first so a marker that bounds a body matches
+ * the definition rather than the header's declaration of it. */
+SourceText read_gateway_source_for_test() {
+  std::ifstream header("../src/packages/gateway/gateway_session_internal.h");
+  std::ifstream session("../src/packages/gateway/gateway_session.cc");
+  std::ifstream watch("../src/packages/gateway/gateway_future_watch.cc");
+  std::ifstream room("../src/packages/gateway/gateway_room_batch.cc");
+  EXPECT_TRUE(header.is_open()) << "failed to open gateway_session_internal.h";
+  EXPECT_TRUE(session.is_open()) << "failed to open gateway_session.cc";
+  EXPECT_TRUE(watch.is_open()) << "failed to open gateway_future_watch.cc";
+  EXPECT_TRUE(room.is_open()) << "failed to open gateway_room_batch.cc";
+  std::ostringstream contents;
+  contents << session.rdbuf() << watch.rdbuf() << room.rdbuf() << header.rdbuf();
+  return SourceText(contents.str());
+}
+
 object_t* load_object_for_test(const char* path) {
   error_context_t econ{};
   object_t* object = nullptr;

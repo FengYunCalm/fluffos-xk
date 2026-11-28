@@ -1423,8 +1423,7 @@ TEST_F(DriverTest, TestVmWorkerMappingCountersUseLpcIntegerWidth) {
 
 TEST_F(DriverTest, TestGatewaySessionCountMappingsUseLpcIntegerWidth) {
   const auto gateway_header = read_source_file_for_test("../src/packages/gateway/gateway.h");
-  const auto session_source =
-      read_source_file_for_test("../src/packages/gateway/gateway_session.cc");
+  const auto session_source = read_gateway_source_for_test();
   const char* count_functions[] = {
       "gateway_session_fifo_depth_total",
       "gateway_session_fifo_pending_reservations_total",
@@ -1480,8 +1479,7 @@ TEST_F(DriverTest, TestGatewaySessionCountMappingsUseLpcIntegerWidth) {
 }
 
 TEST_F(DriverTest, TestGatewaySessionInfoMappingsUseLpcIntegerWidth) {
-  const auto session_source =
-      read_source_file_for_test("../src/packages/gateway/gateway_session.cc");
+  const auto session_source = read_gateway_source_for_test();
   const auto payload_start = session_source.find("svalue_t gateway_command_task_payload(");
   const auto payload_end =
       session_source.find("void cleanup_temp_gateway_interactive(", payload_start);
@@ -2332,8 +2330,7 @@ TEST_F(DriverTest, TestOwnerMailboxStatusBuildsMappingAfterRuntimeUnlock) {
 
 TEST_F(DriverTest, TestGatewayFutureCompletionExposesMainThreadCpuCounter) {
   const auto gateway_header = read_source_file_for_test("../src/packages/gateway/gateway.h");
-  const auto gateway_source =
-      read_source_file_for_test("../src/packages/gateway/gateway_session.cc");
+  const auto gateway_source = read_gateway_source_for_test();
   const auto gateway_status = read_source_file_for_test("../src/packages/gateway/gateway.cc");
 
   ASSERT_NE(gateway_source.find("get_current_thread_cpu_time_ns()"), std::string::npos);
@@ -2352,8 +2349,7 @@ TEST_F(DriverTest, TestGatewayFutureCompletionExposesMainThreadCpuCounter) {
 
 TEST_F(DriverTest, TestGatewayRoomProjectionExposesDedicatedThreadCpuCounters) {
   const auto gateway_header = read_source_file_for_test("../src/packages/gateway/gateway.h");
-  const auto gateway_source =
-      read_source_file_for_test("../src/packages/gateway/gateway_session.cc");
+  const auto gateway_source = read_gateway_source_for_test();
 
   ASSERT_NE(gateway_header.find("room_output_projection_worker_thread_cpu_ns_total"),
             std::string::npos);
@@ -2603,8 +2599,7 @@ TEST_F(DriverTest, TestUserLogonSchedulingUsesCancellableEvent) {
     ASSERT_NE(source.find("websocket_establish_session("), std::string::npos) << path;
     ASSERT_NE(source.find("websocket_session_teardown"), std::string::npos) << path;
   }
-  const auto gateway_source =
-      read_source_file_for_test((source_root + "packages/gateway/gateway_session.cc").c_str());
+  const auto gateway_source = read_gateway_source_for_test();
   ASSERT_NE(gateway_source.find("cancel_user_logon"), std::string::npos);
 
   auto* ip = user_add();
@@ -3325,7 +3320,7 @@ TEST_F(DriverTest, TestControlledShutdownPreparesMudlibBeforeRuntimeTeardown) {
 }
 
 TEST_F(DriverTest, TestGatewayOwnerOutputQuiesceRejectsOffMainBeforeContainerAccess) {
-  const auto source = read_source_file_for_test("../src/packages/gateway/gateway_session.cc");
+  const auto source = read_gateway_source_for_test();
   const auto quiesce_pos =
       source.find("mapping_t *gateway_owner_output_quiesce(const char *reason)");
   const auto next_function_pos =
