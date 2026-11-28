@@ -150,6 +150,15 @@
     "L_REAL": {
       "category": "number"
     },
+    "L_TEMPLATE_HEAD": {
+      "category": "string"
+    },
+    "L_TEMPLATE_MIDDLE": {
+      "category": "string"
+    },
+    "L_TEMPLATE_TAIL": {
+      "category": "string"
+    },
     "L_BASIC_TYPE": {
       "category": "type",
       "spellings": [
@@ -2001,7 +2010,7 @@
     {
       "lhs": "expr4",
       "rhs": [
-        "string"
+        "string_like"
       ]
     },
     {
@@ -2178,6 +2187,54 @@
       "lhs": "string",
       "rhs": [
         "string_con2"
+      ]
+    },
+    {
+      "lhs": "string_like",
+      "rhs": [
+        "string"
+      ]
+    },
+    {
+      "lhs": "string_like",
+      "rhs": [
+        "template_literal"
+      ]
+    },
+    {
+      "lhs": "string_like",
+      "rhs": [
+        "string_like",
+        "string"
+      ]
+    },
+    {
+      "lhs": "string_like",
+      "rhs": [
+        "string_like",
+        "template_literal"
+      ]
+    },
+    {
+      "lhs": "template_literal",
+      "rhs": [
+        "L_TEMPLATE_HEAD",
+        "expr0",
+        "template_parts"
+      ]
+    },
+    {
+      "lhs": "template_parts",
+      "rhs": [
+        "L_TEMPLATE_TAIL"
+      ]
+    },
+    {
+      "lhs": "template_parts",
+      "rhs": [
+        "L_TEMPLATE_MIDDLE",
+        "expr0",
+        "template_parts"
       ]
     },
     {

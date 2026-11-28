@@ -10,4 +10,5 @@ title: constructs
 * [prototypes](prototypes.html)
 * [ref](ref.html)
 * [switch](switch.html)
+* [template](template.html)
 * [while](while.html)

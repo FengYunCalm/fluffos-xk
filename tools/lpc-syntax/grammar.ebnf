@@ -29,6 +29,12 @@ escapeSequence = "\\", ( "n" | "t" | "r" | "b" | "a" | "e" | '"' | "'" | "\\" )
 stringLiteral = '"', { ? any character except '"' ? | escapeSequence }, '"' ;
 characterLiteral = "'", ( ? any single byte ? | escapeSequence ), "'" ;
 
+(* Backtick template literals: literal text with ${ expression } interpolations.
+   A bare newline in the text is dropped (so a template may wrap), \n keeps one;
+   \${ and \` escape the interpolation open and the closing backtick. *)
+templateLiteral = "`", { ? literal text ? | escapeSequence | interpolation }, "`" ;
+interpolation = "${", ? expression ?, "}" ;
+
 (* Text blocks are consumed by get_text_block()/get_array_block(). The
    terminator follows @ or @@ and must appear at the beginning of a later
    line. A single @ produces one string; @@ produces an array literal. *)
@@ -362,7 +368,7 @@ expr4 = functionCall
         | expr4, "[", "<", commaExpr, LRange, "]"
         | expr4, "[", "<", commaExpr, "]"
         | expr4, "[", commaExpr, "]"
-        | string
+        | stringLike
         | "(", commaExpr, ")"
         | catch
         | acatch
@@ -393,6 +399,15 @@ timeExpression = LTimeExpression, exprOrBlock ;
 lvalueList = { ",", lvalue } ;
 
 string = stringCon2 ;
+
+stringLike = string
+             | templateLiteral
+             | stringLike, string
+             | stringLike, templateLiteral ;
+
+templateLiteral = LTemplateHead, expr0, templateParts ;
+
+templateParts = LTemplateTail, { LTemplateMiddle, expr0 } ;
 
 stringCon1 = stringCon2
              | "(", stringCon1, ")"

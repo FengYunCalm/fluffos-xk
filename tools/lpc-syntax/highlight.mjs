@@ -7,6 +7,7 @@ const CSS_CLASS = {
   comment: 'lpc-comment',
   directive: 'lpc-directive',
   string: 'lpc-string',
+  template: 'lpc-string',
   textblock: 'lpc-string',
   char: 'lpc-string',
   number: 'lpc-number',

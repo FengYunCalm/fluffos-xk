@@ -45,6 +45,19 @@ check('numbers: bare "1e" is not an exponent',
       kinds('1e').join(',') === 'number:1,identifier:e');
 check('string with escapes stays one token',
       kinds('"a\\"b\\n"').join(',') === 'string:"a\\"b\\n"');
+check('the highlighter colors a template as a string',
+      highlightLPC('`a${1}`').includes('class="lpc-string"'));
+check('formatting keeps a template literal byte-identical (never re-spaced)',
+      (() => {
+        const src = 'void f() {\n  x = `v=${hp}` + "!";\n}\n';
+        return formatLPC(src) === src;
+      })());
+check('formatting a wrapped template is idempotent and keeps its text',
+      (() => {
+        const src = 'void f() {\n  x = `a\nb`;\n}\n';
+        const once = formatLPC(src);
+        return once === src && formatLPC(once) === once;
+      })());
 check('adjacent strings are two tokens',
       kinds('"a" "b"').length === 2);
 check('char literal', kinds("'\\n'")[0].startsWith('char:'));
@@ -241,8 +254,21 @@ check('formatter keeps the gcc continuation-plus-// shapes: a do/while'
                !fTok[0].text.includes('int v') &&
                formatLPC(f) === f;
       })());
-check('unsupported backtick syntax is not accepted as a token',
-      kinds('`v`').some((k) => k === 'unknown:`'));
+check('backtick template literal is one opaque token',
+      kinds('`v=${hp}`').join(',') === 'template:`v=${hp}`');
+check('a template keeps braces, quotes and nested templates inside the token',
+      kinds('`a${ ([ "k": `x${1}y` ])["k"] }b`').join(',') ===
+      'template:`a${ ([ "k": `x${1}y` ])["k"] }b`');
+check('escaped backtick and escaped interpolation do not end the template',
+      kinds('`a\\`b\\${c}`').join(',') === 'template:`a\\`b\\${c}`');
+check('an unterminated template is flagged like an unterminated string',
+      (() => { const t = tokenize('x = `abc').find((k) => k.kind === 'template');
+               return !!t && t.unterminated === true; })());
+check("a template's own newline stays inside the token, so a wrapped template"
+      + ' is one token rather than two',
+      kinds('`a\nb`').join(',') === 'template:`a\nb`');
+check("a '/*'- or '//'-shaped run inside a template never opens a comment",
+      kinds('`a//b/*c`').join(',') === 'template:`a//b/*c`');
 check('functional open/close', kinds('(: foo :)').join(',') ===
       'functional:(:,identifier:foo,functional::)');
 check('optional chaining operators',

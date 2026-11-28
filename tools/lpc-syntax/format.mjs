@@ -347,7 +347,7 @@ export function formatLPC(source, options = {}) {
     //    frame (`int a, b,\n  c;`) keeps its break after the comma.
     if (cur.length > 0 && t.line > 0) {
       const prevInCur = cur[cur.length - 1];
-      const tPiece = t.kind === 'string' || t.kind === 'textblock';
+      const tPiece = t.kind === 'string' || t.kind === 'template' || t.kind === 'textblock';
       let continues;
       if (prevInCur.text === ',') {
         continues = true;
@@ -817,10 +817,11 @@ function tokenEndLine(t) {
   return t.line + (t.text.match(/\n/g) || []).length;
 }
 
-// Does this token END a string-like literal piece -- a string or textblock?
-// Used by the statement-level continuation check in formatLPC.
+// Does this token END a string-like literal piece -- a string, a backtick
+// template or a textblock? Used by the statement-level continuation check in
+// formatLPC.
 function endsStringPiece(tok) {
-  return !!tok && (tok.kind === 'string' || tok.kind === 'textblock');
+  return !!tok && (tok.kind === 'string' || tok.kind === 'template' || tok.kind === 'textblock');
 }
 
 // A token that can sit between the literal pieces of a statement-level
@@ -1242,7 +1243,7 @@ function isArrayTypeStarPrefix(tok) {
 // operand) -- see the two positional rules in renderLine.
 function endsExpression(tok) {
   return !!tok && (tok.kind === 'number' || tok.kind === 'identifier' || tok.kind === 'string' ||
-                   tok.kind === 'char' || tok.kind === 'textblock' ||
+                   tok.kind === 'template' || tok.kind === 'char' || tok.kind === 'textblock' ||
                    tok.text === ')' || tok.text === ']' || tok.text === '}' ||
                    tok.text === '++' || tok.text === '--');
 }
@@ -1672,7 +1673,7 @@ function renderLine(toks, mappingContext = false, pendingTernary = 0) {
     // operand sits on the previous rendered line where this slice can't
     // see it.
     else if (prev && (prev.text === '-' || prev.text === '+') && !endsExpression(toks[i - 2]) &&
-             t.kind !== 'string') sep = '';
+             t.kind !== 'string' && t.kind !== 'template') sep = '';
     // '(' is tight after anything CALLABLE: a name (`f(`), a type-named
     // macro, an index (`funcs[0](5, 5)`), a call's own result
     // (`f(a)(b)`), or a functional literal (`(: f :)(5)`). It keeps its
@@ -1693,8 +1694,8 @@ function renderLine(toks, mappingContext = false, pendingTernary = 0) {
     // bare-type ')' never collides (what follows it is ';'/'{', which
     // this rule excludes).
     else if (prev && prev.text === ')' && closedCastParen &&
-             (t.kind === 'identifier' || t.kind === 'string' || t.kind === 'number' ||
-              t.kind === 'char' || t.kind === 'keyword')) sep = '';
+             (t.kind === 'identifier' || t.kind === 'string' || t.kind === 'template' ||
+              t.kind === 'number' || t.kind === 'char' || t.kind === 'keyword')) sep = '';
     // A PREFIX '++'/'--' is tight against its operand (`++i`); after a
     // POSTFIX one (`i++ < n`, `j-- - k`) the next token keeps its normal
     // spacing. Same positional test as the tight-before rule above:

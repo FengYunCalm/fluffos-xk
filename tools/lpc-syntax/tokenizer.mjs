@@ -2,16 +2,16 @@
 // src/compiler/internal/lex.cc by tools/lpc-syntax/generate_ebnf.py --
 // regenerate with the generate_ebnf CMake target; never hand-edit the JSON).
 //
-// Token kinds: comment, directive, string, textblock, char, number,
+// Token kinds: comment, directive, string, template, textblock, char, number,
 // keyword, type, modifier, efunkw, identifier, operator, punctuation,
 // functional, whitespace, unknown.
 //
 // A spanning token that reaches end-of-input without its terminator
-// (string missing its closing '"', char literal missing its closing
-// "'", '/*' comment missing its '*/', text block missing its terminator
-// line) is emitted with `unterminated: true`. Driver ground truth
-// (src/compiler/internal/lex.cc): every one of these is a hard lexerror at
-// <<EOF>> -- the driver never assigns such a file a meaning, so consumers
+// (string missing its closing '"', template missing its closing '`', char
+// literal missing its "'", '/*' comment missing its '*/', text block missing
+// its terminator line) is emitted with `unterminated: true`. Driver ground
+// truth (src/compiler/internal/lex.cc): every one of these is a hard lexerror
+// at <<EOF>> -- the driver never assigns such a file a meaning, so consumers
 // that rewrite source (format.mjs) must refuse it.
 
 import { readFileSync } from 'node:fs';
@@ -53,6 +53,63 @@ export function skipStringSpan(src, i, quote = '"') {
     j++;
   }
   return Math.min(j + 1, src.length);
+}
+
+// Skip one backtick template literal starting at src[i] === '`'. Literal text
+// runs to the next unescaped '`'; a '${' opens an interpolation holding
+// ordinary code, whose braces nest and may contain strings, chars, comments
+// and further templates. Returns the index just past the closing backtick, or
+// -1 when the template reaches end-of-input (lex.cc's "End of file in template
+// literal" lexerror). Mirrors parseTemplateFragment() in lex.cc.
+export function skipTemplateSpan(src, i) {
+  let j = i + 1;
+  // Brace depth per open interpolation; empty means literal text.
+  const braces = [];
+  while (j < src.length) {
+    const ch = src[j];
+    if (braces.length === 0) {
+      if (ch === '\\') { j += 2; continue; }
+      if (ch === '`') return j + 1;
+      if (ch === '$' && src[j + 1] === '{') { braces.push(0); j += 2; continue; }
+      j++;
+      continue;
+    }
+    // Inside ${ ... }: ordinary code, so quotes and comments win over braces.
+    if (ch === '"') {
+      j++;
+      while (j < src.length && src[j] !== '"') {
+        if (src[j] === '\\') j++;
+        j++;
+      }
+      j++;
+      continue;
+    }
+    if (ch === "'") { j = skipCharSpan(src, j); continue; }
+    if (ch === '`') {
+      const end = skipTemplateSpan(src, j);
+      if (end < 0) return -1;
+      j = end;
+      continue;
+    }
+    if (ch === '/' && src[j + 1] === '/') {
+      const nl = src.indexOf('\n', j);
+      j = nl < 0 ? src.length : nl;
+      continue;
+    }
+    if (ch === '/' && src[j + 1] === '*') {
+      const end = src.indexOf('*/', j + 2);
+      j = end < 0 ? src.length : end + 2;
+      continue;
+    }
+    if (ch === '{') { braces[braces.length - 1]++; j++; continue; }
+    if (ch === '}') {
+      if (braces[braces.length - 1] === 0) braces.pop(); else braces[braces.length - 1]--;
+      j++;
+      continue;
+    }
+    j++;
+  }
+  return -1;
 }
 
 export function skipCharSpan(src, i) {
@@ -140,10 +197,12 @@ function directiveLineEnd(src, j) {
     // backslash-newline inside the span still continues the directive:
     // the caller's '\'-continuation check sees the '\' before this
     // returned newline, matching the driver's splice-first folding.)
-    if (c === '"' || c === "'") {
-      const e = c === "'" ? skipCharSpan(src, k) : skipStringSpan(src, k);
+    if (c === '"' || c === "'" || c === '`') {
+      const e = c === "'" ? skipCharSpan(src, k)
+        : c === '`' ? skipTemplateSpan(src, k)
+        : skipStringSpan(src, k);
       const nl = src.indexOf('\n', k);
-      if (nl >= 0 && nl < e) return nl;
+      if (e < 0 || (nl >= 0 && nl < e)) return nl >= 0 ? nl : src.length;
       k = e;
       continue;
     }
@@ -285,6 +344,17 @@ export function tokenize(src) {
       push('string', src.slice(i, Math.min(j + 1, src.length)));
       if (j >= src.length) toks[toks.length - 1].unterminated = true;
       i = Math.min(j + 1, src.length);
+      continue;
+    }
+
+    // backtick template literals -- `text${expr}`; the whole literal is one
+    // opaque span (see skipTemplateSpan), like a string.
+    if (c === '`') {
+      const end = skipTemplateSpan(src, i);
+      const stop = end < 0 ? src.length : end;
+      push('template', src.slice(i, stop));
+      if (end < 0) toks[toks.length - 1].unterminated = true;
+      i = stop;
       continue;
     }
 

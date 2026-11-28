@@ -8,6 +8,13 @@
 %define parse.assert true
 %define parse.lac full
 
+/* One shift/reduce conflict on L_STRING: after a string, seeing another
+ * L_STRING can either extend string_con2 (adjacent literals folding into one
+ * compile-time string) or close `string` and start a string_like chain. The
+ * default shift is what we want -- adjacent plain literals always fold at
+ * compile time, as they did before template literals existed. */
+%expect 1
+
 %{
 #include "base/std.h"
 
@@ -68,6 +75,9 @@ static const char *missing_efun_package(const char *name) {
  *      '('  ')'  '['  ']'  '$'
  */
 %token L_STRING L_NUMBER L_REAL
+
+/* Template literal fragments: `head${`, `}middle${`, `}tail` */
+%token <string> L_TEMPLATE_HEAD L_TEMPLATE_MIDDLE L_TEMPLATE_TAIL
 %token L_BASIC_TYPE L_TYPE_MODIFIER
 %token L_DEFINED_NAME L_IDENTIFIER
 %token L_EFUN
@@ -208,7 +218,7 @@ static const char *missing_efun_package(const char *name) {
 
 /* The following return a parse node */
 %type <node> optional_default_arg_value
-%type <node> number real string expr0 comma_expr for_expr sscanf catch acatch
+%type <node> number real string string_like template_literal template_parts expr0 comma_expr for_expr sscanf catch acatch
 %type <node> parse_command time_expression expr_list expr_list2 expr_list3
 %type <node> expr_list4 assoc_pair expr4 lvalue function_call lvalue_list
 %type <node> new_local_def statement while cond do switch case
@@ -2873,7 +2883,7 @@ expr4:
         }
       } else $$->type = TYPE_ANY;
     }
-  | string
+  | string_like
   | '(' comma_expr ')'
     {
       $$ = $2;
@@ -3249,6 +3259,59 @@ string:
     {
       CREATE_STRING($$, $1);
       scratch_free($1);
+    }
+;
+
+/* A string-valued expression: string literals and backtick template literals,
+ * folded left to right. Adjacent plain literals still fold at compile time
+ * through string_con2; anything touching a template literal folds into runtime
+ * concatenation instead, because the interpolated values are only known then. */
+string_like:
+  string
+  | template_literal
+  | string_like string
+    {
+      parse_node_t *node;
+      CREATE_BINARY_OP(node, F_ADD, TYPE_STRING, $1, $2);
+      $$ = node;
+    }
+  | string_like template_literal
+    {
+      parse_node_t *node;
+      CREATE_BINARY_OP(node, F_ADD, TYPE_STRING, $1, $2);
+      $$ = node;
+    }
+;
+
+/* `text${expr}more${expr}tail`: the lexer hands back the literal text between
+ * interpolations, and each interpolated value is coerced to a string with
+ * F_TEMPLATE_COERCE. Folding left to right keeps the expressions' evaluation
+ * order the same as written. */
+template_literal:
+  L_TEMPLATE_HEAD expr0 template_parts
+    {
+      parse_node_t *head_node, *coerced, *acc, *node;
+      CREATE_STRING(head_node, $1);
+      CREATE_UNARY_OP(coerced, F_TEMPLATE_COERCE, TYPE_STRING, $2);
+      CREATE_BINARY_OP(acc, F_ADD, TYPE_STRING, head_node, coerced);
+      CREATE_BINARY_OP(node, F_ADD, TYPE_STRING, acc, $3);
+      $$ = node;
+    }
+;
+
+template_parts:
+  L_TEMPLATE_TAIL
+    {
+      CREATE_STRING($$, $1);
+    }
+  | L_TEMPLATE_MIDDLE expr0 template_parts
+    {
+      parse_node_t *mid_node, *coerced, *acc, *node;
+      CREATE_STRING(mid_node, $1);
+      CREATE_UNARY_OP(coerced, F_TEMPLATE_COERCE, TYPE_STRING, $2);
+      CREATE_BINARY_OP(acc, F_ADD, TYPE_STRING, mid_node, coerced);
+      CREATE_BINARY_OP(node, F_ADD, TYPE_STRING, acc, $3);
+      $$ = node;
     }
 ;
 

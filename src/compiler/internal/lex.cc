@@ -424,6 +424,24 @@ static LPC_INT cond_get_exp(int /*priority*/);
 static void handle_cond(LPC_INT /*c*/);
 
 int parseStringLiteral(unsigned char c);
+int parseTemplateFragment(bool continuation);
+
+/* Backtick template literal state, reset at the start of every compile. */
+constexpr int kMaxTemplateNesting = 16;
+static int template_nesting = 0;
+static int template_brace_depth[kMaxTemplateNesting];
+static void reset_template_state() {
+  template_nesting = 0;
+}
+
+/* An array literal is L_ARRAY_OPEN ... '}' ')' -- its closing brace is a plain
+ * '}' token, so inside a template interpolation it must be counted like any
+ * other block brace instead of ending the interpolation. */
+static void note_template_array_open() {
+  if (template_nesting > 0) {
+    template_brace_depth[template_nesting]++;
+  }
+}
 int parseHexIntegerLiteral(unsigned char c);
 int parseBinaryIntegerLiteral(unsigned char c);
 static defn_t* defns[DEFHASH];
@@ -2302,6 +2320,7 @@ int yylex() {
         switch (c) {
           case '{': {
             outp = yyp;
+            note_template_array_open();
             return L_ARRAY_OPEN;
           }
           case '[': {
@@ -2377,13 +2396,28 @@ int yylex() {
         return L_PARAMETER;
       }
       case ')':
-      case '{':
-      case '}':
       case '[':
       case ']':
       case ';':
       case ',':
       case '~':
+        return c;
+      case '`':
+        return parseTemplateFragment(false);
+      case '{':
+        /* Inside a template interpolation a '{' opens a nested block whose '}'
+         * must not close the interpolation. */
+        if (template_nesting > 0) {
+          template_brace_depth[template_nesting]++;
+        }
+        return c;
+      case '}':
+        if (template_nesting > 0) {
+          if (template_brace_depth[template_nesting] == 0) {
+            return parseTemplateFragment(true);
+          }
+          template_brace_depth[template_nesting]--;
+        }
         return c;
 #ifndef USE_TRIGRAPHS
       case '?':
@@ -2672,6 +2706,7 @@ int yylex() {
           if (rc > 0) {
             /* outp is pointing at "({" for histortical reasons */
             outp += 2;
+            note_template_array_open();
             return L_ARRAY_OPEN;
           } else if (rc == -1) {
             lexerror("End of file in array block");
@@ -2863,6 +2898,7 @@ int yylex() {
                 if (ihe->token & IHE_RESWORD) {
                   if (function_flag) {
                     function_flag = 0;
+                    reset_template_state();
                     add_input(yytext);
                     push_function_context();
                     return L_FUNCTION_OPEN;
@@ -3225,6 +3261,195 @@ int parseStringLiteral(unsigned char c) {
 }
 
 extern YYSTYPE yylval;
+
+/* Backtick template literals: `text${expr}more text`.
+ *
+ * The literal-text fragment is lexed here; the interpolated expression is
+ * ordinary LPC, lexed by the main loop, and the '}' that closes it is told
+ * apart from a '}' inside the expression by counting braces at the current
+ * nesting level. A value is one level per open interpolation, so nested
+ * templates (a template inside another's ${...}) each track their own depth.
+ */
+/* Appends one \x escape's hex digits, warning like a string literal does when
+ * the byte cannot fit. */
+static void append_template_hex_escape(std::string& out) {
+  long value = 0;
+  int digits = 0;
+  while (isxdigit(static_cast<unsigned char>(*outp))) {
+    char c = *outp++;
+    digits++;
+    value =
+        value * 16 + (isdigit(static_cast<unsigned char>(c)) ? c - '0' : (tolower(c) - 'a' + 10));
+    if (value > 0xFF) {
+      yywarn("Illegal character constant.");
+      out += 'x';
+      return;
+    }
+  }
+  if (digits == 0) {
+    yywarn("\\x must be followed by a valid hex value; interpreting as 'x' instead.");
+    out += 'x';
+    return;
+  }
+  out += static_cast<char>(value);
+}
+
+/* Scans one literal-text fragment, starting after the opening backtick
+ * (continuation == false) or after the '}' that closed an interpolation.
+ * Returns L_STRING for a backtick string with no interpolation at all,
+ * L_TEMPLATE_HEAD/L_TEMPLATE_MIDDLE when the fragment ends at "${", and
+ * L_TEMPLATE_TAIL when it ends at the closing backtick. */
+int parseTemplateFragment(bool continuation) {
+  std::string out;
+
+  for (;;) {
+    unsigned char c = static_cast<unsigned char>(*outp++);
+    switch (c) {
+      case LEX_EOF:
+        lexerror("End of file in template literal");
+        reset_template_state();
+        return YYerror;
+
+      case '\\': {
+        unsigned char esc = static_cast<unsigned char>(*outp++);
+        switch (esc) {
+          case LEX_EOF:
+            lexerror("End of file in template literal");
+            reset_template_state();
+            return YYerror;
+          case '\n':
+            /* A continued line contributes nothing. */
+            current_line++;
+            total_lines++;
+            break;
+          case 'n':
+            out += '\n';
+            break;
+          case 't':
+            out += '\t';
+            break;
+          case 'r':
+            out += '\r';
+            break;
+          case 'b':
+            out += '\b';
+            break;
+          case 'a':
+            out += '\a';
+            break;
+          case 'e':
+            out += '\x1b';
+            break;
+          case '`':
+            out += '`';
+            break;
+          case '$':
+            out += '$';
+            break;
+          case '\\':
+            out += '\\';
+            break;
+          case 'x':
+            append_template_hex_escape(out);
+            break;
+          case 'u':
+          case 'U':
+            /* Ordinary strings take \u/\U; a template fragment does not, and
+             * turning them into a literal 'u' would silently change the text. */
+            lexerror("Unicode escapes are not supported in template literals.");
+            reset_template_state();
+            return YYerror;
+          default:
+            if (esc >= '0' && esc <= '7') {
+              long value = esc - '0';
+              int digits = 1;
+              while (*outp >= '0' && *outp <= '7') {
+                value = value * 8 + (*outp++ - '0');
+                digits++;
+              }
+              if (value > 0xFF) {
+                yywarn("Illegal character constant in template literal.");
+                out += 'x';
+              } else {
+                out += static_cast<char>(value);
+              }
+              (void)digits;
+            } else if (esc == '8' || esc == '9') {
+              lexerror("Illegal octal escape in template literal.");
+              reset_template_state();
+              return YYerror;
+            } else {
+              out += static_cast<char>(esc);
+              yywarn("Unknown \\ escape.");
+            }
+            break;
+        }
+        break;
+      }
+
+      case '\n':
+        /* A bare newline is removed rather than kept, so a template can wrap. */
+        current_line++;
+        total_lines++;
+        break;
+
+      case '$':
+        if (*outp == '{') {
+          if (!u8_validate(out.c_str())) {
+            lexerror("Invalid UTF8 codepoint in template literal");
+            reset_template_state();
+            return YYerror;
+          }
+          if (!continuation) {
+            if (template_nesting >= kMaxTemplateNesting - 1) {
+              lexerror("Template literal nesting too deep");
+              reset_template_state();
+              return YYerror;
+            }
+            template_nesting++;
+          }
+          template_brace_depth[template_nesting] = 0;
+          char* res = compile_arena::alloc_string(out.size());
+          if (!out.empty()) {
+            memcpy(res, out.data(), out.size());
+          }
+          yylval.string = res;
+          outp++;
+          return continuation ? L_TEMPLATE_MIDDLE : L_TEMPLATE_HEAD;
+        }
+        out += '$';
+        break;
+
+      case '`':
+        if (!u8_validate(out.c_str())) {
+          lexerror("Invalid UTF8 codepoint in template literal");
+          reset_template_state();
+          return YYerror;
+        }
+        if (continuation) {
+          char* res = compile_arena::alloc_string(out.size());
+          if (!out.empty()) {
+            memcpy(res, out.data(), out.size());
+          }
+          yylval.string = res;
+          template_nesting--;
+          return L_TEMPLATE_TAIL;
+        }
+        {
+          /* No interpolation: an ordinary string literal. */
+          char* res = compile_arena::alloc_string(out.size());
+          if (!out.empty()) {
+            memcpy(res, out.data(), out.size());
+          }
+          yylval.string = res;
+          return L_STRING;
+        }
+
+      default:
+        out += static_cast<char>(c);
+    }
+  }
+}
 
 void end_new_file() {
   note_expansion_file_reset();
@@ -4404,6 +4629,14 @@ static void free_defines() {
 
 static int extract_args(char** argv, char* argb) {
   int argc = 0, dquote = 0, parcnt = 0, squote = 0;
+  /* A backtick template's literal text is data: parens, commas and quotes in it
+   * are not structure. A ${ ... } interpolation holds ordinary code again, so
+   * each open template tracks its own brace depth. Newlines in literal text are
+   * copied verbatim, because re-lexing the argument drops them the same way the
+   * original text did; turning them into spaces would not. */
+  int tmpl = 0;
+  int tmpl_brace[kMaxTemplateNesting] = {0};
+  bool tmpl_dollar = false, tmpl_escape = false;
   char* out;
   unsigned char c;
 
@@ -4423,14 +4656,19 @@ static int extract_args(char** argv, char* argb) {
 
   argv[0] = out = argb;
   while (argc < NARGS) {
+    const bool tmpl_text = (tmpl > 0 && tmpl_brace[tmpl - 1] == 0);
+    const bool escaped = tmpl_escape;
+    const unsigned char ch = c;
+
+    tmpl_escape = false;
     switch (c) {
       case '\"':
-        if (!squote) {
+        if (!squote && !tmpl_text) {
           dquote ^= 1;
         }
         break;
       case '\'':
-        if (!dquote) {
+        if (!dquote && !tmpl_text) {
           squote ^= 1;
         }
         break;
@@ -4438,15 +4676,44 @@ static int extract_args(char** argv, char* argb) {
         if (squote || dquote) {
           *out++ = c;
           get_next_char(c);
+        } else if (tmpl_text && !escaped) {
+          /* The template scanner, not this collector, decides what an escape
+           * means; the escaped character is data rather than structure. */
+          tmpl_escape = true;
+        }
+        break;
+      case '`':
+        if (!squote && !dquote && !escaped) {
+          if (tmpl_text) {
+            tmpl--;
+          } else if (tmpl < kMaxTemplateNesting) {
+            tmpl_brace[tmpl++] = 0;
+          }
+        }
+        break;
+      case '{':
+        if (!squote && !dquote && tmpl > 0) {
+          if (tmpl_text) {
+            if (tmpl_dollar && !escaped) {
+              tmpl_brace[tmpl - 1] = 1;
+            }
+          } else {
+            tmpl_brace[tmpl - 1]++;
+          }
+        }
+        break;
+      case '}':
+        if (!squote && !dquote && tmpl > 0 && !tmpl_text) {
+          tmpl_brace[tmpl - 1]--;
         }
         break;
       case '(':
-        if (!squote && !dquote) {
+        if (!squote && !dquote && !tmpl_text) {
           parcnt++;
         }
         break;
       case ')':
-        if (!squote && !dquote) {
+        if (!squote && !dquote && !tmpl_text) {
           parcnt--;
         }
         break;
@@ -4458,18 +4725,23 @@ static int extract_args(char** argv, char* argb) {
           lexerror("Newline in string");
           return -1;
         }
-        /* Change this to a space so we don't count it more than once */
+        /* Change this to a space so we don't count it more than once; a
+         * template keeps it, since its own scanner drops bare newlines. */
         current_line++;
         total_lines++;
-        c = ' ';
+        if (!tmpl_text) {
+          c = ' ';
+        }
         break;
       case LEX_EOF:
         lexerror("Unexpected end of file");
         return YYEOF;
     }
 
+    tmpl_dollar = (tmpl_text && !escaped && ch == '$');
+
     /* negative parcnt means we're done collecting args */
-    if (parcnt < 0 || (c == ',' && !parcnt && !dquote && !squote)) {
+    if (parcnt < 0 || (c == ',' && !parcnt && !dquote && !squote && !tmpl_text)) {
       /* strip off trailing whitespace char if there was one */
       if (out > argv[argc] && uisspace(*(out - 1))) {
         *(out - 1) = 0;

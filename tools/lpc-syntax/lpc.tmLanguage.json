@@ -16,6 +16,9 @@
       "include": "#textblock"
     },
     {
+      "include": "#template"
+    },
+    {
       "include": "#strings"
     },
     {
@@ -85,6 +88,9 @@
           "include": "#block-comment"
         },
         {
+          "include": "#template"
+        },
+        {
           "include": "#strings"
         },
         {
@@ -126,6 +132,27 @@
         {
           "name": "constant.character.escape.lpc",
           "match": "\\\\."
+        }
+      ]
+    },
+    "template": {
+      "name": "string.template.lpc",
+      "begin": "`",
+      "end": "`",
+      "patterns": [
+        {
+          "name": "constant.character.escape.template.lpc",
+          "match": "\\\\[`$\\\\]"
+        },
+        {
+          "name": "meta.embedded.expression.lpc",
+          "begin": "\\$\\{",
+          "end": "\\}",
+          "patterns": [
+            {
+              "include": "source.lpc"
+            }
+          ]
         }
       ]
     },

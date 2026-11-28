@@ -4124,17 +4124,20 @@ void eval_instruction(char* p) {
             break;
           }
           default: {
+            /* The literal form of anything else: the same rendering %O uses. */
             outbuffer_t outbuf;
             outbuf_zero(&outbuf);
             svalue_to_string(sp, &outbuf, 0, 0, 1);
             outbuf_fix(&outbuf);
+            /* An outbuf buffer is a malloc_block_t, which FREE_MSTR releases. */
+            char* text = string_copy(outbuf.buffer ? outbuf.buffer : "", "F_TEMPLATE_COERCE");
+            if (outbuf.buffer) {
+              FREE_MSTR(outbuf.buffer);
+            }
             free_svalue(sp, "F_TEMPLATE_COERCE");
             sp->type = T_STRING;
             sp->subtype = STRING_MALLOC;
-            sp->u.string = string_copy(outbuf.buffer ? outbuf.buffer : "", "F_TEMPLATE_COERCE");
-            if (outbuf.buffer) {
-              FREE(outbuf.buffer);
-            }
+            sp->u.string = text;
             break;
           }
         }

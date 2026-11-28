@@ -67,7 +67,7 @@
 
 
 /* First part of user prologue.  */
-#line 11 "src/compiler/internal/grammar.y"
+#line 18 "src/compiler/internal/grammar.y"
 
 #include "base/std.h"
 
@@ -148,195 +148,201 @@ enum yysymbol_kind_t
   YYSYMBOL_L_STRING = 3,                   /* L_STRING  */
   YYSYMBOL_L_NUMBER = 4,                   /* L_NUMBER  */
   YYSYMBOL_L_REAL = 5,                     /* L_REAL  */
-  YYSYMBOL_L_BASIC_TYPE = 6,               /* L_BASIC_TYPE  */
-  YYSYMBOL_L_TYPE_MODIFIER = 7,            /* L_TYPE_MODIFIER  */
-  YYSYMBOL_L_DEFINED_NAME = 8,             /* L_DEFINED_NAME  */
-  YYSYMBOL_L_IDENTIFIER = 9,               /* L_IDENTIFIER  */
-  YYSYMBOL_L_EFUN = 10,                    /* L_EFUN  */
-  YYSYMBOL_L_INC = 11,                     /* L_INC  */
-  YYSYMBOL_L_DEC = 12,                     /* L_DEC  */
-  YYSYMBOL_L_ASSIGN = 13,                  /* L_ASSIGN  */
-  YYSYMBOL_L_LAND = 14,                    /* L_LAND  */
-  YYSYMBOL_L_LOR = 15,                     /* L_LOR  */
-  YYSYMBOL_L_QUESTION_QUESTION = 16,       /* L_QUESTION_QUESTION  */
-  YYSYMBOL_L_LSH = 17,                     /* L_LSH  */
-  YYSYMBOL_L_RSH = 18,                     /* L_RSH  */
-  YYSYMBOL_L_ORDER = 19,                   /* L_ORDER  */
-  YYSYMBOL_L_NOT = 20,                     /* L_NOT  */
-  YYSYMBOL_L_IF = 21,                      /* L_IF  */
-  YYSYMBOL_L_ELSE = 22,                    /* L_ELSE  */
-  YYSYMBOL_L_SWITCH = 23,                  /* L_SWITCH  */
-  YYSYMBOL_L_CASE = 24,                    /* L_CASE  */
-  YYSYMBOL_L_DEFAULT = 25,                 /* L_DEFAULT  */
-  YYSYMBOL_L_RANGE = 26,                   /* L_RANGE  */
-  YYSYMBOL_L_DOT_DOT_DOT = 27,             /* L_DOT_DOT_DOT  */
-  YYSYMBOL_L_WHILE = 28,                   /* L_WHILE  */
-  YYSYMBOL_L_DO = 29,                      /* L_DO  */
-  YYSYMBOL_L_FOR = 30,                     /* L_FOR  */
-  YYSYMBOL_L_FOREACH = 31,                 /* L_FOREACH  */
-  YYSYMBOL_L_IN = 32,                      /* L_IN  */
-  YYSYMBOL_L_BREAK = 33,                   /* L_BREAK  */
-  YYSYMBOL_L_CONTINUE = 34,                /* L_CONTINUE  */
-  YYSYMBOL_L_RETURN = 35,                  /* L_RETURN  */
-  YYSYMBOL_L_ARROW = 36,                   /* L_ARROW  */
-  YYSYMBOL_L_DOT = 37,                     /* L_DOT  */
-  YYSYMBOL_L_INHERIT = 38,                 /* L_INHERIT  */
-  YYSYMBOL_L_COLON_COLON = 39,             /* L_COLON_COLON  */
-  YYSYMBOL_L_OPTIONAL_DOT = 40,            /* L_OPTIONAL_DOT  */
-  YYSYMBOL_L_DOT_OPTIONAL = 41,            /* L_DOT_OPTIONAL  */
-  YYSYMBOL_L_ARRAY_OPEN = 42,              /* L_ARRAY_OPEN  */
-  YYSYMBOL_L_MAPPING_OPEN = 43,            /* L_MAPPING_OPEN  */
-  YYSYMBOL_L_FUNCTION_OPEN = 44,           /* L_FUNCTION_OPEN  */
-  YYSYMBOL_L_NEW_FUNCTION_OPEN = 45,       /* L_NEW_FUNCTION_OPEN  */
-  YYSYMBOL_L_SSCANF = 46,                  /* L_SSCANF  */
-  YYSYMBOL_L_CATCH = 47,                   /* L_CATCH  */
-  YYSYMBOL_L_ACATCH = 48,                  /* L_ACATCH  */
-  YYSYMBOL_L_AWAIT = 49,                   /* L_AWAIT  */
-  YYSYMBOL_L_ARRAY = 50,                   /* L_ARRAY  */
-  YYSYMBOL_L_PROMISE = 51,                 /* L_PROMISE  */
-  YYSYMBOL_L_REF = 52,                     /* L_REF  */
-  YYSYMBOL_L_PARSE_COMMAND = 53,           /* L_PARSE_COMMAND  */
-  YYSYMBOL_L_TIME_EXPRESSION = 54,         /* L_TIME_EXPRESSION  */
-  YYSYMBOL_L_CLASS = 55,                   /* L_CLASS  */
-  YYSYMBOL_L_NEW = 56,                     /* L_NEW  */
-  YYSYMBOL_L_PARAMETER = 57,               /* L_PARAMETER  */
-  YYSYMBOL_L_TREE = 58,                    /* L_TREE  */
-  YYSYMBOL_L_PREPROCESSOR_COMMAND = 59,    /* L_PREPROCESSOR_COMMAND  */
-  YYSYMBOL_LOWER_THAN_ELSE = 60,           /* LOWER_THAN_ELSE  */
-  YYSYMBOL_61_ = 61,                       /* '?'  */
-  YYSYMBOL_62_ = 62,                       /* '|'  */
-  YYSYMBOL_63_ = 63,                       /* '^'  */
-  YYSYMBOL_64_ = 64,                       /* '&'  */
-  YYSYMBOL_L_EQ = 65,                      /* L_EQ  */
-  YYSYMBOL_L_NE = 66,                      /* L_NE  */
-  YYSYMBOL_67_ = 67,                       /* '<'  */
-  YYSYMBOL_68_ = 68,                       /* '+'  */
-  YYSYMBOL_69_ = 69,                       /* '-'  */
-  YYSYMBOL_70_ = 70,                       /* '*'  */
-  YYSYMBOL_71_ = 71,                       /* '%'  */
-  YYSYMBOL_72_ = 72,                       /* '/'  */
-  YYSYMBOL_73_ = 73,                       /* '~'  */
-  YYSYMBOL_74_ = 74,                       /* ';'  */
-  YYSYMBOL_75_ = 75,                       /* '('  */
-  YYSYMBOL_76_ = 76,                       /* ')'  */
-  YYSYMBOL_77_ = 77,                       /* ':'  */
-  YYSYMBOL_78_ = 78,                       /* ','  */
-  YYSYMBOL_79_ = 79,                       /* '{'  */
-  YYSYMBOL_80_ = 80,                       /* '}'  */
-  YYSYMBOL_81_ = 81,                       /* '$'  */
-  YYSYMBOL_82_ = 82,                       /* '['  */
-  YYSYMBOL_83_ = 83,                       /* ']'  */
-  YYSYMBOL_YYACCEPT = 84,                  /* $accept  */
-  YYSYMBOL_all = 85,                       /* all  */
-  YYSYMBOL_program = 86,                   /* program  */
-  YYSYMBOL_possible_semi_colon = 87,       /* possible_semi_colon  */
-  YYSYMBOL_inheritance = 88,               /* inheritance  */
-  YYSYMBOL_real = 89,                      /* real  */
-  YYSYMBOL_number = 90,                    /* number  */
-  YYSYMBOL_optional_star = 91,             /* optional_star  */
-  YYSYMBOL_block_or_semi = 92,             /* block_or_semi  */
-  YYSYMBOL_identifier = 93,                /* identifier  */
-  YYSYMBOL_function = 94,                  /* function  */
-  YYSYMBOL_95_1 = 95,                      /* $@1  */
-  YYSYMBOL_96_2 = 96,                      /* @2  */
-  YYSYMBOL_def = 97,                       /* def  */
-  YYSYMBOL_modifier_change = 98,           /* modifier_change  */
-  YYSYMBOL_member_name = 99,               /* member_name  */
-  YYSYMBOL_member_name_list = 100,         /* member_name_list  */
-  YYSYMBOL_member_list = 101,              /* member_list  */
-  YYSYMBOL_102_3 = 102,                    /* $@3  */
-  YYSYMBOL_type_decl = 103,                /* type_decl  */
-  YYSYMBOL_104_4 = 104,                    /* @4  */
-  YYSYMBOL_new_local_name = 105,           /* new_local_name  */
-  YYSYMBOL_atomic_type = 106,              /* atomic_type  */
-  YYSYMBOL_opt_atomic_type = 107,          /* opt_atomic_type  */
-  YYSYMBOL_basic_type = 108,               /* basic_type  */
-  YYSYMBOL_arg_type = 109,                 /* arg_type  */
-  YYSYMBOL_optional_default_arg_value = 110, /* optional_default_arg_value  */
-  YYSYMBOL_new_arg = 111,                  /* new_arg  */
-  YYSYMBOL_argument = 112,                 /* argument  */
-  YYSYMBOL_argument_list = 113,            /* argument_list  */
-  YYSYMBOL_type_modifier_list = 114,       /* type_modifier_list  */
-  YYSYMBOL_type = 115,                     /* type  */
-  YYSYMBOL_cast = 116,                     /* cast  */
-  YYSYMBOL_opt_basic_type = 117,           /* opt_basic_type  */
-  YYSYMBOL_name_list = 118,                /* name_list  */
-  YYSYMBOL_new_name = 119,                 /* new_name  */
-  YYSYMBOL_block = 120,                    /* block  */
-  YYSYMBOL_121_5 = 121,                    /* @5  */
-  YYSYMBOL_decl_block = 122,               /* decl_block  */
-  YYSYMBOL_local_declarations = 123,       /* local_declarations  */
-  YYSYMBOL_124_6 = 124,                    /* $@6  */
-  YYSYMBOL_new_local_def = 125,            /* new_local_def  */
-  YYSYMBOL_single_new_local_def = 126,     /* single_new_local_def  */
-  YYSYMBOL_single_new_local_def_with_init = 127, /* single_new_local_def_with_init  */
-  YYSYMBOL_local_name_list = 128,          /* local_name_list  */
-  YYSYMBOL_local_declaration_statement = 129, /* local_declaration_statement  */
-  YYSYMBOL_130_7 = 130,                    /* $@7  */
-  YYSYMBOL_block_statements = 131,         /* block_statements  */
-  YYSYMBOL_statement = 132,                /* statement  */
-  YYSYMBOL_while = 133,                    /* while  */
-  YYSYMBOL_134_8 = 134,                    /* $@8  */
-  YYSYMBOL_do = 135,                       /* do  */
-  YYSYMBOL_136_9 = 136,                    /* $@9  */
-  YYSYMBOL_for = 137,                      /* for  */
-  YYSYMBOL_138_10 = 138,                   /* $@10  */
-  YYSYMBOL_foreach_var = 139,              /* foreach_var  */
-  YYSYMBOL_foreach_vars = 140,             /* foreach_vars  */
-  YYSYMBOL_foreach = 141,                  /* foreach  */
-  YYSYMBOL_142_11 = 142,                   /* $@11  */
-  YYSYMBOL_for_expr = 143,                 /* for_expr  */
-  YYSYMBOL_first_for_expr = 144,           /* first_for_expr  */
-  YYSYMBOL_switch = 145,                   /* switch  */
-  YYSYMBOL_146_12 = 146,                   /* $@12  */
-  YYSYMBOL_switch_block = 147,             /* switch_block  */
-  YYSYMBOL_case = 148,                     /* case  */
-  YYSYMBOL_case_label = 149,               /* case_label  */
-  YYSYMBOL_constant = 150,                 /* constant  */
-  YYSYMBOL_comma_expr = 151,               /* comma_expr  */
-  YYSYMBOL_ref = 152,                      /* ref  */
-  YYSYMBOL_expr0 = 153,                    /* expr0  */
-  YYSYMBOL_return = 154,                   /* return  */
-  YYSYMBOL_expr_list = 155,                /* expr_list  */
-  YYSYMBOL_expr_list_node = 156,           /* expr_list_node  */
-  YYSYMBOL_expr_list2 = 157,               /* expr_list2  */
-  YYSYMBOL_expr_list3 = 158,               /* expr_list3  */
-  YYSYMBOL_expr_list4 = 159,               /* expr_list4  */
-  YYSYMBOL_assoc_pair = 160,               /* assoc_pair  */
-  YYSYMBOL_lvalue = 161,                   /* lvalue  */
-  YYSYMBOL_l_new_function_open = 162,      /* l_new_function_open  */
-  YYSYMBOL_expr4 = 163,                    /* expr4  */
-  YYSYMBOL_164_13 = 164,                   /* @13  */
-  YYSYMBOL_165_14 = 165,                   /* @14  */
-  YYSYMBOL_expr_or_block = 166,            /* expr_or_block  */
-  YYSYMBOL_catch = 167,                    /* catch  */
-  YYSYMBOL_168_15 = 168,                   /* @15  */
-  YYSYMBOL_acatch = 169,                   /* acatch  */
-  YYSYMBOL_170_16 = 170,                   /* @16  */
-  YYSYMBOL_tree = 171,                     /* tree  */
-  YYSYMBOL_172_17 = 172,                   /* @17  */
-  YYSYMBOL_sscanf = 173,                   /* sscanf  */
-  YYSYMBOL_parse_command = 174,            /* parse_command  */
-  YYSYMBOL_time_expression = 175,          /* time_expression  */
-  YYSYMBOL_176_18 = 176,                   /* @18  */
-  YYSYMBOL_lvalue_list = 177,              /* lvalue_list  */
-  YYSYMBOL_string = 178,                   /* string  */
-  YYSYMBOL_string_con1 = 179,              /* string_con1  */
-  YYSYMBOL_string_con2 = 180,              /* string_con2  */
-  YYSYMBOL_class_init = 181,               /* class_init  */
-  YYSYMBOL_opt_class_init = 182,           /* opt_class_init  */
-  YYSYMBOL_function_call = 183,            /* function_call  */
-  YYSYMBOL_184_19 = 184,                   /* @19  */
-  YYSYMBOL_185_20 = 185,                   /* @20  */
-  YYSYMBOL_186_21 = 186,                   /* @21  */
-  YYSYMBOL_187_22 = 187,                   /* @22  */
-  YYSYMBOL_188_23 = 188,                   /* @23  */
-  YYSYMBOL_189_24 = 189,                   /* @24  */
-  YYSYMBOL_190_25 = 190,                   /* @25  */
-  YYSYMBOL_efun_override = 191,            /* efun_override  */
-  YYSYMBOL_function_name = 192,            /* function_name  */
-  YYSYMBOL_cond = 193,                     /* cond  */
-  YYSYMBOL_optional_else_part = 194        /* optional_else_part  */
+  YYSYMBOL_L_TEMPLATE_HEAD = 6,            /* L_TEMPLATE_HEAD  */
+  YYSYMBOL_L_TEMPLATE_MIDDLE = 7,          /* L_TEMPLATE_MIDDLE  */
+  YYSYMBOL_L_TEMPLATE_TAIL = 8,            /* L_TEMPLATE_TAIL  */
+  YYSYMBOL_L_BASIC_TYPE = 9,               /* L_BASIC_TYPE  */
+  YYSYMBOL_L_TYPE_MODIFIER = 10,           /* L_TYPE_MODIFIER  */
+  YYSYMBOL_L_DEFINED_NAME = 11,            /* L_DEFINED_NAME  */
+  YYSYMBOL_L_IDENTIFIER = 12,              /* L_IDENTIFIER  */
+  YYSYMBOL_L_EFUN = 13,                    /* L_EFUN  */
+  YYSYMBOL_L_INC = 14,                     /* L_INC  */
+  YYSYMBOL_L_DEC = 15,                     /* L_DEC  */
+  YYSYMBOL_L_ASSIGN = 16,                  /* L_ASSIGN  */
+  YYSYMBOL_L_LAND = 17,                    /* L_LAND  */
+  YYSYMBOL_L_LOR = 18,                     /* L_LOR  */
+  YYSYMBOL_L_QUESTION_QUESTION = 19,       /* L_QUESTION_QUESTION  */
+  YYSYMBOL_L_LSH = 20,                     /* L_LSH  */
+  YYSYMBOL_L_RSH = 21,                     /* L_RSH  */
+  YYSYMBOL_L_ORDER = 22,                   /* L_ORDER  */
+  YYSYMBOL_L_NOT = 23,                     /* L_NOT  */
+  YYSYMBOL_L_IF = 24,                      /* L_IF  */
+  YYSYMBOL_L_ELSE = 25,                    /* L_ELSE  */
+  YYSYMBOL_L_SWITCH = 26,                  /* L_SWITCH  */
+  YYSYMBOL_L_CASE = 27,                    /* L_CASE  */
+  YYSYMBOL_L_DEFAULT = 28,                 /* L_DEFAULT  */
+  YYSYMBOL_L_RANGE = 29,                   /* L_RANGE  */
+  YYSYMBOL_L_DOT_DOT_DOT = 30,             /* L_DOT_DOT_DOT  */
+  YYSYMBOL_L_WHILE = 31,                   /* L_WHILE  */
+  YYSYMBOL_L_DO = 32,                      /* L_DO  */
+  YYSYMBOL_L_FOR = 33,                     /* L_FOR  */
+  YYSYMBOL_L_FOREACH = 34,                 /* L_FOREACH  */
+  YYSYMBOL_L_IN = 35,                      /* L_IN  */
+  YYSYMBOL_L_BREAK = 36,                   /* L_BREAK  */
+  YYSYMBOL_L_CONTINUE = 37,                /* L_CONTINUE  */
+  YYSYMBOL_L_RETURN = 38,                  /* L_RETURN  */
+  YYSYMBOL_L_ARROW = 39,                   /* L_ARROW  */
+  YYSYMBOL_L_DOT = 40,                     /* L_DOT  */
+  YYSYMBOL_L_INHERIT = 41,                 /* L_INHERIT  */
+  YYSYMBOL_L_COLON_COLON = 42,             /* L_COLON_COLON  */
+  YYSYMBOL_L_OPTIONAL_DOT = 43,            /* L_OPTIONAL_DOT  */
+  YYSYMBOL_L_DOT_OPTIONAL = 44,            /* L_DOT_OPTIONAL  */
+  YYSYMBOL_L_ARRAY_OPEN = 45,              /* L_ARRAY_OPEN  */
+  YYSYMBOL_L_MAPPING_OPEN = 46,            /* L_MAPPING_OPEN  */
+  YYSYMBOL_L_FUNCTION_OPEN = 47,           /* L_FUNCTION_OPEN  */
+  YYSYMBOL_L_NEW_FUNCTION_OPEN = 48,       /* L_NEW_FUNCTION_OPEN  */
+  YYSYMBOL_L_SSCANF = 49,                  /* L_SSCANF  */
+  YYSYMBOL_L_CATCH = 50,                   /* L_CATCH  */
+  YYSYMBOL_L_ACATCH = 51,                  /* L_ACATCH  */
+  YYSYMBOL_L_AWAIT = 52,                   /* L_AWAIT  */
+  YYSYMBOL_L_ARRAY = 53,                   /* L_ARRAY  */
+  YYSYMBOL_L_PROMISE = 54,                 /* L_PROMISE  */
+  YYSYMBOL_L_REF = 55,                     /* L_REF  */
+  YYSYMBOL_L_PARSE_COMMAND = 56,           /* L_PARSE_COMMAND  */
+  YYSYMBOL_L_TIME_EXPRESSION = 57,         /* L_TIME_EXPRESSION  */
+  YYSYMBOL_L_CLASS = 58,                   /* L_CLASS  */
+  YYSYMBOL_L_NEW = 59,                     /* L_NEW  */
+  YYSYMBOL_L_PARAMETER = 60,               /* L_PARAMETER  */
+  YYSYMBOL_L_TREE = 61,                    /* L_TREE  */
+  YYSYMBOL_L_PREPROCESSOR_COMMAND = 62,    /* L_PREPROCESSOR_COMMAND  */
+  YYSYMBOL_LOWER_THAN_ELSE = 63,           /* LOWER_THAN_ELSE  */
+  YYSYMBOL_64_ = 64,                       /* '?'  */
+  YYSYMBOL_65_ = 65,                       /* '|'  */
+  YYSYMBOL_66_ = 66,                       /* '^'  */
+  YYSYMBOL_67_ = 67,                       /* '&'  */
+  YYSYMBOL_L_EQ = 68,                      /* L_EQ  */
+  YYSYMBOL_L_NE = 69,                      /* L_NE  */
+  YYSYMBOL_70_ = 70,                       /* '<'  */
+  YYSYMBOL_71_ = 71,                       /* '+'  */
+  YYSYMBOL_72_ = 72,                       /* '-'  */
+  YYSYMBOL_73_ = 73,                       /* '*'  */
+  YYSYMBOL_74_ = 74,                       /* '%'  */
+  YYSYMBOL_75_ = 75,                       /* '/'  */
+  YYSYMBOL_76_ = 76,                       /* '~'  */
+  YYSYMBOL_77_ = 77,                       /* ';'  */
+  YYSYMBOL_78_ = 78,                       /* '('  */
+  YYSYMBOL_79_ = 79,                       /* ')'  */
+  YYSYMBOL_80_ = 80,                       /* ':'  */
+  YYSYMBOL_81_ = 81,                       /* ','  */
+  YYSYMBOL_82_ = 82,                       /* '{'  */
+  YYSYMBOL_83_ = 83,                       /* '}'  */
+  YYSYMBOL_84_ = 84,                       /* '$'  */
+  YYSYMBOL_85_ = 85,                       /* '['  */
+  YYSYMBOL_86_ = 86,                       /* ']'  */
+  YYSYMBOL_YYACCEPT = 87,                  /* $accept  */
+  YYSYMBOL_all = 88,                       /* all  */
+  YYSYMBOL_program = 89,                   /* program  */
+  YYSYMBOL_possible_semi_colon = 90,       /* possible_semi_colon  */
+  YYSYMBOL_inheritance = 91,               /* inheritance  */
+  YYSYMBOL_real = 92,                      /* real  */
+  YYSYMBOL_number = 93,                    /* number  */
+  YYSYMBOL_optional_star = 94,             /* optional_star  */
+  YYSYMBOL_block_or_semi = 95,             /* block_or_semi  */
+  YYSYMBOL_identifier = 96,                /* identifier  */
+  YYSYMBOL_function = 97,                  /* function  */
+  YYSYMBOL_98_1 = 98,                      /* $@1  */
+  YYSYMBOL_99_2 = 99,                      /* @2  */
+  YYSYMBOL_def = 100,                      /* def  */
+  YYSYMBOL_modifier_change = 101,          /* modifier_change  */
+  YYSYMBOL_member_name = 102,              /* member_name  */
+  YYSYMBOL_member_name_list = 103,         /* member_name_list  */
+  YYSYMBOL_member_list = 104,              /* member_list  */
+  YYSYMBOL_105_3 = 105,                    /* $@3  */
+  YYSYMBOL_type_decl = 106,                /* type_decl  */
+  YYSYMBOL_107_4 = 107,                    /* @4  */
+  YYSYMBOL_new_local_name = 108,           /* new_local_name  */
+  YYSYMBOL_atomic_type = 109,              /* atomic_type  */
+  YYSYMBOL_opt_atomic_type = 110,          /* opt_atomic_type  */
+  YYSYMBOL_basic_type = 111,               /* basic_type  */
+  YYSYMBOL_arg_type = 112,                 /* arg_type  */
+  YYSYMBOL_optional_default_arg_value = 113, /* optional_default_arg_value  */
+  YYSYMBOL_new_arg = 114,                  /* new_arg  */
+  YYSYMBOL_argument = 115,                 /* argument  */
+  YYSYMBOL_argument_list = 116,            /* argument_list  */
+  YYSYMBOL_type_modifier_list = 117,       /* type_modifier_list  */
+  YYSYMBOL_type = 118,                     /* type  */
+  YYSYMBOL_cast = 119,                     /* cast  */
+  YYSYMBOL_opt_basic_type = 120,           /* opt_basic_type  */
+  YYSYMBOL_name_list = 121,                /* name_list  */
+  YYSYMBOL_new_name = 122,                 /* new_name  */
+  YYSYMBOL_block = 123,                    /* block  */
+  YYSYMBOL_124_5 = 124,                    /* @5  */
+  YYSYMBOL_decl_block = 125,               /* decl_block  */
+  YYSYMBOL_local_declarations = 126,       /* local_declarations  */
+  YYSYMBOL_127_6 = 127,                    /* $@6  */
+  YYSYMBOL_new_local_def = 128,            /* new_local_def  */
+  YYSYMBOL_single_new_local_def = 129,     /* single_new_local_def  */
+  YYSYMBOL_single_new_local_def_with_init = 130, /* single_new_local_def_with_init  */
+  YYSYMBOL_local_name_list = 131,          /* local_name_list  */
+  YYSYMBOL_local_declaration_statement = 132, /* local_declaration_statement  */
+  YYSYMBOL_133_7 = 133,                    /* $@7  */
+  YYSYMBOL_block_statements = 134,         /* block_statements  */
+  YYSYMBOL_statement = 135,                /* statement  */
+  YYSYMBOL_while = 136,                    /* while  */
+  YYSYMBOL_137_8 = 137,                    /* $@8  */
+  YYSYMBOL_do = 138,                       /* do  */
+  YYSYMBOL_139_9 = 139,                    /* $@9  */
+  YYSYMBOL_for = 140,                      /* for  */
+  YYSYMBOL_141_10 = 141,                   /* $@10  */
+  YYSYMBOL_foreach_var = 142,              /* foreach_var  */
+  YYSYMBOL_foreach_vars = 143,             /* foreach_vars  */
+  YYSYMBOL_foreach = 144,                  /* foreach  */
+  YYSYMBOL_145_11 = 145,                   /* $@11  */
+  YYSYMBOL_for_expr = 146,                 /* for_expr  */
+  YYSYMBOL_first_for_expr = 147,           /* first_for_expr  */
+  YYSYMBOL_switch = 148,                   /* switch  */
+  YYSYMBOL_149_12 = 149,                   /* $@12  */
+  YYSYMBOL_switch_block = 150,             /* switch_block  */
+  YYSYMBOL_case = 151,                     /* case  */
+  YYSYMBOL_case_label = 152,               /* case_label  */
+  YYSYMBOL_constant = 153,                 /* constant  */
+  YYSYMBOL_comma_expr = 154,               /* comma_expr  */
+  YYSYMBOL_ref = 155,                      /* ref  */
+  YYSYMBOL_expr0 = 156,                    /* expr0  */
+  YYSYMBOL_return = 157,                   /* return  */
+  YYSYMBOL_expr_list = 158,                /* expr_list  */
+  YYSYMBOL_expr_list_node = 159,           /* expr_list_node  */
+  YYSYMBOL_expr_list2 = 160,               /* expr_list2  */
+  YYSYMBOL_expr_list3 = 161,               /* expr_list3  */
+  YYSYMBOL_expr_list4 = 162,               /* expr_list4  */
+  YYSYMBOL_assoc_pair = 163,               /* assoc_pair  */
+  YYSYMBOL_lvalue = 164,                   /* lvalue  */
+  YYSYMBOL_l_new_function_open = 165,      /* l_new_function_open  */
+  YYSYMBOL_expr4 = 166,                    /* expr4  */
+  YYSYMBOL_167_13 = 167,                   /* @13  */
+  YYSYMBOL_168_14 = 168,                   /* @14  */
+  YYSYMBOL_expr_or_block = 169,            /* expr_or_block  */
+  YYSYMBOL_catch = 170,                    /* catch  */
+  YYSYMBOL_171_15 = 171,                   /* @15  */
+  YYSYMBOL_acatch = 172,                   /* acatch  */
+  YYSYMBOL_173_16 = 173,                   /* @16  */
+  YYSYMBOL_tree = 174,                     /* tree  */
+  YYSYMBOL_175_17 = 175,                   /* @17  */
+  YYSYMBOL_sscanf = 176,                   /* sscanf  */
+  YYSYMBOL_parse_command = 177,            /* parse_command  */
+  YYSYMBOL_time_expression = 178,          /* time_expression  */
+  YYSYMBOL_179_18 = 179,                   /* @18  */
+  YYSYMBOL_lvalue_list = 180,              /* lvalue_list  */
+  YYSYMBOL_string = 181,                   /* string  */
+  YYSYMBOL_string_like = 182,              /* string_like  */
+  YYSYMBOL_template_literal = 183,         /* template_literal  */
+  YYSYMBOL_template_parts = 184,           /* template_parts  */
+  YYSYMBOL_string_con1 = 185,              /* string_con1  */
+  YYSYMBOL_string_con2 = 186,              /* string_con2  */
+  YYSYMBOL_class_init = 187,               /* class_init  */
+  YYSYMBOL_opt_class_init = 188,           /* opt_class_init  */
+  YYSYMBOL_function_call = 189,            /* function_call  */
+  YYSYMBOL_190_19 = 190,                   /* @19  */
+  YYSYMBOL_191_20 = 191,                   /* @20  */
+  YYSYMBOL_192_21 = 192,                   /* @21  */
+  YYSYMBOL_193_22 = 193,                   /* @22  */
+  YYSYMBOL_194_23 = 194,                   /* @23  */
+  YYSYMBOL_195_24 = 195,                   /* @24  */
+  YYSYMBOL_196_25 = 196,                   /* @25  */
+  YYSYMBOL_efun_override = 197,            /* efun_override  */
+  YYSYMBOL_function_name = 198,            /* function_name  */
+  YYSYMBOL_cond = 199,                     /* cond  */
+  YYSYMBOL_optional_else_part = 200        /* optional_else_part  */
 };
 typedef enum yysymbol_kind_t yysymbol_kind_t;
 
@@ -647,19 +653,19 @@ union yyalloc
 /* YYFINAL -- State number of the termination state.  */
 #define YYFINAL  3
 /* YYLAST -- Last index in YYTABLE.  */
-#define YYLAST   2140
+#define YYLAST   2230
 
 /* YYNTOKENS -- Number of terminals.  */
-#define YYNTOKENS  84
+#define YYNTOKENS  87
 /* YYNNTS -- Number of nonterminals.  */
-#define YYNNTS  111
+#define YYNNTS  114
 /* YYNRULES -- Number of rules.  */
-#define YYNRULES  282
+#define YYNRULES  289
 /* YYNSTATES -- Number of states.  */
-#define YYNSTATES  535
+#define YYNSTATES  546
 
 /* YYMAXUTOK -- Last valid token kind.  */
-#define YYMAXUTOK   317
+#define YYMAXUTOK   320
 
 
 /* YYTRANSLATE(TOKEN-NUM) -- Symbol number corresponding to TOKEN-NUM
@@ -676,16 +682,16 @@ static const yytype_int8 yytranslate[] =
        0,     2,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
-       2,     2,     2,     2,     2,     2,    81,    71,    64,     2,
-      75,    76,    70,    68,    78,    69,     2,    72,     2,     2,
-       2,     2,     2,     2,     2,     2,     2,     2,    77,    74,
-      67,     2,     2,    61,     2,     2,     2,     2,     2,     2,
+       2,     2,     2,     2,     2,     2,    84,    74,    67,     2,
+      78,    79,    73,    71,    81,    72,     2,    75,     2,     2,
+       2,     2,     2,     2,     2,     2,     2,     2,    80,    77,
+      70,     2,     2,    64,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
-       2,    82,     2,    83,    63,     2,     2,     2,     2,     2,
+       2,    85,     2,    86,    66,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
-       2,     2,     2,    79,    62,    80,    73,     2,     2,     2,
+       2,     2,     2,    82,    65,    83,    76,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
@@ -704,42 +710,43 @@ static const yytype_int8 yytranslate[] =
       25,    26,    27,    28,    29,    30,    31,    32,    33,    34,
       35,    36,    37,    38,    39,    40,    41,    42,    43,    44,
       45,    46,    47,    48,    49,    50,    51,    52,    53,    54,
-      55,    56,    57,    58,    59,    60,    65,    66
+      55,    56,    57,    58,    59,    60,    61,    62,    63,    68,
+      69
 };
 
 #if YYDEBUG
 /* YYRLINE[YYN] -- Source line where rule number YYN was defined.  */
 static const yytype_int16 yyrline[] =
 {
-       0,   234,   234,   238,   239,   242,   244,   248,   252,   256,
-     260,   261,   265,   272,   273,   277,   278,   282,   283,   282,
-     288,   289,   313,   314,   315,   319,   336,   349,   350,   353,
-     355,   355,   360,   360,   365,   366,   376,   377,   381,   390,
-     399,   407,   408,   412,   413,   417,   418,   422,   423,   444,
-     450,   458,   471,   475,   476,   503,   514,   528,   531,   548,
-     556,   563,   565,   571,   572,   576,   609,   665,   664,   676,
-     676,   676,   680,   685,   684,   703,   721,   755,   766,   798,
-     803,   814,   813,   828,   832,   839,   846,   854,   866,   867,
-     868,   869,   870,   871,   876,   880,   902,   915,   914,   928,
-     927,   941,   940,   965,   986,   996,  1013,  1018,  1029,  1028,
-    1048,  1051,  1055,  1060,  1069,  1068,  1107,  1113,  1120,  1126,
-    1133,  1149,  1163,  1176,  1192,  1206,  1221,  1225,  1229,  1233,
-    1237,  1241,  1249,  1253,  1257,  1261,  1265,  1269,  1273,  1279,
-    1288,  1292,  1296,  1300,  1304,  1311,  1315,  1322,  1323,  1327,
-    1354,  1424,  1429,  1453,  1459,  1465,  1471,  1496,  1500,  1523,
-    1545,  1559,  1603,  1640,  1644,  1648,  1818,  1912,  1992,  1996,
-    2098,  2119,  2140,  2162,  2172,  2181,  2192,  2216,  2238,  2259,
-    2260,  2261,  2262,  2263,  2264,  2268,  2278,  2312,  2315,  2319,
-    2326,  2330,  2337,  2342,  2355,  2359,  2363,  2370,  2380,  2398,
-    2405,  2525,  2526,  2533,  2534,  2607,  2625,  2630,  2629,  2659,
-    2687,  2719,  2728,  2733,  2738,  2749,  2753,  2760,  2767,  2771,
-    2775,  2820,  2876,  2877,  2881,  2882,  2883,  2885,  2884,  2941,
-    2979,  3074,  3097,  3106,  3118,  3125,  3135,  3134,  3149,  3148,
-    3167,  3166,  3185,  3195,  3204,  3215,  3214,  3229,  3234,  3248,
-    3256,  3257,  3261,  3268,  3269,  3276,  3287,  3290,  3299,  3298,
-    3312,  3311,  3342,  3377,  3396,  3395,  3536,  3535,  3609,  3608,
-    3660,  3659,  3711,  3710,  3741,  3761,  3777,  3778,  3794,  3809,
-    3824,  3858,  3862
+       0,   244,   244,   248,   249,   252,   254,   258,   262,   266,
+     270,   271,   275,   282,   283,   287,   288,   292,   293,   292,
+     298,   299,   323,   324,   325,   329,   346,   359,   360,   363,
+     365,   365,   370,   370,   375,   376,   386,   387,   391,   400,
+     409,   417,   418,   422,   423,   427,   428,   432,   433,   454,
+     460,   468,   481,   485,   486,   513,   524,   538,   541,   558,
+     566,   573,   575,   581,   582,   586,   619,   675,   674,   686,
+     686,   686,   690,   695,   694,   713,   731,   765,   776,   808,
+     813,   824,   823,   838,   842,   849,   856,   864,   876,   877,
+     878,   879,   880,   881,   886,   890,   912,   925,   924,   938,
+     937,   951,   950,   975,   996,  1006,  1023,  1028,  1039,  1038,
+    1058,  1061,  1065,  1070,  1079,  1078,  1117,  1123,  1130,  1136,
+    1143,  1159,  1173,  1186,  1202,  1216,  1231,  1235,  1239,  1243,
+    1247,  1251,  1259,  1263,  1267,  1271,  1275,  1279,  1283,  1289,
+    1298,  1302,  1306,  1310,  1314,  1321,  1325,  1332,  1333,  1337,
+    1364,  1434,  1439,  1463,  1469,  1475,  1481,  1506,  1510,  1533,
+    1555,  1569,  1613,  1650,  1654,  1658,  1828,  1922,  2002,  2006,
+    2108,  2129,  2150,  2172,  2182,  2191,  2202,  2226,  2248,  2269,
+    2270,  2271,  2272,  2273,  2274,  2278,  2288,  2322,  2325,  2329,
+    2336,  2340,  2347,  2352,  2365,  2369,  2373,  2380,  2390,  2408,
+    2415,  2535,  2536,  2543,  2544,  2617,  2635,  2640,  2639,  2669,
+    2697,  2729,  2738,  2743,  2748,  2759,  2763,  2770,  2777,  2781,
+    2785,  2830,  2886,  2887,  2891,  2892,  2893,  2895,  2894,  2951,
+    2989,  3084,  3107,  3116,  3128,  3135,  3145,  3144,  3159,  3158,
+    3177,  3176,  3195,  3205,  3214,  3225,  3224,  3239,  3244,  3258,
+    3270,  3271,  3272,  3278,  3291,  3303,  3307,  3319,  3320,  3324,
+    3331,  3332,  3339,  3350,  3353,  3362,  3361,  3375,  3374,  3405,
+    3440,  3459,  3458,  3599,  3598,  3672,  3671,  3723,  3722,  3774,
+    3773,  3804,  3824,  3840,  3841,  3857,  3872,  3887,  3921,  3925
 };
 #endif
 
@@ -757,15 +764,16 @@ yysymbol_name (yysymbol_kind_t yysymbol)
   static const char *const yy_sname[] =
   {
   "end of file", "error", "invalid token", "L_STRING", "L_NUMBER",
-  "L_REAL", "L_BASIC_TYPE", "L_TYPE_MODIFIER", "L_DEFINED_NAME",
-  "L_IDENTIFIER", "L_EFUN", "L_INC", "L_DEC", "L_ASSIGN", "L_LAND",
-  "L_LOR", "L_QUESTION_QUESTION", "L_LSH", "L_RSH", "L_ORDER", "L_NOT",
-  "L_IF", "L_ELSE", "L_SWITCH", "L_CASE", "L_DEFAULT", "L_RANGE",
-  "L_DOT_DOT_DOT", "L_WHILE", "L_DO", "L_FOR", "L_FOREACH", "L_IN",
-  "L_BREAK", "L_CONTINUE", "L_RETURN", "L_ARROW", "L_DOT", "L_INHERIT",
-  "L_COLON_COLON", "L_OPTIONAL_DOT", "L_DOT_OPTIONAL", "L_ARRAY_OPEN",
-  "L_MAPPING_OPEN", "L_FUNCTION_OPEN", "L_NEW_FUNCTION_OPEN", "L_SSCANF",
-  "L_CATCH", "L_ACATCH", "L_AWAIT", "L_ARRAY", "L_PROMISE", "L_REF",
+  "L_REAL", "L_TEMPLATE_HEAD", "L_TEMPLATE_MIDDLE", "L_TEMPLATE_TAIL",
+  "L_BASIC_TYPE", "L_TYPE_MODIFIER", "L_DEFINED_NAME", "L_IDENTIFIER",
+  "L_EFUN", "L_INC", "L_DEC", "L_ASSIGN", "L_LAND", "L_LOR",
+  "L_QUESTION_QUESTION", "L_LSH", "L_RSH", "L_ORDER", "L_NOT", "L_IF",
+  "L_ELSE", "L_SWITCH", "L_CASE", "L_DEFAULT", "L_RANGE", "L_DOT_DOT_DOT",
+  "L_WHILE", "L_DO", "L_FOR", "L_FOREACH", "L_IN", "L_BREAK", "L_CONTINUE",
+  "L_RETURN", "L_ARROW", "L_DOT", "L_INHERIT", "L_COLON_COLON",
+  "L_OPTIONAL_DOT", "L_DOT_OPTIONAL", "L_ARRAY_OPEN", "L_MAPPING_OPEN",
+  "L_FUNCTION_OPEN", "L_NEW_FUNCTION_OPEN", "L_SSCANF", "L_CATCH",
+  "L_ACATCH", "L_AWAIT", "L_ARRAY", "L_PROMISE", "L_REF",
   "L_PARSE_COMMAND", "L_TIME_EXPRESSION", "L_CLASS", "L_NEW",
   "L_PARAMETER", "L_TREE", "L_PREPROCESSOR_COMMAND", "LOWER_THAN_ELSE",
   "'?'", "'|'", "'^'", "'&'", "L_EQ", "L_NE", "'<'", "'+'", "'-'", "'*'",
@@ -788,21 +796,22 @@ yysymbol_name (yysymbol_kind_t yysymbol)
   "expr_list2", "expr_list3", "expr_list4", "assoc_pair", "lvalue",
   "l_new_function_open", "expr4", "@13", "@14", "expr_or_block", "catch",
   "@15", "acatch", "@16", "tree", "@17", "sscanf", "parse_command",
-  "time_expression", "@18", "lvalue_list", "string", "string_con1",
-  "string_con2", "class_init", "opt_class_init", "function_call", "@19",
-  "@20", "@21", "@22", "@23", "@24", "@25", "efun_override",
-  "function_name", "cond", "optional_else_part", YY_NULLPTR
+  "time_expression", "@18", "lvalue_list", "string", "string_like",
+  "template_literal", "template_parts", "string_con1", "string_con2",
+  "class_init", "opt_class_init", "function_call", "@19", "@20", "@21",
+  "@22", "@23", "@24", "@25", "efun_override", "function_name", "cond",
+  "optional_else_part", YY_NULLPTR
   };
   return yy_sname[yysymbol];
 }
 #endif
 
-#define YYPACT_NINF (-416)
+#define YYPACT_NINF (-421)
 
 #define yypact_value_is_default(Yyn) \
   ((Yyn) == YYPACT_NINF)
 
-#define YYTABLE_NINF (-277)
+#define YYTABLE_NINF (-284)
 
 #define yytable_value_is_error(Yyn) \
   0
@@ -811,60 +820,61 @@ yysymbol_name (yysymbol_kind_t yysymbol)
    STATE-NUM.  */
 static const yytype_int16 yypact[] =
 {
-    -416,    65,   154,  -416,   123,  -416,  -416,    79,  -416,  -416,
-     126,    93,  -416,  -416,  -416,  -416,    26,   100,   132,  -416,
-     155,   206,  -416,  -416,  -416,   239,   189,   191,  -416,    26,
-       1,   275,   127,   220,   233,   238,  -416,  -416,  -416,    -4,
-    -416,    93,    -9,    26,  -416,  -416,   328,    93,  -416,  1700,
-     208,   239,  -416,  -416,  -416,  -416,  -416,   308,  -416,   318,
-    -416,  -416,   312,     5,    24,   326,   223,   223,  1700,   239,
-    1145,   503,  1700,  -416,   272,  -416,  -416,  1700,  -416,   297,
-    -416,   307,  -416,   317,  -416,  1700,  1700,   906,   331,  -416,
-    -416,   336,  1700,   223,  1998,   283,   309,   358,  -416,  -416,
-    -416,  -416,  -416,  -416,  -416,   275,  -416,   354,   369,    11,
-     388,  -416,     6,  1700,   239,   373,  -416,    89,  1226,  -416,
-     298,  -416,  -416,  -416,  1984,   375,  -416,   382,  1887,   404,
-     412,  -416,   319,  1998,   354,  1700,   -25,   -25,  -416,  1700,
-     -25,   438,  1700,   415,  -416,  -416,    31,  1700,    93,     7,
-    -416,   239,  -416,  -416,  1700,  1700,  1700,  1700,  1700,  1700,
-    1700,  1700,  1700,  1700,  1700,  1700,  1700,  1700,  1700,  1700,
-    1700,  1700,  -416,  -416,  1700,   420,  1700,   239,   239,    13,
-     416,  1305,  -416,  -416,  -416,  -416,  -416,   137,    93,  -416,
-     423,    29,  -416,  -416,  1998,  -416,    11,  1384,  -416,  -416,
-    -416,   424,  1064,  1700,   425,   584,   426,  1700,  1768,  1700,
-    -416,  -416,  -416,  -416,  1786,  -416,   352,  1384,   114,  -416,
-     211,   434,  -416,  1700,  -416,   545,  2068,  2009,   344,   344,
-     181,  1904,   948,  1106,  1268,   274,   274,   181,   231,   231,
-    -416,  -416,  -416,  1998,  -416,   374,   441,  -416,  1700,  -416,
-    1700,  1700,    22,  1384,  1384,  -416,   476,  -416,  -416,   402,
-      93,   442,   443,  -416,  -416,  1998,  -416,  -416,  -416,  1998,
-    1700,   300,   665,  1700,  -416,  -416,   444,  -416,   446,  -416,
-     324,  1700,   448,  1700,  -416,   110,   141,   102,   310,   447,
-     449,   461,   440,     2,  -416,   239,   460,   465,   415,  -416,
-    1804,  -416,     3,   466,   468,   469,  -416,   478,   479,   484,
-     491,  1463,  -416,  -416,  -416,  -416,   665,   486,   665,  -416,
-    -416,  -416,  -416,  -416,    92,  -416,  -416,  1869,   329,   346,
-    -416,  -416,  -416,  1998,  -416,  1384,  -416,  -416,   422,  -416,
-    1700,  -416,   152,  -416,  -416,  -416,   524,  -416,  -416,  -416,
-    -416,  -416,  -416,    93,  -416,  -416,   223,   493,   665,  1700,
-    1700,  1700,   827,   985,   437,  -416,  -416,  -416,   167,    93,
-    -416,  -416,  -416,  -416,  1700,  -416,   239,  -416,  1384,   494,
-    1700,  -416,   159,   176,  -416,  1384,  1700,  -416,   495,  -416,
-    -416,   359,   360,   363,   543,    93,   561,  -416,  -416,   501,
-     499,  -416,  -416,  -416,   502,   547,  -416,   476,   504,   507,
-    1804,   506,  -416,   515,  -416,   199,  -416,  -416,   521,   395,
-    -416,   827,  -416,  -416,   523,   476,  1700,  1542,   437,  1700,
-     586,    93,  -416,   525,  1700,  -416,  -416,  -416,   526,   578,
-     527,   827,  1700,  -416,  1998,   529,  -416,  1968,  1700,  -416,
-    -416,  1998,  -416,   827,  -416,  -416,  -416,   371,  1621,  -416,
-    1998,  -416,   162,   531,   542,   827,   145,   544,  -416,   746,
-    -416,  -416,  -416,  -416,   615,   131,   616,   618,   131,    82,
-     869,   556,  -416,    93,   746,   554,   746,   827,  -416,   548,
-    -416,  -416,   464,    69,  -416,   171,   171,   171,   171,   171,
-     171,   171,   171,   171,   171,   171,   171,   171,   171,   565,
-    -416,  -416,  -416,  -416,  -416,  -416,  -416,   558,   171,   349,
-     349,   204,  1027,  1187,  1347,  1426,  1426,   204,   253,   253,
-    -416,  -416,  -416,  -416,  -416
+    -421,    59,    63,  -421,    58,  -421,  -421,    24,  -421,  -421,
+      28,     5,  -421,  -421,  -421,  -421,    18,    73,   142,  -421,
+     108,   140,  -421,  -421,  -421,   312,   144,   177,  -421,    18,
+      74,   207,   130,   185,   190,   193,  -421,  -421,  -421,     1,
+    -421,     5,   -36,    18,  -421,  -421,   330,     5,  -421,  1830,
+     204,   312,  -421,  -421,  -421,  -421,  -421,   271,  -421,   269,
+    -421,  -421,  1830,   254,    98,   122,   260,   364,   364,  1830,
+     312,  1274,   630,  1830,  -421,   239,  -421,  -421,  1830,  -421,
+     242,  -421,   280,  -421,   291,  -421,  1830,  1830,  1032,   301,
+    -421,  -421,   329,  1830,   364,  2128,   265,   316,   209,  -421,
+    -421,  -421,  -421,  -421,  -421,  -421,   216,  -421,   207,  -421,
+     306,   320,   186,   373,  -421,     6,  1830,   438,   312,   322,
+    -421,    50,  1350,  -421,   147,  -421,  -421,  -421,  2114,   249,
+    -421,   324,  2017,   344,   369,  -421,   323,  2128,   306,  1830,
+     -30,   -30,  -421,  1830,   -30,   389,  1830,   370,  -421,  -421,
+     129,  1830,     5,   149,  -421,   312,  -421,  -421,  1830,  1830,
+    1830,  1830,  1830,  1830,  1830,  1830,  1830,  1830,  1830,  1830,
+    1830,  1830,  1830,  1830,  1830,  1830,  -421,  -421,  1830,   372,
+    1830,   312,   312,    46,   368,  1426,  -421,  -421,  -421,  -421,
+    -421,  -421,  -421,    33,     5,  -421,   375,    21,  -421,  -421,
+    2128,  1830,  -421,  -421,  -421,   186,  1502,  -421,  -421,  -421,
+     383,  1190,  1830,   384,   706,   387,  1830,  1898,  1830,  -421,
+    -421,  -421,  -421,  1916,  -421,   410,  1502,   160,  -421,   175,
+     388,  -421,  1830,  -421,   366,  1238,  1156,   282,   282,   215,
+    2034,   596,  1074,  1392,   241,   241,   215,   272,   272,  -421,
+    -421,  -421,  2128,  -421,   346,   390,  -421,  1830,  -421,  1830,
+    1830,    -9,  1502,  1502,  -421,   417,  -421,  -421,   286,     5,
+     438,   392,   393,  -421,  -421,  2128,  -421,  -421,  -421,  2128,
+    1830,   220,   782,  1830,  -421,  -421,   396,  -421,   391,  -421,
+     229,  1830,   397,  1830,  -421,   -42,    86,    17,   478,   399,
+     406,   407,   398,    10,  -421,   312,   413,   418,  -421,   370,
+    -421,  1934,  -421,    14,   419,   420,   421,  -421,   422,   436,
+     439,   440,  1584,  -421,  -421,  -421,  -421,   782,   432,   782,
+    -421,  -421,  -421,  -421,  -421,   169,  -421,  -421,  1999,   270,
+     287,  -421,  -421,  -421,  2128,  -421,  1502,  -421,  -421,   554,
+    -421,  1830,  -421,    88,  -421,  -421,  -421,   449,  -421,  -421,
+    -421,  -421,  -421,  -421,     5,  -421,  -421,   364,   442,   782,
+    1830,  1830,  1830,   950,  1108,   294,  -421,  -421,  -421,   174,
+       5,  -421,  -421,  -421,  -421,  1830,  -421,   312,  -421,  1502,
+     443,  1830,  -421,    96,   127,  -421,  1502,  1830,  -421,   437,
+    -421,  -421,   293,   299,   311,   488,     5,   515,  -421,  -421,
+     455,   462,  -421,  -421,  -421,   463,   501,  -421,   417,   465,
+     470,  1934,   469,  -421,   472,  -421,   134,  -421,  -421,   473,
+     363,  -421,   950,  -421,  -421,   475,   417,  1830,  1666,   294,
+    1830,   545,     5,  -421,   491,  1830,  -421,  -421,  -421,   492,
+     547,   493,   950,  1830,  -421,  2128,   496,  -421,  2098,  1830,
+    -421,  -421,  2128,  -421,   950,  -421,  -421,  -421,   314,  1748,
+    -421,  2128,  -421,   264,   497,   499,   950,   107,   500,  -421,
+     866,  -421,  -421,  -421,  -421,   572,   155,   575,   577,   155,
+      25,   520,   511,  -421,     5,   866,   514,   866,   950,  -421,
+     503,  -421,  -421,   992,    72,  -421,   133,   133,   133,   133,
+     133,   133,   133,   133,   133,   133,   133,   133,   133,   133,
+     507,  -421,  -421,  -421,  -421,  -421,  -421,  -421,   518,   133,
+     345,   345,   263,   672,  1316,  1468,   256,   256,   263,   290,
+     290,  -421,  -421,  -421,  -421,  -421
 };
 
 /* YYDEFACT[STATE-NUM] -- Default reduction number in state STATE-NUM.
@@ -874,92 +884,93 @@ static const yytype_int16 yydefact[] =
 {
        4,     0,    57,     1,    57,    22,    20,     5,    24,    23,
       62,    10,    58,     6,     3,    36,     0,    37,     0,    25,
-      43,     0,    61,    59,    11,     0,     0,    63,   253,     0,
-       0,   250,    42,    39,    40,     0,    44,    15,    16,    65,
-      21,    10,     0,     0,     7,   254,     0,    10,    32,     0,
-       0,     0,    64,   251,   252,    39,    40,     0,    29,     0,
-       9,     8,   227,   204,   205,     0,     0,     0,     0,     0,
-       0,     0,     0,   201,     0,   236,   238,     0,   147,     0,
-     245,     0,   206,   240,   148,     0,     0,     0,     0,   184,
-     183,     0,     0,     0,    66,     0,     0,   179,   224,   225,
-     226,   180,   181,   182,   222,   249,   203,     0,     0,    42,
-      65,    38,    42,     0,     0,     0,   264,     0,     0,   171,
-     200,   172,   174,   277,   190,     0,   192,   188,     0,     0,
-     195,   197,     0,   145,   202,     0,     0,     0,   173,     0,
-       0,   260,     0,     0,   176,   175,    36,     0,    10,     0,
-     207,     0,   170,   149,     0,     0,     0,     0,     0,     0,
+      43,     0,    61,    59,    11,     0,     0,    63,   260,     0,
+       0,   257,    42,    39,    40,     0,    44,    15,    16,    65,
+      21,    10,     0,     0,     7,   261,     0,    10,    32,     0,
+       0,     0,    64,   258,   259,    39,    40,     0,    29,     0,
+       9,     8,     0,   227,   204,   205,     0,     0,     0,     0,
+       0,     0,     0,     0,   201,     0,   236,   238,     0,   147,
+       0,   245,     0,   206,   240,   148,     0,     0,     0,     0,
+     184,   183,     0,     0,     0,    66,     0,     0,   179,   224,
+     225,   226,   180,   181,   182,   250,   222,   251,   249,   203,
+       0,     0,    42,    65,    38,    42,     0,     0,     0,     0,
+     271,     0,     0,   171,   200,   172,   174,   284,   190,     0,
+     192,   188,     0,     0,   195,   197,     0,   145,   202,     0,
+       0,     0,   173,     0,     0,   267,     0,     0,   176,   175,
+      36,     0,    10,     0,   207,     0,   170,   149,     0,     0,
        0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
-       0,     0,   177,   178,     0,     0,     0,     0,     0,     0,
-       0,     0,   258,   266,    35,    34,    51,    45,    10,    55,
-       0,    53,    33,    30,   151,   278,    42,     0,   275,   274,
-     191,     0,     0,     0,     0,     0,     0,     0,     0,     0,
-      67,   234,   237,   239,     0,   246,     0,     0,     0,   241,
-       0,     0,   223,     0,   279,   155,   154,   153,   163,   164,
-     161,     0,   156,   157,   158,   159,   160,   162,   165,   166,
-     167,   168,   169,   150,   229,     0,   209,   210,     0,   211,
-       0,     0,     0,     0,     0,    46,    49,    18,    54,    42,
-      10,     0,     0,   233,   193,   199,   232,   198,   231,   146,
-       0,     0,     0,     0,   256,   256,     0,   242,     0,    60,
-       0,     0,     0,     0,   270,     0,     0,     0,     0,   221,
-       0,     0,    47,     0,    56,     0,    27,     0,     0,   265,
-     247,   235,     0,     0,     0,     0,    99,     0,     0,     0,
-       0,     0,    94,    81,    69,    93,     0,     0,     0,    89,
-      90,    70,    71,    91,     0,    92,    88,     0,     0,     0,
-     261,   272,   208,   152,   230,     0,   212,   213,     0,   220,
-       0,   218,     0,   268,   259,   267,     0,    50,    14,    13,
-      19,    12,    26,    10,    31,   228,     0,     0,     0,     0,
-       0,     0,     0,     0,    42,    95,    96,   185,     0,    10,
-      85,    68,    84,    87,     0,   262,     0,   263,     0,     0,
-       0,   219,     0,     0,   214,     0,     0,    28,   247,   243,
-      86,     0,     0,     0,     0,    10,     0,   113,   112,     0,
-     111,   103,   105,   104,   106,     0,   186,     0,    79,     0,
-     247,     0,   257,     0,   271,     0,   215,   217,     0,     0,
-     248,     0,   114,    97,     0,     0,     0,     0,    42,     0,
-      75,    10,    82,     0,     0,   273,   216,   269,     0,   281,
-       0,     0,     0,    77,    78,     0,   107,     0,     0,    80,
-     244,   255,    48,     0,   280,    72,    98,     0,     0,   108,
-      76,   282,    42,     0,     0,     0,     0,     0,    73,     0,
-     100,   101,   109,   141,     0,     0,     0,     0,     0,     0,
-     124,   125,   123,    10,     0,     0,     0,     0,   143,     0,
-     142,   144,     0,     0,   119,     0,     0,     0,     0,     0,
+       0,     0,     0,     0,     0,     0,   177,   178,     0,     0,
+       0,     0,     0,     0,     0,     0,   252,   253,   265,   273,
+      35,    34,    51,    45,    10,    55,     0,    53,    33,    30,
+     151,     0,   255,   254,   285,    42,     0,   282,   281,   191,
+       0,     0,     0,     0,     0,     0,     0,     0,     0,    67,
+     234,   237,   239,     0,   246,     0,     0,     0,   241,     0,
+       0,   223,     0,   286,   155,   154,   153,   163,   164,   161,
+       0,   156,   157,   158,   159,   160,   162,   165,   166,   167,
+     168,   169,   150,   229,     0,   209,   210,     0,   211,     0,
+       0,     0,     0,     0,    46,    49,    18,    54,    42,    10,
+       0,     0,     0,   233,   193,   199,   232,   198,   231,   146,
+       0,     0,     0,     0,   263,   263,     0,   242,     0,    60,
+       0,     0,     0,     0,   277,     0,     0,     0,     0,   221,
+       0,     0,    47,     0,    56,     0,    27,     0,   256,     0,
+     272,   247,   235,     0,     0,     0,     0,    99,     0,     0,
+       0,     0,     0,    94,    81,    69,    93,     0,     0,     0,
+      89,    90,    70,    71,    91,     0,    92,    88,     0,     0,
+       0,   268,   279,   208,   152,   230,     0,   212,   213,     0,
+     220,     0,   218,     0,   275,   266,   274,     0,    50,    14,
+      13,    19,    12,    26,    10,    31,   228,     0,     0,     0,
+       0,     0,     0,     0,     0,    42,    95,    96,   185,     0,
+      10,    85,    68,    84,    87,     0,   269,     0,   270,     0,
+       0,     0,   219,     0,     0,   214,     0,     0,    28,   247,
+     243,    86,     0,     0,     0,     0,    10,     0,   113,   112,
+       0,   111,   103,   105,   104,   106,     0,   186,     0,    79,
+       0,   247,     0,   264,     0,   278,     0,   215,   217,     0,
+       0,   248,     0,   114,    97,     0,     0,     0,     0,    42,
+       0,    75,    10,    82,     0,     0,   280,   216,   276,     0,
+     288,     0,     0,     0,    77,    78,     0,   107,     0,     0,
+      80,   244,   262,    48,     0,   287,    72,    98,     0,     0,
+     108,    76,   289,    42,     0,     0,     0,     0,     0,    73,
+       0,   100,   101,   109,   141,     0,     0,     0,     0,     0,
+       0,   124,   125,   123,    10,     0,     0,     0,     0,   143,
+       0,   142,   144,     0,     0,   119,     0,     0,     0,     0,
        0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
-     117,   115,   116,   102,   122,   140,   121,     0,     0,   133,
-     134,   131,   126,   127,   128,   129,   130,   132,   135,   136,
-     137,   138,   139,    74,   120
+       0,   117,   115,   116,   102,   122,   140,   121,     0,     0,
+     133,   134,   131,   126,   127,   128,   129,   130,   132,   135,
+     136,   137,   138,   139,    74,   120
 };
 
 /* YYPGOTO[NTERM-NUM].  */
 static const yytype_int16 yypgoto[] =
 {
-    -416,  -416,  -416,  -416,  -416,  -416,  -416,    -5,  -416,    33,
-    -416,  -416,  -416,  -416,  -416,  -416,   290,  -416,  -416,  -416,
-    -416,  -251,  -416,  -416,    -8,  -325,  -416,   385,   450,  -416,
-     641,  -416,  -416,  -416,   606,  -416,   -91,  -416,  -416,  -416,
-    -416,  -416,   286,  -416,  -401,  -416,  -416,  -179,  -226,  -416,
-    -416,  -416,  -416,  -416,  -416,   222,  -416,  -416,  -416,  -384,
-    -416,  -416,  -416,   -28,   190,  -415,  1605,   -54,   467,   -45,
-    -416,  -162,  -187,   475,  -416,  -416,   451,   -59,  -416,   -56,
-    -416,  -416,   148,  -416,  -416,  -416,  -416,  -416,  -416,  -416,
-    -416,  -416,  -416,  -357,  -416,   -15,   -16,  -416,   380,  -416,
-    -416,  -416,  -416,  -416,  -416,  -416,  -416,   588,  -416,  -416,
-    -416
+    -421,  -421,  -421,  -421,  -421,  -421,  -421,    -5,  -421,    20,
+    -421,  -421,  -421,  -421,  -421,  -421,   243,  -421,  -421,  -421,
+    -421,  -255,  -421,  -421,    -8,  -356,  -421,   340,   414,  -421,
+     608,  -421,  -421,  -421,   579,  -421,   -91,  -421,  -421,  -421,
+    -421,  -421,   248,  -421,  -420,  -421,  -421,  -223,  -238,  -421,
+    -421,  -421,  -421,  -421,  -421,   184,  -421,  -421,  -421,  -296,
+    -421,  -421,  -421,  -291,   152,  -419,  1701,    11,   434,   -46,
+    -421,  -197,  -199,   448,  -421,  -421,   415,   -63,  -421,   -60,
+    -421,  -421,   125,  -421,  -421,  -421,  -421,  -421,  -421,  -421,
+    -421,  -421,  -421,  -366,   531,  -421,   540,   377,   -15,   -16,
+    -421,   365,  -421,  -421,  -421,  -421,  -421,  -421,  -421,  -421,
+     576,  -421,  -421,  -421
 };
 
 /* YYDEFGOTO[NTERM-NUM].  */
 static const yytype_int16 yydefgoto[] =
 {
-       0,     1,     2,    14,     5,    89,    90,   407,   350,    91,
-       6,    50,   293,     7,     8,   296,   297,   112,   260,     9,
-      58,   186,    20,    21,   187,   188,   347,   189,   190,   191,
-      10,    11,    92,    23,    26,    27,   314,   272,   315,   462,
-     483,   408,   403,   397,   409,   316,   369,   317,   318,   319,
-     441,   320,   362,   321,   487,   404,   405,   322,   465,   398,
-     399,   323,   440,   485,   486,   479,   480,   324,    93,   133,
-     325,   125,   126,   127,   129,   130,   131,    95,    96,    97,
-     223,   115,   212,    98,   136,    99,   137,   100,   143,   101,
-     102,   103,   140,   357,   104,   481,   105,   412,   328,   106,
-     253,   217,   197,   254,   385,   335,   378,   107,   108,   326,
-     454
+       0,     1,     2,    14,     5,    90,    91,   418,   361,    92,
+       6,    50,   303,     7,     8,   306,   307,   115,   269,     9,
+      58,   192,    20,    21,   193,   194,   358,   195,   196,   197,
+      10,    11,    93,    23,    26,    27,   325,   282,   326,   473,
+     494,   419,   414,   408,   420,   327,   380,   328,   329,   330,
+     452,   331,   373,   332,   498,   415,   416,   333,   476,   409,
+     410,   334,   451,   496,   497,   490,   491,   335,    94,   137,
+     336,   129,   130,   131,   133,   134,   135,    96,    97,    98,
+     232,   119,   221,    99,   140,   100,   141,   101,   147,   102,
+     103,   104,   144,   368,   105,   106,   107,   203,   492,   108,
+     423,   339,   109,   262,   226,   206,   263,   396,   346,   389,
+     110,   111,   337,   465
 };
 
 /* YYTABLE[YYPACT[STATE-NUM]] -- What to do in state STATE-NUM.  If
@@ -967,534 +978,553 @@ static const yytype_int16 yydefgoto[] =
    number is the opposite.  If YYTABLE_NINF, syntax error.  */
 static const yytype_int16 yytable[] =
 {
-      31,    30,    22,   348,    94,   292,    25,   119,   121,    49,
-     120,   120,    15,    31,    42,   264,   113,    15,   132,   184,
-     185,    37,    38,   122,    47,   124,   128,    31,    54,    28,
-     449,   420,   138,   149,   153,   262,    51,   120,   395,   395,
-     144,   145,    57,   445,   -15,   211,   211,   152,   288,   211,
-     209,    35,   219,   433,   210,   276,   258,    17,    39,    43,
-     489,    46,    17,   -16,   149,     3,    46,    53,   194,    43,
-     114,   -17,    28,   473,   464,    44,   349,   358,   517,   148,
-     116,   210,   509,   222,   110,   207,   192,   -52,   218,   474,
-     208,   290,   291,   220,   214,   248,   264,    37,    38,  -276,
-     207,    29,   123,   395,   193,   289,  -227,   259,   493,   225,
-     226,   227,   228,   229,   230,   231,   232,   233,   234,   235,
-     236,   237,   238,   239,   240,   241,   242,   252,   338,   243,
-       4,   124,    15,    15,    28,   473,   394,   370,   476,   372,
-      33,    34,   477,   221,   478,   198,   516,   195,    28,   473,
-     199,   474,   124,    13,    -2,   271,   430,   124,   265,   494,
-     128,     4,   269,    24,    16,   474,   373,    32,    15,   280,
-     207,   475,   124,   379,   443,   473,   -42,    17,    17,   390,
-     207,    18,    46,   256,   224,   339,   466,   467,   207,    78,
-     277,   474,   207,   336,   285,   439,   286,   287,   157,   158,
-     476,    84,   351,    19,   477,   -41,   478,   355,   124,   124,
-     246,   247,   249,    17,   476,   456,   413,    46,   477,   207,
-     478,   495,   496,   418,   337,   300,    28,   461,   327,    62,
-     207,    63,    64,    65,   342,   384,   333,   207,   124,   472,
-     476,   406,   416,   484,   477,   207,   518,    37,    38,   167,
-     168,   169,   170,   171,   207,   295,    36,   368,   484,   417,
-     484,   513,    69,    40,   313,    70,    71,    72,    73,    41,
-      75,    76,   504,   505,   506,   507,   508,   207,    45,    81,
-      82,    83,   436,   109,   382,   213,   383,   278,   215,   207,
-     124,   157,   158,   159,   172,   173,   174,   388,   118,   -15,
-     120,   169,   170,   171,    88,   391,   392,   393,   313,   400,
-     313,    59,   -16,    28,    60,    61,    62,    48,    63,    64,
-      65,    66,    67,   506,   507,   508,   415,   111,   352,   410,
-      68,   113,   419,   124,   177,   178,    55,    56,   179,   180,
-     124,   166,   167,   168,   169,   170,   171,   135,   295,    69,
-     313,   114,    70,    71,    72,    73,    74,    75,    76,    77,
-     274,   275,    78,    79,    80,   117,    81,    82,    83,  -200,
-    -200,  -200,   139,   400,    84,   151,   301,   340,   207,    85,
-     181,   444,   141,    86,   447,    87,   175,   176,   457,   451,
-     425,    88,   142,   341,   177,   178,   206,   207,   179,   180,
-     332,    49,   207,   460,   400,   375,   150,   376,    15,   411,
-     184,   185,   167,   168,   169,   170,   171,   504,   505,   506,
-     507,   508,   377,    59,   376,    28,    60,    61,    62,   182,
-      63,    64,    65,    66,    67,   421,   422,   207,   207,   423,
-     181,   207,    68,    15,   183,   401,   402,   463,   196,   207,
-      31,   282,   283,    17,   468,   201,   510,    46,   512,    31,
-     202,    69,    31,    42,    70,    71,    72,    73,    74,    75,
-      76,    77,   438,   207,    78,    79,    80,    31,    81,    82,
-      83,   495,   496,   497,   184,   185,    84,   204,    17,   380,
-     205,    85,    46,   216,   210,    86,   244,    87,   250,   257,
-     263,   266,   268,    88,    59,   381,    28,    60,    61,    62,
-     279,    63,    64,    65,    66,    67,   284,   346,   298,   299,
-     330,   331,   343,    68,   334,   344,   498,   499,   500,   501,
-     502,   503,   504,   505,   506,   507,   508,   345,   353,   354,
-     515,   359,    69,   360,   361,    70,    71,    72,    73,    74,
-      75,    76,    77,   363,   364,    78,    79,    80,   365,    81,
-      82,    83,   157,   158,   159,   366,   371,    84,   386,   389,
-     414,   424,    85,   356,   426,   427,    86,   207,    87,   429,
-     428,   432,   431,   434,    88,    59,  -194,    28,    60,    61,
-      62,   435,    63,    64,    65,    66,    67,   437,   442,   448,
-     453,   450,   452,   458,    68,   470,   455,   161,   162,   163,
-     164,   165,   166,   167,   168,   169,   170,   171,   471,   488,
-     490,   482,   491,    69,    43,   514,    70,    71,    72,    73,
-      74,    75,    76,    77,   511,   534,    78,    79,    80,   533,
-      81,    82,    83,   387,   294,    12,   261,    52,    84,   396,
-     446,   245,   469,    85,   255,   329,   267,    86,     0,    87,
-     134,     0,     0,     0,     0,    88,   302,  -196,    28,    60,
-      61,   146,     0,    63,    64,    65,    66,    67,     0,     0,
-       0,     0,     0,     0,     0,    68,   303,     0,   304,     0,
-       0,     0,     0,   305,   306,   307,   308,     0,   309,   310,
-     311,     0,     0,     0,    69,     0,     0,    70,    71,    72,
-      73,    74,    75,    76,    77,   -42,    17,    78,    79,    80,
-      46,    81,    82,    83,     0,     0,     0,     0,     0,    84,
-       0,     0,     0,     0,    85,     0,     0,     0,    86,   312,
-      87,     0,     0,     0,   210,   -83,    88,    59,     0,    28,
-      60,    61,    62,     0,    63,    64,    65,    66,    67,     0,
-       0,     0,     0,     0,     0,     0,    68,   303,     0,   304,
-     466,   467,     0,     0,   305,   306,   307,   308,     0,   309,
-     310,   311,     0,     0,     0,    69,     0,     0,    70,    71,
-      72,    73,    74,    75,    76,    77,     0,     0,    78,    79,
-      80,     0,    81,    82,    83,     0,     0,     0,     0,     0,
-      84,     0,     0,     0,     0,    85,     0,     0,     0,    86,
-     312,    87,     0,     0,     0,   210,  -118,    88,    59,     0,
-      28,    60,    61,    62,     0,    63,    64,    65,    66,    67,
-       0,     0,     0,     0,     0,     0,     0,    68,   303,     0,
-     304,     0,     0,     0,     0,   305,   306,   307,   308,     0,
-     309,   310,   311,     0,     0,     0,    69,     0,     0,    70,
-      71,    72,    73,    74,    75,    76,    77,     0,     0,    78,
-      79,    80,     0,    81,    82,    83,   495,   496,   497,     0,
-       0,    84,     0,     0,     0,     0,    85,     0,     0,     0,
-      86,   312,    87,     0,     0,     0,   210,    59,    88,    28,
-      60,    61,   146,     0,    63,    64,    65,    66,    67,     0,
-       0,     0,     0,     0,     0,     0,    68,     0,     0,     0,
-       0,   498,   499,   500,   501,   502,   503,   504,   505,   506,
-     507,   508,     0,     0,     0,    69,     0,     0,    70,    71,
-      72,    73,    74,    75,    76,    77,   -42,    17,    78,    79,
-      80,    46,    81,    82,    83,   157,   158,   159,     0,     0,
-      84,     0,     0,     0,     0,    85,   147,     0,     0,    86,
-       0,    87,     0,     0,     0,     0,    59,    88,    28,    60,
-      61,   146,     0,    63,    64,    65,    66,    67,     0,     0,
-       0,     0,     0,     0,     0,    68,     0,     0,     0,     0,
-       0,   162,   163,   164,   165,   166,   167,   168,   169,   170,
-     171,     0,     0,     0,    69,     0,     0,    70,    71,    72,
-      73,    74,    75,    76,    77,   -42,    17,    78,    79,    80,
-      46,    81,    82,    83,   495,   496,   497,     0,     0,    84,
-       0,     0,     0,     0,    85,     0,     0,     0,    86,  -110,
-      87,     0,     0,     0,     0,    59,    88,    28,    60,    61,
-      62,     0,    63,    64,    65,    66,    67,     0,     0,     0,
-       0,     0,     0,     0,    68,     0,     0,     0,     0,     0,
-     499,   500,   501,   502,   503,   504,   505,   506,   507,   508,
-       0,     0,     0,    69,     0,     0,    70,    71,    72,    73,
-      74,    75,    76,    77,     0,     0,    78,    79,    80,     0,
-      81,    82,    83,   157,   158,   159,     0,     0,    84,     0,
-       0,     0,     0,    85,     0,     0,     0,    86,     0,    87,
-    -189,     0,     0,     0,  -189,    88,    59,     0,    28,    60,
-      61,    62,     0,    63,    64,    65,    66,    67,     0,     0,
-       0,     0,     0,     0,     0,    68,     0,     0,     0,     0,
-     163,   164,   165,   166,   167,   168,   169,   170,   171,     0,
-       0,     0,     0,     0,    69,     0,     0,    70,    71,    72,
-      73,    74,    75,    76,    77,     0,     0,    78,    79,    80,
-       0,    81,    82,    83,   495,   496,   497,     0,     0,    84,
-       0,     0,     0,     0,    85,     0,     0,     0,    86,     0,
-      87,     0,     0,     0,     0,  -187,    88,    59,     0,    28,
-      60,    61,    62,     0,    63,    64,    65,    66,    67,     0,
-       0,     0,     0,     0,     0,     0,    68,     0,     0,     0,
-       0,   500,   501,   502,   503,   504,   505,   506,   507,   508,
-       0,     0,     0,     0,     0,    69,     0,     0,    70,    71,
-      72,    73,    74,    75,    76,    77,     0,     0,    78,    79,
-      80,     0,    81,    82,    83,   157,   158,   159,     0,     0,
-      84,     0,     0,     0,     0,    85,   147,     0,     0,    86,
-       0,    87,     0,     0,     0,     0,    59,    88,    28,    60,
-      61,    62,     0,    63,    64,    65,    66,    67,     0,     0,
-       0,     0,     0,     0,     0,    68,     0,     0,     0,     0,
+      31,    30,    22,    95,   123,   125,    25,   124,   124,   272,
+     302,   359,   274,    31,    42,    15,   117,    49,   406,   406,
+     298,    28,   460,   126,    47,   128,   132,    31,    54,   286,
+     116,   157,   142,   431,   124,    43,    51,    15,    35,   216,
+     148,   149,    57,    53,   347,    39,   349,   156,   218,   220,
+     220,   267,   219,   220,   504,   444,   228,    37,    38,     3,
+      17,    37,    38,    -2,    46,   300,   301,   500,     4,    16,
+     200,   113,   216,     4,   520,    28,   484,   299,    24,   -17,
+     152,   -42,    17,   406,   136,   528,    18,   360,    79,   198,
+     127,   369,   219,   217,   274,   485,    29,   223,   216,   153,
+      85,    13,   268,   350,   381,   505,   383,   199,    19,   207,
+      28,   484,   234,   235,   236,   237,   238,   239,   240,   241,
+     242,   243,   244,   245,   246,   247,   248,   249,   250,   251,
+     485,   257,   252,   153,   128,   405,   486,   484,   204,    15,
+     -15,   208,   456,    32,   487,    43,   401,   230,   488,   390,
+     489,    44,   527,    33,    34,   270,   485,   227,    28,   484,
+     128,   -41,   229,   441,   -16,   128,   275,   216,   132,   216,
+     279,   118,   348,   475,   395,   233,   120,   216,   485,   487,
+     128,   454,   427,   488,    17,   489,   181,   182,    46,   265,
+     183,   184,   424,    36,   450,    15,   261,   190,   191,   429,
+    -283,   255,   256,   258,   521,   487,   523,  -227,   216,   488,
+      45,   529,   362,   428,   467,   216,   128,   128,   366,    28,
+     447,    40,    62,  -200,  -200,  -200,   472,   487,   231,   281,
+     216,   488,   185,   489,   311,   161,   162,   338,   483,   287,
+      17,   216,   495,   290,    46,   344,   384,   128,   181,   182,
+     216,   417,   183,   184,   288,   216,   216,   495,    41,   495,
+     524,   161,   162,   163,   305,   -52,   222,   -15,   295,   224,
+     296,   297,   -16,    15,   324,    48,   506,   507,   508,   176,
+     177,   178,   112,   506,   507,   116,   171,   172,   173,   174,
+     175,   477,   478,   114,   185,    15,   118,   190,   191,   312,
+     128,   216,   121,    15,   399,   412,   413,   124,   343,   353,
+     216,   170,   171,   172,   173,   174,   175,   139,    17,   324,
+     143,   324,    46,    37,    38,   363,   514,   515,   516,   517,
+     518,   519,   210,   379,   515,   516,   517,   518,   519,   421,
+      17,    55,    56,   128,    46,   173,   174,   175,    17,   386,
+     128,   387,    46,   171,   172,   173,   174,   175,   145,   305,
+     393,   324,   394,   517,   518,   519,   388,    28,   387,   146,
+      62,   155,   432,    63,   216,    64,    65,    66,   433,   154,
+     216,   402,   403,   404,   188,   411,   161,   162,   163,    49,
+     434,   455,   216,   474,   458,   216,   179,   180,   189,   462,
+     205,   436,   426,   215,   216,   211,    70,   422,   430,    71,
+      72,    73,    74,   471,    76,    77,   515,   516,   517,   518,
+     519,   284,   285,    82,    83,    84,   292,   293,   190,   191,
+     213,   165,   166,   167,   168,   169,   170,   171,   172,   173,
+     174,   175,   122,   449,   216,   201,   202,   225,    89,   411,
+     214,   253,   219,   259,   266,   158,   159,   160,   161,   162,
+     163,    31,   273,   276,   468,   479,   278,   289,   294,   342,
+      31,   309,   310,    31,    42,   341,   345,   354,   357,    59,
+     411,    28,    60,    61,    62,   355,   356,    63,    31,    64,
+      65,    66,    67,    68,   364,   365,   397,   370,   371,   372,
+     374,    69,   164,   165,   166,   167,   168,   169,   170,   171,
+     172,   173,   174,   175,   375,   382,   376,   377,   367,   435,
+      70,   400,   425,    71,    72,    73,    74,    75,    76,    77,
+      78,   437,   438,    79,    80,    81,   440,    82,    83,    84,
+     506,   507,   508,   216,   439,    85,   442,   443,   351,   445,
+      86,   446,   448,   453,    87,    59,    88,    28,    60,    61,
+      62,   459,    89,    63,   352,    64,    65,    66,    67,    68,
+     461,   463,   464,   469,   481,   466,   499,    69,   482,   501,
+     493,   502,    43,   525,   544,   509,   510,   511,   512,   513,
+     514,   515,   516,   517,   518,   519,    70,   522,   545,    71,
+      72,    73,    74,    75,    76,    77,    78,   398,   304,    79,
+      80,    81,    12,    82,    83,    84,   161,   162,   163,   271,
+      52,    85,   407,   457,   391,   480,    86,   264,   254,   277,
+      87,    59,    88,    28,    60,    61,    62,   186,    89,    63,
+     392,    64,    65,    66,    67,    68,   187,   308,     0,   138,
+     340,     0,     0,    69,     0,     0,     0,     0,     0,     0,
+       0,     0,   166,   167,   168,   169,   170,   171,   172,   173,
+     174,   175,    70,     0,     0,    71,    72,    73,    74,    75,
+      76,    77,    78,     0,     0,    79,    80,    81,     0,    82,
+      83,    84,   506,   507,   508,     0,     0,    85,     0,     0,
+       0,     0,    86,     0,     0,     0,    87,    59,    88,    28,
+      60,    61,    62,     0,    89,    63,  -194,    64,    65,    66,
+      67,    68,     0,     0,     0,     0,     0,     0,     0,    69,
+       0,     0,     0,     0,     0,     0,     0,     0,   510,   511,
+     512,   513,   514,   515,   516,   517,   518,   519,    70,     0,
+       0,    71,    72,    73,    74,    75,    76,    77,    78,     0,
+       0,    79,    80,    81,     0,    82,    83,    84,     0,     0,
+       0,     0,     0,    85,     0,     0,     0,     0,    86,     0,
+       0,     0,    87,   313,    88,    28,    60,    61,    62,     0,
+      89,   150,  -196,    64,    65,    66,    67,    68,     0,     0,
+       0,     0,     0,     0,     0,    69,   314,     0,   315,     0,
+       0,     0,     0,   316,   317,   318,   319,     0,   320,   321,
+     322,     0,     0,     0,    70,     0,     0,    71,    72,    73,
+      74,    75,    76,    77,    78,   -42,    17,    79,    80,    81,
+      46,    82,    83,    84,     0,     0,     0,     0,     0,    85,
+       0,     0,     0,     0,    86,     0,     0,     0,    87,   323,
+      88,     0,     0,     0,   219,   -83,    89,    59,     0,    28,
+      60,    61,    62,     0,     0,    63,     0,    64,    65,    66,
+      67,    68,     0,     0,     0,     0,     0,     0,     0,    69,
+     314,     0,   315,   477,   478,     0,     0,   316,   317,   318,
+     319,     0,   320,   321,   322,     0,     0,     0,    70,     0,
+       0,    71,    72,    73,    74,    75,    76,    77,    78,     0,
+       0,    79,    80,    81,     0,    82,    83,    84,     0,     0,
+       0,     0,     0,    85,     0,     0,     0,     0,    86,     0,
+       0,     0,    87,   323,    88,     0,     0,     0,   219,  -118,
+      89,    59,     0,    28,    60,    61,    62,     0,     0,    63,
+       0,    64,    65,    66,    67,    68,     0,     0,     0,     0,
+       0,     0,     0,    69,   314,     0,   315,     0,     0,     0,
+       0,   316,   317,   318,   319,     0,   320,   321,   322,     0,
+       0,     0,    70,     0,     0,    71,    72,    73,    74,    75,
+      76,    77,    78,     0,     0,    79,    80,    81,     0,    82,
+      83,    84,   506,   507,   508,     0,     0,    85,     0,     0,
+       0,     0,    86,     0,     0,     0,    87,   323,    88,     0,
+       0,     0,   219,    59,    89,    28,    60,    61,    62,     0,
+       0,   150,     0,    64,    65,    66,    67,    68,     0,     0,
+       0,     0,     0,     0,     0,    69,     0,   509,   510,   511,
+     512,   513,   514,   515,   516,   517,   518,   519,     0,     0,
+       0,   526,     0,     0,    70,     0,     0,    71,    72,    73,
+      74,    75,    76,    77,    78,   -42,    17,    79,    80,    81,
+      46,    82,    83,    84,   161,   162,   163,     0,     0,    85,
+       0,     0,     0,     0,    86,   151,     0,     0,    87,    59,
+      88,    28,    60,    61,    62,     0,    89,   150,     0,    64,
+      65,    66,    67,    68,     0,     0,     0,     0,     0,     0,
+       0,    69,     0,     0,     0,     0,     0,     0,     0,     0,
+       0,   167,   168,   169,   170,   171,   172,   173,   174,   175,
+      70,     0,     0,    71,    72,    73,    74,    75,    76,    77,
+      78,   -42,    17,    79,    80,    81,    46,    82,    83,    84,
+       0,     0,     0,   158,   159,    85,   161,   162,   163,     0,
+      86,     0,     0,     0,    87,  -110,    88,     0,     0,     0,
+       0,    59,    89,    28,    60,    61,    62,     0,     0,    63,
+       0,    64,    65,    66,    67,    68,     0,     0,     0,     0,
+       0,     0,     0,    69,     0,     0,     0,     0,     0,     0,
+       0,   165,   166,   167,   168,   169,   170,   171,   172,   173,
+     174,   175,    70,     0,     0,    71,    72,    73,    74,    75,
+      76,    77,    78,     0,     0,    79,    80,    81,     0,    82,
+      83,    84,     0,     0,     0,   158,     0,    85,   161,   162,
+     163,     0,    86,     0,     0,     0,    87,     0,    88,  -189,
+       0,     0,     0,  -189,    89,    59,     0,    28,    60,    61,
+      62,     0,     0,    63,     0,    64,    65,    66,    67,    68,
+       0,     0,     0,     0,     0,     0,     0,    69,     0,     0,
+       0,     0,     0,   165,   166,   167,   168,   169,   170,   171,
+     172,   173,   174,   175,     0,     0,    70,     0,     0,    71,
+      72,    73,    74,    75,    76,    77,    78,     0,     0,    79,
+      80,    81,     0,    82,    83,    84,   506,   507,   508,     0,
+       0,    85,     0,     0,     0,     0,    86,     0,     0,     0,
+      87,    59,    88,    28,    60,    61,    62,  -187,    89,    63,
+       0,    64,    65,    66,    67,    68,     0,     0,     0,     0,
+       0,     0,     0,    69,     0,     0,     0,     0,     0,     0,
+       0,     0,     0,   511,   512,   513,   514,   515,   516,   517,
+     518,   519,    70,     0,     0,    71,    72,    73,    74,    75,
+      76,    77,    78,     0,     0,    79,    80,    81,     0,    82,
+      83,    84,   161,   162,   163,     0,     0,    85,     0,     0,
+       0,     0,    86,   151,     0,     0,    87,    59,    88,    28,
+      60,    61,    62,     0,    89,    63,     0,    64,    65,    66,
+      67,    68,     0,     0,     0,     0,     0,     0,     0,    69,
+       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
+     168,   169,   170,   171,   172,   173,   174,   175,    70,     0,
+       0,    71,    72,    73,    74,    75,    76,    77,    78,     0,
+       0,    79,    80,    81,     0,    82,    83,    84,   506,   507,
+     508,     0,     0,    85,     0,     0,   260,     0,    86,     0,
+       0,     0,    87,    59,    88,    28,    60,    61,    62,     0,
+      89,    63,     0,    64,    65,    66,    67,    68,     0,     0,
+       0,     0,     0,     0,     0,    69,     0,     0,     0,     0,
+       0,     0,     0,     0,     0,     0,   512,   513,   514,   515,
+     516,   517,   518,   519,    70,     0,     0,    71,    72,    73,
+      74,    75,    76,    77,    78,     0,     0,    79,    80,    81,
+       0,    82,    83,    84,     0,     0,     0,     0,     0,    85,
+       0,     0,     0,     0,    86,     0,     0,     0,    87,     0,
+      88,  -187,     0,     0,     0,    59,    89,    28,    60,    61,
+      62,     0,     0,    63,     0,    64,    65,    66,    67,    68,
+       0,     0,     0,     0,     0,     0,     0,    69,     0,     0,
+       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
+       0,     0,     0,     0,     0,     0,    70,     0,     0,    71,
+      72,    73,    74,    75,    76,    77,    78,     0,     0,    79,
+      80,    81,     0,    82,    83,    84,     0,     0,     0,     0,
+       0,    85,     0,     0,     0,     0,    86,     0,     0,     0,
+      87,   378,    88,     0,     0,     0,     0,    59,    89,    28,
+      60,    61,    62,     0,     0,    63,     0,    64,    65,    66,
+      67,    68,     0,     0,     0,     0,     0,     0,     0,    69,
+       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
+       0,     0,     0,     0,     0,     0,     0,     0,    70,     0,
+       0,    71,    72,    73,    74,    75,    76,    77,    78,     0,
+       0,    79,    80,    81,     0,    82,    83,    84,     0,     0,
+       0,     0,     0,    85,     0,     0,     0,     0,    86,     0,
+       0,     0,    87,  -110,    88,     0,     0,     0,     0,    59,
+      89,    28,    60,    61,    62,     0,     0,    63,     0,    64,
+      65,    66,    67,    68,     0,     0,     0,     0,     0,     0,
+       0,    69,     0,     0,     0,     0,     0,     0,     0,     0,
+       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
+      70,     0,     0,    71,    72,    73,    74,    75,    76,    77,
+      78,     0,     0,    79,    80,    81,     0,    82,    83,    84,
+       0,     0,     0,     0,     0,    85,     0,     0,     0,     0,
+      86,     0,     0,     0,    87,     0,    88,  -110,     0,     0,
+       0,    59,    89,    28,    60,    61,    62,     0,     0,    63,
+       0,    64,    65,    66,    67,    68,     0,     0,     0,     0,
+       0,     0,     0,    69,     0,     0,     0,     0,     0,     0,
+       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
+       0,     0,    70,     0,     0,    71,    72,    73,    74,    75,
+      76,    77,    78,     0,     0,    79,    80,    81,     0,    82,
+      83,    84,     0,     0,     0,     0,     0,    85,     0,     0,
+       0,     0,    86,     0,     0,     0,    87,     0,    88,     0,
+       0,     0,     0,     0,    89,   158,   159,   160,   161,   162,
+     163,     0,     0,     0,     0,     0,     0,     0,     0,     0,
+       0,     0,     0,   158,   159,   160,   161,   162,   163,     0,
+       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
+       0,   158,   159,   160,   161,   162,   163,     0,     0,     0,
+       0,     0,   164,   165,   166,   167,   168,   169,   170,   171,
+     172,   173,   174,   175,     0,     0,     0,     0,     0,   280,
+     164,   165,   166,   167,   168,   169,   170,   171,   172,   173,
+     174,   175,     0,     0,     0,     0,     0,   283,   164,   165,
+     166,   167,   168,   169,   170,   171,   172,   173,   174,   175,
+       0,     0,     0,     0,     0,   367,   158,   159,   160,   161,
+     162,   163,     0,     0,     0,     0,     0,     0,     0,     0,
+       0,     0,     0,     0,   158,   159,   160,   161,   162,   163,
+       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
+       0,   158,   159,   160,   161,   162,   163,     0,     0,     0,
        0,     0,     0,   164,   165,   166,   167,   168,   169,   170,
-     171,     0,     0,     0,    69,     0,     0,    70,    71,    72,
-      73,    74,    75,    76,    77,     0,     0,    78,    79,    80,
-       0,    81,    82,    83,   495,   496,   497,     0,     0,    84,
-       0,     0,   251,     0,    85,     0,     0,     0,    86,     0,
-      87,     0,     0,     0,     0,    59,    88,    28,    60,    61,
-      62,     0,    63,    64,    65,    66,    67,     0,     0,     0,
-       0,     0,     0,     0,    68,     0,     0,     0,     0,     0,
-       0,     0,   501,   502,   503,   504,   505,   506,   507,   508,
-       0,     0,     0,    69,     0,     0,    70,    71,    72,    73,
-      74,    75,    76,    77,     0,     0,    78,    79,    80,     0,
-      81,    82,    83,   495,   496,   497,     0,     0,    84,     0,
-       0,     0,     0,    85,     0,     0,     0,    86,     0,    87,
-    -187,     0,     0,     0,    59,    88,    28,    60,    61,    62,
-       0,    63,    64,    65,    66,    67,     0,     0,     0,     0,
-       0,     0,     0,    68,     0,     0,     0,     0,     0,     0,
-       0,     0,     0,   503,   504,   505,   506,   507,   508,     0,
-       0,     0,    69,     0,     0,    70,    71,    72,    73,    74,
-      75,    76,    77,     0,     0,    78,    79,    80,     0,    81,
-      82,    83,     0,     0,     0,     0,     0,    84,     0,     0,
-       0,     0,    85,     0,     0,     0,    86,   367,    87,     0,
-       0,     0,     0,    59,    88,    28,    60,    61,    62,     0,
-      63,    64,    65,    66,    67,     0,     0,     0,     0,     0,
-       0,     0,    68,     0,     0,     0,     0,     0,     0,     0,
-       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
-       0,    69,     0,     0,    70,    71,    72,    73,    74,    75,
-      76,    77,     0,     0,    78,    79,    80,     0,    81,    82,
-      83,     0,     0,     0,     0,     0,    84,     0,     0,     0,
-       0,    85,     0,     0,     0,    86,  -110,    87,     0,     0,
-       0,     0,    59,    88,    28,    60,    61,    62,     0,    63,
-      64,    65,    66,    67,     0,     0,     0,     0,     0,     0,
-       0,    68,     0,     0,     0,     0,     0,     0,     0,     0,
-       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
-      69,     0,     0,    70,    71,    72,    73,    74,    75,    76,
-      77,     0,     0,    78,    79,    80,     0,    81,    82,    83,
-       0,     0,     0,     0,     0,    84,     0,     0,     0,     0,
-      85,     0,     0,     0,    86,     0,    87,  -110,     0,     0,
-       0,    59,    88,    28,    60,    61,    62,     0,    63,    64,
-      65,    66,    67,     0,     0,     0,     0,     0,     0,     0,
-      68,     0,     0,     0,     0,     0,     0,     0,     0,     0,
-       0,     0,     0,     0,     0,     0,     0,     0,     0,    69,
-       0,     0,    70,    71,    72,    73,    74,    75,    76,    77,
-       0,     0,    78,    79,    80,     0,    81,    82,    83,     0,
-       0,     0,     0,     0,    84,     0,     0,     0,     0,    85,
-       0,     0,     0,    86,     0,    87,     0,     0,     0,     0,
-       0,    88,   154,   155,   156,   157,   158,   159,     0,     0,
-       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
-     154,   155,   156,   157,   158,   159,     0,     0,     0,     0,
-       0,     0,     0,     0,     0,     0,     0,     0,   154,   155,
-     156,   157,   158,   159,     0,     0,     0,     0,     0,   160,
-     161,   162,   163,   164,   165,   166,   167,   168,   169,   170,
-     171,     0,     0,     0,     0,     0,   270,   160,   161,   162,
-     163,   164,   165,   166,   167,   168,   169,   170,   171,     0,
-       0,     0,     0,     0,   273,   160,   161,   162,   163,   164,
-     165,   166,   167,   168,   169,   170,   171,     0,     0,     0,
-       0,     0,   356,   154,   155,   156,   157,   158,   159,     0,
-       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
-       0,   154,   155,   156,   157,   158,   159,     0,     0,     0,
-       0,     0,     0,     0,     0,     0,     0,     0,   154,   155,
-     156,   157,   158,   159,     0,     0,     0,     0,     0,     0,
-     160,   161,   162,   163,   164,   165,   166,   167,   168,   169,
-     170,   171,     0,     0,     0,     0,     0,   374,   160,   161,
-     162,   163,   164,   165,   166,   167,   168,   169,   170,   171,
-       0,     0,     0,     0,   203,   160,   161,   162,   163,   164,
-     165,   166,   167,   168,   169,   170,   171,     0,     0,     0,
-       0,   281,   154,   155,   156,   157,   158,   159,     0,     0,
-       0,     0,     0,     0,     0,     0,     0,     0,   154,   155,
-     156,   157,   158,   159,     0,     0,     0,     0,     0,     0,
-       0,   200,   154,   155,   156,   157,   158,   159,     0,     0,
-       0,     0,     0,   154,   155,     0,   157,   158,   159,   160,
-     161,   162,   163,   164,   165,   166,   167,   168,   169,   170,
-     171,     0,     0,     0,   459,   160,   161,   162,   163,   164,
-     165,   166,   167,   168,   169,   170,   171,     0,     0,   160,
-     161,   162,   163,   164,   165,   166,   167,   168,   169,   170,
-     171,   161,   162,   163,   164,   165,   166,   167,   168,   169,
-     170,   171,   154,   492,     0,   157,   158,   159,     0,     0,
-       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
-     519,   520,   521,   522,   523,   524,   525,   526,   527,   528,
-     529,   530,   531,   532,     0,     0,     0,     0,     0,     0,
-       0,     0,     0,   492,     0,     0,     0,     0,     0,     0,
-     161,   162,   163,   164,   165,   166,   167,   168,   169,   170,
-     171
+     171,   172,   173,   174,   175,     0,     0,     0,     0,     0,
+     385,   164,   165,   166,   167,   168,   169,   170,   171,   172,
+     173,   174,   175,     0,     0,     0,     0,   212,   164,   165,
+     166,   167,   168,   169,   170,   171,   172,   173,   174,   175,
+       0,     0,     0,     0,   291,   158,   159,   160,   161,   162,
+     163,     0,     0,     0,     0,     0,     0,     0,     0,     0,
+       0,   158,   159,   160,   161,   162,   163,     0,     0,     0,
+       0,     0,     0,     0,   209,   158,   159,   160,   161,   162,
+     163,     0,     0,     0,     0,     0,     0,     0,     0,     0,
+       0,     0,   164,   165,   166,   167,   168,   169,   170,   171,
+     172,   173,   174,   175,     0,     0,     0,   470,   164,   165,
+     166,   167,   168,   169,   170,   171,   172,   173,   174,   175,
+     503,     0,   164,   165,   166,   167,   168,   169,   170,   171,
+     172,   173,   174,   175,     0,     0,     0,   530,   531,   532,
+     533,   534,   535,   536,   537,   538,   539,   540,   541,   542,
+     543,     0,     0,     0,     0,     0,     0,     0,     0,     0,
+     503
 };
 
 static const yytype_int16 yycheck[] =
 {
-      16,    16,    10,     1,    49,   256,    11,    66,    67,    13,
-      66,    67,     6,    29,    29,   202,    13,     6,    72,     8,
-       9,     8,     9,    68,    32,    70,    71,    43,    43,     3,
-     431,   388,    77,    87,    93,   197,    41,    93,   363,   364,
-      85,    86,    47,   427,    39,   136,   137,    92,    26,   140,
-      75,    18,   143,   410,    79,   217,    27,    51,    25,    68,
-     475,    55,    51,    39,   118,     0,    55,    76,   113,    68,
-      39,    75,     3,     4,   458,    74,    74,    74,   493,    87,
-      75,    79,   483,    76,    51,    78,    80,    76,   142,    20,
-     135,   253,   254,   147,   139,    82,   283,     8,     9,    75,
-      78,    75,    69,   428,   112,    83,    75,    78,    26,   154,
-     155,   156,   157,   158,   159,   160,   161,   162,   163,   164,
-     165,   166,   167,   168,   169,   170,   171,   181,    26,   174,
-       7,   176,     6,     6,     3,     4,   362,   316,    69,   318,
-       8,     9,    73,   148,    75,    56,    77,   114,     3,     4,
-     117,    20,   197,    74,     0,   209,   407,   202,   203,    77,
-     205,     7,   207,    70,    38,    20,    74,    67,     6,   223,
-      78,    26,   217,   335,   425,     4,    50,    51,    51,   358,
-      78,    55,    55,   188,   151,    83,    24,    25,    78,    52,
-      76,    20,    78,    83,   248,   421,   250,   251,    17,    18,
-      69,    64,   293,    77,    73,    50,    75,   298,   253,   254,
-     177,   178,   179,    51,    69,   441,   378,    55,    73,    78,
-      75,    17,    18,   385,    83,   270,     3,   453,   273,     6,
-      78,     8,     9,    10,   288,    83,   281,    78,   283,   465,
-      69,    74,    83,   469,    73,    78,    75,     8,     9,    68,
-      69,    70,    71,    72,    78,   260,    50,   311,   484,    83,
-     486,   487,    39,    74,   272,    42,    43,    44,    45,    78,
-      47,    48,    68,    69,    70,    71,    72,    78,     3,    56,
-      57,    58,    83,    75,   338,   137,   340,    76,   140,    78,
-     335,    17,    18,    19,    11,    12,    13,   356,    75,    79,
-     356,    70,    71,    72,    81,   359,   360,   361,   316,   363,
-     318,     1,    79,     3,     4,     5,     6,    79,     8,     9,
-      10,    11,    12,    70,    71,    72,   380,    19,   295,   374,
-      20,    13,   386,   378,    36,    37,     8,     9,    40,    41,
-     385,    67,    68,    69,    70,    71,    72,    75,   353,    39,
-     358,    39,    42,    43,    44,    45,    46,    47,    48,    49,
-       8,     9,    52,    53,    54,    39,    56,    57,    58,    11,
-      12,    13,    75,   427,    64,    39,    76,    67,    78,    69,
-      82,   426,    75,    73,   429,    75,    77,    78,   442,   434,
-     395,    81,    75,    83,    36,    37,    77,    78,    40,    41,
-      76,    13,    78,   448,   458,    76,    75,    78,     6,   376,
-       8,     9,    68,    69,    70,    71,    72,    68,    69,    70,
-      71,    72,    76,     1,    78,     3,     4,     5,     6,    75,
-       8,     9,    10,    11,    12,    76,    76,    78,    78,    76,
-      82,    78,    20,     6,    75,     8,     9,    76,    75,    78,
-     466,    77,    78,    51,   462,    80,   484,    55,   486,   475,
-      78,    39,   478,   478,    42,    43,    44,    45,    46,    47,
-      48,    49,    77,    78,    52,    53,    54,   493,    56,    57,
-      58,    17,    18,    19,     8,     9,    64,    83,    51,    67,
-      78,    69,    55,    55,    79,    73,    76,    75,    82,    76,
-      76,    76,    76,    81,     1,    83,     3,     4,     5,     6,
-      76,     8,     9,    10,    11,    12,    75,    77,    76,    76,
-      76,    75,    75,    20,    76,    76,    62,    63,    64,    65,
-      66,    67,    68,    69,    70,    71,    72,    76,    78,    74,
-      76,    75,    39,    75,    75,    42,    43,    44,    45,    46,
-      47,    48,    49,    75,    75,    52,    53,    54,    74,    56,
-      57,    58,    17,    18,    19,    74,    80,    64,    44,    76,
-      76,    28,    69,    78,    13,    74,    73,    78,    75,    32,
-      78,    74,    78,    77,    81,     1,    83,     3,     4,     5,
-       6,    76,     8,     9,    10,    11,    12,    76,    75,    13,
-      22,    76,    76,    74,    20,    74,    79,    62,    63,    64,
-      65,    66,    67,    68,    69,    70,    71,    72,    76,     4,
-       4,    77,     4,    39,    68,    77,    42,    43,    44,    45,
-      46,    47,    48,    49,    80,    77,    52,    53,    54,    74,
-      56,    57,    58,   353,   259,     4,   196,    41,    64,   363,
-     428,   176,   462,    69,   187,   275,   205,    73,    -1,    75,
-      72,    -1,    -1,    -1,    -1,    81,     1,    83,     3,     4,
-       5,     6,    -1,     8,     9,    10,    11,    12,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    20,    21,    -1,    23,    -1,
-      -1,    -1,    -1,    28,    29,    30,    31,    -1,    33,    34,
-      35,    -1,    -1,    -1,    39,    -1,    -1,    42,    43,    44,
-      45,    46,    47,    48,    49,    50,    51,    52,    53,    54,
-      55,    56,    57,    58,    -1,    -1,    -1,    -1,    -1,    64,
-      -1,    -1,    -1,    -1,    69,    -1,    -1,    -1,    73,    74,
-      75,    -1,    -1,    -1,    79,    80,    81,     1,    -1,     3,
-       4,     5,     6,    -1,     8,     9,    10,    11,    12,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    20,    21,    -1,    23,
-      24,    25,    -1,    -1,    28,    29,    30,    31,    -1,    33,
-      34,    35,    -1,    -1,    -1,    39,    -1,    -1,    42,    43,
-      44,    45,    46,    47,    48,    49,    -1,    -1,    52,    53,
-      54,    -1,    56,    57,    58,    -1,    -1,    -1,    -1,    -1,
-      64,    -1,    -1,    -1,    -1,    69,    -1,    -1,    -1,    73,
-      74,    75,    -1,    -1,    -1,    79,    80,    81,     1,    -1,
-       3,     4,     5,     6,    -1,     8,     9,    10,    11,    12,
-      -1,    -1,    -1,    -1,    -1,    -1,    -1,    20,    21,    -1,
-      23,    -1,    -1,    -1,    -1,    28,    29,    30,    31,    -1,
-      33,    34,    35,    -1,    -1,    -1,    39,    -1,    -1,    42,
-      43,    44,    45,    46,    47,    48,    49,    -1,    -1,    52,
-      53,    54,    -1,    56,    57,    58,    17,    18,    19,    -1,
-      -1,    64,    -1,    -1,    -1,    -1,    69,    -1,    -1,    -1,
-      73,    74,    75,    -1,    -1,    -1,    79,     1,    81,     3,
-       4,     5,     6,    -1,     8,     9,    10,    11,    12,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    20,    -1,    -1,    -1,
-      -1,    62,    63,    64,    65,    66,    67,    68,    69,    70,
-      71,    72,    -1,    -1,    -1,    39,    -1,    -1,    42,    43,
-      44,    45,    46,    47,    48,    49,    50,    51,    52,    53,
-      54,    55,    56,    57,    58,    17,    18,    19,    -1,    -1,
-      64,    -1,    -1,    -1,    -1,    69,    70,    -1,    -1,    73,
-      -1,    75,    -1,    -1,    -1,    -1,     1,    81,     3,     4,
-       5,     6,    -1,     8,     9,    10,    11,    12,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    20,    -1,    -1,    -1,    -1,
-      -1,    63,    64,    65,    66,    67,    68,    69,    70,    71,
-      72,    -1,    -1,    -1,    39,    -1,    -1,    42,    43,    44,
-      45,    46,    47,    48,    49,    50,    51,    52,    53,    54,
-      55,    56,    57,    58,    17,    18,    19,    -1,    -1,    64,
-      -1,    -1,    -1,    -1,    69,    -1,    -1,    -1,    73,    74,
-      75,    -1,    -1,    -1,    -1,     1,    81,     3,     4,     5,
-       6,    -1,     8,     9,    10,    11,    12,    -1,    -1,    -1,
-      -1,    -1,    -1,    -1,    20,    -1,    -1,    -1,    -1,    -1,
-      63,    64,    65,    66,    67,    68,    69,    70,    71,    72,
-      -1,    -1,    -1,    39,    -1,    -1,    42,    43,    44,    45,
-      46,    47,    48,    49,    -1,    -1,    52,    53,    54,    -1,
-      56,    57,    58,    17,    18,    19,    -1,    -1,    64,    -1,
-      -1,    -1,    -1,    69,    -1,    -1,    -1,    73,    -1,    75,
-      76,    -1,    -1,    -1,    80,    81,     1,    -1,     3,     4,
-       5,     6,    -1,     8,     9,    10,    11,    12,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    20,    -1,    -1,    -1,    -1,
-      64,    65,    66,    67,    68,    69,    70,    71,    72,    -1,
-      -1,    -1,    -1,    -1,    39,    -1,    -1,    42,    43,    44,
-      45,    46,    47,    48,    49,    -1,    -1,    52,    53,    54,
-      -1,    56,    57,    58,    17,    18,    19,    -1,    -1,    64,
-      -1,    -1,    -1,    -1,    69,    -1,    -1,    -1,    73,    -1,
-      75,    -1,    -1,    -1,    -1,    80,    81,     1,    -1,     3,
-       4,     5,     6,    -1,     8,     9,    10,    11,    12,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    20,    -1,    -1,    -1,
-      -1,    64,    65,    66,    67,    68,    69,    70,    71,    72,
-      -1,    -1,    -1,    -1,    -1,    39,    -1,    -1,    42,    43,
-      44,    45,    46,    47,    48,    49,    -1,    -1,    52,    53,
-      54,    -1,    56,    57,    58,    17,    18,    19,    -1,    -1,
-      64,    -1,    -1,    -1,    -1,    69,    70,    -1,    -1,    73,
-      -1,    75,    -1,    -1,    -1,    -1,     1,    81,     3,     4,
-       5,     6,    -1,     8,     9,    10,    11,    12,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    20,    -1,    -1,    -1,    -1,
+      16,    16,    10,    49,    67,    68,    11,    67,    68,   206,
+     265,     1,   211,    29,    29,     9,    62,    16,   374,   375,
+      29,     3,   442,    69,    32,    71,    72,    43,    43,   226,
+      16,    94,    78,   399,    94,    71,    41,     9,    18,    81,
+      86,    87,    47,    79,    86,    25,    29,    93,    78,   140,
+     141,    30,    82,   144,    29,   421,   147,    11,    12,     0,
+      54,    11,    12,     0,    58,   262,   263,   486,    10,    41,
+     116,    51,    81,    10,   494,     3,     4,    86,    73,    78,
+      88,    53,    54,   439,    73,   504,    58,    77,    55,    83,
+      70,    77,    82,   139,   293,    23,    78,   143,    81,    88,
+      67,    77,    81,    86,   327,    80,   329,   115,    80,    59,
+       3,     4,   158,   159,   160,   161,   162,   163,   164,   165,
+     166,   167,   168,   169,   170,   171,   172,   173,   174,   175,
+      23,    85,   178,   122,   180,   373,    29,     4,   118,     9,
+      42,   121,   438,    70,    72,    71,   369,   152,    76,   346,
+      78,    77,    80,    11,    12,   201,    23,   146,     3,     4,
+     206,    53,   151,   418,    42,   211,   212,    81,   214,    81,
+     216,    42,    86,   469,    86,   155,    78,    81,    23,    72,
+     226,   436,    86,    76,    54,    78,    39,    40,    58,   194,
+      43,    44,   389,    53,   432,     9,   185,    11,    12,   396,
+      78,   181,   182,   183,   495,    72,   497,    78,    81,    76,
+       3,    78,   303,    86,   452,    81,   262,   263,   309,     3,
+      86,    77,     6,    14,    15,    16,   464,    72,    79,   218,
+      81,    76,    85,    78,   280,    20,    21,   283,   476,    79,
+      54,    81,   480,   232,    58,   291,    77,   293,    39,    40,
+      81,    77,    43,    44,    79,    81,    81,   495,    81,   497,
+     498,    20,    21,    22,   269,    79,   141,    82,   257,   144,
+     259,   260,    82,     9,   282,    82,    20,    21,    22,    14,
+      15,    16,    78,    20,    21,    16,    71,    72,    73,    74,
+      75,    27,    28,    22,    85,     9,    42,    11,    12,    79,
+     346,    81,    42,     9,   367,    11,    12,   367,    79,   298,
+      81,    70,    71,    72,    73,    74,    75,    78,    54,   327,
+      78,   329,    58,    11,    12,   305,    70,    71,    72,    73,
+      74,    75,    83,   322,    71,    72,    73,    74,    75,   385,
+      54,    11,    12,   389,    58,    73,    74,    75,    54,    79,
+     396,    81,    58,    71,    72,    73,    74,    75,    78,   364,
+     349,   369,   351,    73,    74,    75,    79,     3,    81,    78,
+       6,    42,    79,     9,    81,    11,    12,    13,    79,    78,
+      81,   370,   371,   372,    78,   374,    20,    21,    22,    16,
+      79,   437,    81,    79,   440,    81,    80,    81,    78,   445,
+      78,   406,   391,    80,    81,    81,    42,   387,   397,    45,
+      46,    47,    48,   459,    50,    51,    71,    72,    73,    74,
+      75,    11,    12,    59,    60,    61,    80,    81,    11,    12,
+      86,    65,    66,    67,    68,    69,    70,    71,    72,    73,
+      74,    75,    78,    80,    81,     7,     8,    58,    84,   438,
+      81,    79,    82,    85,    79,    17,    18,    19,    20,    21,
+      22,   477,    79,    79,   453,   473,    79,    79,    78,    78,
+     486,    79,    79,   489,   489,    79,    79,    78,    80,     1,
+     469,     3,     4,     5,     6,    79,    79,     9,   504,    11,
+      12,    13,    14,    15,    81,    77,    47,    78,    78,    78,
+      78,    23,    64,    65,    66,    67,    68,    69,    70,    71,
+      72,    73,    74,    75,    78,    83,    77,    77,    81,    31,
+      42,    79,    79,    45,    46,    47,    48,    49,    50,    51,
+      52,    16,    77,    55,    56,    57,    35,    59,    60,    61,
+      20,    21,    22,    81,    81,    67,    81,    77,    70,    80,
+      72,    79,    79,    78,    76,     1,    78,     3,     4,     5,
+       6,    16,    84,     9,    86,    11,    12,    13,    14,    15,
+      79,    79,    25,    77,    77,    82,     4,    23,    79,     4,
+      80,     4,    71,    80,    77,    65,    66,    67,    68,    69,
+      70,    71,    72,    73,    74,    75,    42,    83,    80,    45,
+      46,    47,    48,    49,    50,    51,    52,   364,   268,    55,
+      56,    57,     4,    59,    60,    61,    20,    21,    22,   205,
+      41,    67,   374,   439,    70,   473,    72,   193,   180,   214,
+      76,     1,    78,     3,     4,     5,     6,   106,    84,     9,
+      86,    11,    12,    13,    14,    15,   106,   270,    -1,    73,
+     285,    -1,    -1,    23,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    66,    67,    68,    69,    70,    71,    72,    73,
+      74,    75,    42,    -1,    -1,    45,    46,    47,    48,    49,
+      50,    51,    52,    -1,    -1,    55,    56,    57,    -1,    59,
+      60,    61,    20,    21,    22,    -1,    -1,    67,    -1,    -1,
+      -1,    -1,    72,    -1,    -1,    -1,    76,     1,    78,     3,
+       4,     5,     6,    -1,    84,     9,    86,    11,    12,    13,
+      14,    15,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    23,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    66,    67,
+      68,    69,    70,    71,    72,    73,    74,    75,    42,    -1,
+      -1,    45,    46,    47,    48,    49,    50,    51,    52,    -1,
+      -1,    55,    56,    57,    -1,    59,    60,    61,    -1,    -1,
+      -1,    -1,    -1,    67,    -1,    -1,    -1,    -1,    72,    -1,
+      -1,    -1,    76,     1,    78,     3,     4,     5,     6,    -1,
+      84,     9,    86,    11,    12,    13,    14,    15,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,    23,    24,    -1,    26,    -1,
+      -1,    -1,    -1,    31,    32,    33,    34,    -1,    36,    37,
+      38,    -1,    -1,    -1,    42,    -1,    -1,    45,    46,    47,
+      48,    49,    50,    51,    52,    53,    54,    55,    56,    57,
+      58,    59,    60,    61,    -1,    -1,    -1,    -1,    -1,    67,
+      -1,    -1,    -1,    -1,    72,    -1,    -1,    -1,    76,    77,
+      78,    -1,    -1,    -1,    82,    83,    84,     1,    -1,     3,
+       4,     5,     6,    -1,    -1,     9,    -1,    11,    12,    13,
+      14,    15,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    23,
+      24,    -1,    26,    27,    28,    -1,    -1,    31,    32,    33,
+      34,    -1,    36,    37,    38,    -1,    -1,    -1,    42,    -1,
+      -1,    45,    46,    47,    48,    49,    50,    51,    52,    -1,
+      -1,    55,    56,    57,    -1,    59,    60,    61,    -1,    -1,
+      -1,    -1,    -1,    67,    -1,    -1,    -1,    -1,    72,    -1,
+      -1,    -1,    76,    77,    78,    -1,    -1,    -1,    82,    83,
+      84,     1,    -1,     3,     4,     5,     6,    -1,    -1,     9,
+      -1,    11,    12,    13,    14,    15,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    23,    24,    -1,    26,    -1,    -1,    -1,
+      -1,    31,    32,    33,    34,    -1,    36,    37,    38,    -1,
+      -1,    -1,    42,    -1,    -1,    45,    46,    47,    48,    49,
+      50,    51,    52,    -1,    -1,    55,    56,    57,    -1,    59,
+      60,    61,    20,    21,    22,    -1,    -1,    67,    -1,    -1,
+      -1,    -1,    72,    -1,    -1,    -1,    76,    77,    78,    -1,
+      -1,    -1,    82,     1,    84,     3,     4,     5,     6,    -1,
+      -1,     9,    -1,    11,    12,    13,    14,    15,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,    23,    -1,    65,    66,    67,
+      68,    69,    70,    71,    72,    73,    74,    75,    -1,    -1,
+      -1,    79,    -1,    -1,    42,    -1,    -1,    45,    46,    47,
+      48,    49,    50,    51,    52,    53,    54,    55,    56,    57,
+      58,    59,    60,    61,    20,    21,    22,    -1,    -1,    67,
+      -1,    -1,    -1,    -1,    72,    73,    -1,    -1,    76,     1,
+      78,     3,     4,     5,     6,    -1,    84,     9,    -1,    11,
+      12,    13,    14,    15,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    23,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    67,    68,    69,    70,    71,    72,    73,    74,    75,
+      42,    -1,    -1,    45,    46,    47,    48,    49,    50,    51,
+      52,    53,    54,    55,    56,    57,    58,    59,    60,    61,
+      -1,    -1,    -1,    17,    18,    67,    20,    21,    22,    -1,
+      72,    -1,    -1,    -1,    76,    77,    78,    -1,    -1,    -1,
+      -1,     1,    84,     3,     4,     5,     6,    -1,    -1,     9,
+      -1,    11,    12,    13,    14,    15,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    23,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    65,    66,    67,    68,    69,    70,    71,    72,    73,
+      74,    75,    42,    -1,    -1,    45,    46,    47,    48,    49,
+      50,    51,    52,    -1,    -1,    55,    56,    57,    -1,    59,
+      60,    61,    -1,    -1,    -1,    17,    -1,    67,    20,    21,
+      22,    -1,    72,    -1,    -1,    -1,    76,    -1,    78,    79,
+      -1,    -1,    -1,    83,    84,     1,    -1,     3,     4,     5,
+       6,    -1,    -1,     9,    -1,    11,    12,    13,    14,    15,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    23,    -1,    -1,
       -1,    -1,    -1,    65,    66,    67,    68,    69,    70,    71,
-      72,    -1,    -1,    -1,    39,    -1,    -1,    42,    43,    44,
-      45,    46,    47,    48,    49,    -1,    -1,    52,    53,    54,
-      -1,    56,    57,    58,    17,    18,    19,    -1,    -1,    64,
-      -1,    -1,    67,    -1,    69,    -1,    -1,    -1,    73,    -1,
-      75,    -1,    -1,    -1,    -1,     1,    81,     3,     4,     5,
-       6,    -1,     8,     9,    10,    11,    12,    -1,    -1,    -1,
-      -1,    -1,    -1,    -1,    20,    -1,    -1,    -1,    -1,    -1,
-      -1,    -1,    65,    66,    67,    68,    69,    70,    71,    72,
-      -1,    -1,    -1,    39,    -1,    -1,    42,    43,    44,    45,
-      46,    47,    48,    49,    -1,    -1,    52,    53,    54,    -1,
-      56,    57,    58,    17,    18,    19,    -1,    -1,    64,    -1,
-      -1,    -1,    -1,    69,    -1,    -1,    -1,    73,    -1,    75,
-      76,    -1,    -1,    -1,     1,    81,     3,     4,     5,     6,
-      -1,     8,     9,    10,    11,    12,    -1,    -1,    -1,    -1,
-      -1,    -1,    -1,    20,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    -1,    -1,    67,    68,    69,    70,    71,    72,    -1,
-      -1,    -1,    39,    -1,    -1,    42,    43,    44,    45,    46,
-      47,    48,    49,    -1,    -1,    52,    53,    54,    -1,    56,
-      57,    58,    -1,    -1,    -1,    -1,    -1,    64,    -1,    -1,
-      -1,    -1,    69,    -1,    -1,    -1,    73,    74,    75,    -1,
-      -1,    -1,    -1,     1,    81,     3,     4,     5,     6,    -1,
-       8,     9,    10,    11,    12,    -1,    -1,    -1,    -1,    -1,
-      -1,    -1,    20,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      72,    73,    74,    75,    -1,    -1,    42,    -1,    -1,    45,
+      46,    47,    48,    49,    50,    51,    52,    -1,    -1,    55,
+      56,    57,    -1,    59,    60,    61,    20,    21,    22,    -1,
+      -1,    67,    -1,    -1,    -1,    -1,    72,    -1,    -1,    -1,
+      76,     1,    78,     3,     4,     5,     6,    83,    84,     9,
+      -1,    11,    12,    13,    14,    15,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    23,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    67,    68,    69,    70,    71,    72,    73,
+      74,    75,    42,    -1,    -1,    45,    46,    47,    48,    49,
+      50,    51,    52,    -1,    -1,    55,    56,    57,    -1,    59,
+      60,    61,    20,    21,    22,    -1,    -1,    67,    -1,    -1,
+      -1,    -1,    72,    73,    -1,    -1,    76,     1,    78,     3,
+       4,     5,     6,    -1,    84,     9,    -1,    11,    12,    13,
+      14,    15,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    23,
       -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    39,    -1,    -1,    42,    43,    44,    45,    46,    47,
-      48,    49,    -1,    -1,    52,    53,    54,    -1,    56,    57,
-      58,    -1,    -1,    -1,    -1,    -1,    64,    -1,    -1,    -1,
-      -1,    69,    -1,    -1,    -1,    73,    74,    75,    -1,    -1,
-      -1,    -1,     1,    81,     3,     4,     5,     6,    -1,     8,
-       9,    10,    11,    12,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    20,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      68,    69,    70,    71,    72,    73,    74,    75,    42,    -1,
+      -1,    45,    46,    47,    48,    49,    50,    51,    52,    -1,
+      -1,    55,    56,    57,    -1,    59,    60,    61,    20,    21,
+      22,    -1,    -1,    67,    -1,    -1,    70,    -1,    72,    -1,
+      -1,    -1,    76,     1,    78,     3,     4,     5,     6,    -1,
+      84,     9,    -1,    11,    12,    13,    14,    15,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,    23,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    68,    69,    70,    71,
+      72,    73,    74,    75,    42,    -1,    -1,    45,    46,    47,
+      48,    49,    50,    51,    52,    -1,    -1,    55,    56,    57,
+      -1,    59,    60,    61,    -1,    -1,    -1,    -1,    -1,    67,
+      -1,    -1,    -1,    -1,    72,    -1,    -1,    -1,    76,    -1,
+      78,    79,    -1,    -1,    -1,     1,    84,     3,     4,     5,
+       6,    -1,    -1,     9,    -1,    11,    12,    13,    14,    15,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    23,    -1,    -1,
       -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      39,    -1,    -1,    42,    43,    44,    45,    46,    47,    48,
-      49,    -1,    -1,    52,    53,    54,    -1,    56,    57,    58,
-      -1,    -1,    -1,    -1,    -1,    64,    -1,    -1,    -1,    -1,
-      69,    -1,    -1,    -1,    73,    -1,    75,    76,    -1,    -1,
-      -1,     1,    81,     3,     4,     5,     6,    -1,     8,     9,
-      10,    11,    12,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      20,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    39,
-      -1,    -1,    42,    43,    44,    45,    46,    47,    48,    49,
-      -1,    -1,    52,    53,    54,    -1,    56,    57,    58,    -1,
-      -1,    -1,    -1,    -1,    64,    -1,    -1,    -1,    -1,    69,
-      -1,    -1,    -1,    73,    -1,    75,    -1,    -1,    -1,    -1,
-      -1,    81,    14,    15,    16,    17,    18,    19,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    42,    -1,    -1,    45,
+      46,    47,    48,    49,    50,    51,    52,    -1,    -1,    55,
+      56,    57,    -1,    59,    60,    61,    -1,    -1,    -1,    -1,
+      -1,    67,    -1,    -1,    -1,    -1,    72,    -1,    -1,    -1,
+      76,    77,    78,    -1,    -1,    -1,    -1,     1,    84,     3,
+       4,     5,     6,    -1,    -1,     9,    -1,    11,    12,    13,
+      14,    15,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    23,
       -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      14,    15,    16,    17,    18,    19,    -1,    -1,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    14,    15,
-      16,    17,    18,    19,    -1,    -1,    -1,    -1,    -1,    61,
-      62,    63,    64,    65,    66,    67,    68,    69,    70,    71,
-      72,    -1,    -1,    -1,    -1,    -1,    78,    61,    62,    63,
-      64,    65,    66,    67,    68,    69,    70,    71,    72,    -1,
-      -1,    -1,    -1,    -1,    78,    61,    62,    63,    64,    65,
-      66,    67,    68,    69,    70,    71,    72,    -1,    -1,    -1,
-      -1,    -1,    78,    14,    15,    16,    17,    18,    19,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    42,    -1,
+      -1,    45,    46,    47,    48,    49,    50,    51,    52,    -1,
+      -1,    55,    56,    57,    -1,    59,    60,    61,    -1,    -1,
+      -1,    -1,    -1,    67,    -1,    -1,    -1,    -1,    72,    -1,
+      -1,    -1,    76,    77,    78,    -1,    -1,    -1,    -1,     1,
+      84,     3,     4,     5,     6,    -1,    -1,     9,    -1,    11,
+      12,    13,    14,    15,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    23,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
       -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    14,    15,    16,    17,    18,    19,    -1,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    14,    15,
-      16,    17,    18,    19,    -1,    -1,    -1,    -1,    -1,    -1,
-      61,    62,    63,    64,    65,    66,    67,    68,    69,    70,
-      71,    72,    -1,    -1,    -1,    -1,    -1,    78,    61,    62,
-      63,    64,    65,    66,    67,    68,    69,    70,    71,    72,
-      -1,    -1,    -1,    -1,    77,    61,    62,    63,    64,    65,
-      66,    67,    68,    69,    70,    71,    72,    -1,    -1,    -1,
-      -1,    77,    14,    15,    16,    17,    18,    19,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    14,    15,
-      16,    17,    18,    19,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    27,    14,    15,    16,    17,    18,    19,    -1,    -1,
-      -1,    -1,    -1,    14,    15,    -1,    17,    18,    19,    61,
-      62,    63,    64,    65,    66,    67,    68,    69,    70,    71,
-      72,    -1,    -1,    -1,    76,    61,    62,    63,    64,    65,
-      66,    67,    68,    69,    70,    71,    72,    -1,    -1,    61,
-      62,    63,    64,    65,    66,    67,    68,    69,    70,    71,
-      72,    62,    63,    64,    65,    66,    67,    68,    69,    70,
-      71,    72,    14,   478,    -1,    17,    18,    19,    -1,    -1,
+      42,    -1,    -1,    45,    46,    47,    48,    49,    50,    51,
+      52,    -1,    -1,    55,    56,    57,    -1,    59,    60,    61,
+      -1,    -1,    -1,    -1,    -1,    67,    -1,    -1,    -1,    -1,
+      72,    -1,    -1,    -1,    76,    -1,    78,    79,    -1,    -1,
+      -1,     1,    84,     3,     4,     5,     6,    -1,    -1,     9,
+      -1,    11,    12,    13,    14,    15,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    23,    -1,    -1,    -1,    -1,    -1,    -1,
       -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-     495,   496,   497,   498,   499,   500,   501,   502,   503,   504,
-     505,   506,   507,   508,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    -1,    -1,   518,    -1,    -1,    -1,    -1,    -1,    -1,
-      62,    63,    64,    65,    66,    67,    68,    69,    70,    71,
-      72
+      -1,    -1,    42,    -1,    -1,    45,    46,    47,    48,    49,
+      50,    51,    52,    -1,    -1,    55,    56,    57,    -1,    59,
+      60,    61,    -1,    -1,    -1,    -1,    -1,    67,    -1,    -1,
+      -1,    -1,    72,    -1,    -1,    -1,    76,    -1,    78,    -1,
+      -1,    -1,    -1,    -1,    84,    17,    18,    19,    20,    21,
+      22,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    17,    18,    19,    20,    21,    22,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    17,    18,    19,    20,    21,    22,    -1,    -1,    -1,
+      -1,    -1,    64,    65,    66,    67,    68,    69,    70,    71,
+      72,    73,    74,    75,    -1,    -1,    -1,    -1,    -1,    81,
+      64,    65,    66,    67,    68,    69,    70,    71,    72,    73,
+      74,    75,    -1,    -1,    -1,    -1,    -1,    81,    64,    65,
+      66,    67,    68,    69,    70,    71,    72,    73,    74,    75,
+      -1,    -1,    -1,    -1,    -1,    81,    17,    18,    19,    20,
+      21,    22,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    17,    18,    19,    20,    21,    22,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    17,    18,    19,    20,    21,    22,    -1,    -1,    -1,
+      -1,    -1,    -1,    64,    65,    66,    67,    68,    69,    70,
+      71,    72,    73,    74,    75,    -1,    -1,    -1,    -1,    -1,
+      81,    64,    65,    66,    67,    68,    69,    70,    71,    72,
+      73,    74,    75,    -1,    -1,    -1,    -1,    80,    64,    65,
+      66,    67,    68,    69,    70,    71,    72,    73,    74,    75,
+      -1,    -1,    -1,    -1,    80,    17,    18,    19,    20,    21,
+      22,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    17,    18,    19,    20,    21,    22,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    30,    17,    18,    19,    20,    21,
+      22,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    64,    65,    66,    67,    68,    69,    70,    71,
+      72,    73,    74,    75,    -1,    -1,    -1,    79,    64,    65,
+      66,    67,    68,    69,    70,    71,    72,    73,    74,    75,
+     489,    -1,    64,    65,    66,    67,    68,    69,    70,    71,
+      72,    73,    74,    75,    -1,    -1,    -1,   506,   507,   508,
+     509,   510,   511,   512,   513,   514,   515,   516,   517,   518,
+     519,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+     529
 };
 
 /* YYSTOS[STATE-NUM] -- The symbol kind of the accessing symbol of
    state STATE-NUM.  */
 static const yytype_uint8 yystos[] =
 {
-       0,    85,    86,     0,     7,    88,    94,    97,    98,   103,
-     114,   115,   114,    74,    87,     6,    38,    51,    55,    77,
-     106,   107,   108,   117,    70,    91,   118,   119,     3,    75,
-     179,   180,    67,     8,     9,    93,    50,     8,     9,    93,
-      74,    78,   179,    68,    74,     3,    55,   108,    79,    13,
-      95,    91,   118,    76,   179,     8,     9,    91,   104,     1,
-       4,     5,     6,     8,     9,    10,    11,    12,    20,    39,
-      42,    43,    44,    45,    46,    47,    48,    49,    52,    53,
-      54,    56,    57,    58,    64,    69,    73,    75,    81,    89,
-      90,    93,   116,   152,   153,   161,   162,   163,   167,   169,
-     171,   173,   174,   175,   178,   180,   183,   191,   192,    75,
-      93,    19,   101,    13,    39,   165,    75,    39,    75,   161,
-     163,   161,   153,    93,   153,   155,   156,   157,   153,   158,
-     159,   160,   151,   153,   191,    75,   168,   170,   153,    75,
-     176,    75,    75,   172,   153,   153,     6,    70,   108,   151,
-      75,    39,   153,   161,    14,    15,    16,    17,    18,    19,
-      61,    62,    63,    64,    65,    66,    67,    68,    69,    70,
-      71,    72,    11,    12,    13,    77,    78,    36,    37,    40,
-      41,    82,    75,    75,     8,     9,   105,   108,   109,   111,
-     112,   113,    80,   108,   153,    93,    75,   186,    56,    93,
-      27,    80,    78,    77,    83,    78,    77,    78,   153,    75,
-      79,   120,   166,   166,   153,   166,    55,   185,   151,   120,
-     151,    91,    76,   164,    93,   153,   153,   153,   153,   153,
+       0,    88,    89,     0,    10,    91,    97,   100,   101,   106,
+     117,   118,   117,    77,    90,     9,    41,    54,    58,    80,
+     109,   110,   111,   120,    73,    94,   121,   122,     3,    78,
+     185,   186,    70,    11,    12,    96,    53,    11,    12,    96,
+      77,    81,   185,    71,    77,     3,    58,   111,    82,    16,
+      98,    94,   121,    79,   185,    11,    12,    94,   107,     1,
+       4,     5,     6,     9,    11,    12,    13,    14,    15,    23,
+      42,    45,    46,    47,    48,    49,    50,    51,    52,    55,
+      56,    57,    59,    60,    61,    67,    72,    76,    78,    84,
+      92,    93,    96,   119,   155,   156,   164,   165,   166,   170,
+     172,   174,   176,   177,   178,   181,   182,   183,   186,   189,
+     197,   198,    78,    96,    22,   104,    16,   156,    42,   168,
+      78,    42,    78,   164,   166,   164,   156,    96,   156,   158,
+     159,   160,   156,   161,   162,   163,   154,   156,   197,    78,
+     171,   173,   156,    78,   179,    78,    78,   175,   156,   156,
+       9,    73,   111,   154,    78,    42,   156,   164,    17,    18,
+      19,    20,    21,    22,    64,    65,    66,    67,    68,    69,
+      70,    71,    72,    73,    74,    75,    14,    15,    16,    80,
+      81,    39,    40,    43,    44,    85,   181,   183,    78,    78,
+      11,    12,   108,   111,   112,   114,   115,   116,    83,   111,
+     156,     7,     8,   184,    96,    78,   192,    59,    96,    30,
+      83,    81,    80,    86,    81,    80,    81,   156,    78,    82,
+     123,   169,   169,   156,   169,    58,   191,   154,   123,   154,
+      94,    79,   167,    96,   156,   156,   156,   156,   156,   156,
+     156,   156,   156,   156,   156,   156,   156,   156,   156,   156,
+     156,   156,   156,    79,   160,    96,    96,    85,    96,    85,
+      70,   154,   190,   193,   155,    94,    79,    30,    81,   105,
+     156,   115,   158,    79,   159,   156,    79,   163,    79,   156,
+      81,   154,   124,    81,    11,    12,   158,    79,    79,    79,
+     154,    80,    80,    81,    78,   154,   154,   154,    29,    86,
+     158,   158,   108,    99,   114,    94,   102,   103,   184,    79,
+      79,   156,    79,     1,    24,    26,    31,    32,    33,    34,
+      36,    37,    38,    77,   111,   123,   125,   132,   134,   135,
+     136,   138,   140,   144,   148,   154,   157,   199,   156,   188,
+     188,    79,    78,    79,   156,    79,   195,    86,    86,    29,
+      86,    70,    86,   154,    78,    79,    79,    80,   113,     1,
+      77,    95,   123,    96,    81,    77,   123,    81,   180,    77,
+      78,    78,    78,   139,    78,    78,    77,    77,    77,   154,
+     133,   134,    83,   134,    77,    81,    79,    81,    79,   196,
+     158,    70,    86,   154,   154,    86,   194,    47,   103,   164,
+      79,   134,   154,   154,   154,   135,   112,   129,   130,   146,
+     147,   154,    11,    12,   129,   142,   143,    77,    94,   128,
+     131,   156,    96,   187,   158,    79,   154,    86,    86,   158,
+     154,   180,    79,    79,    79,    31,    94,    16,    77,    81,
+      35,   108,    81,    77,   180,    80,    79,    86,    79,    80,
+     135,   149,   137,    78,   108,   156,   146,   142,   156,    16,
+     131,    79,   156,    79,    25,   200,    82,   135,   154,    77,
+      79,   156,   135,   126,    79,   146,   145,    27,    28,   111,
+     151,    77,    79,   135,     4,    23,    29,    72,    76,    78,
+     152,   153,   185,    80,   127,   135,   150,   151,   141,     4,
+     152,     4,     4,   153,    29,    80,    20,    21,    22,    65,
+      66,    67,    68,    69,    70,    71,    72,    73,    74,    75,
+     131,   150,    83,   150,   135,    80,    79,    80,   152,    78,
      153,   153,   153,   153,   153,   153,   153,   153,   153,   153,
-     153,   153,   153,   153,    76,   157,    93,    93,    82,    93,
-      82,    67,   151,   184,   187,   152,    91,    76,    27,    78,
-     102,   112,   155,    76,   156,   153,    76,   160,    76,   153,
-      78,   151,   121,    78,     8,     9,   155,    76,    76,    76,
-     151,    77,    77,    78,    75,   151,   151,   151,    26,    83,
-     155,   155,   105,    96,   111,    91,    99,   100,    76,    76,
-     153,    76,     1,    21,    23,    28,    29,    30,    31,    33,
-      34,    35,    74,   108,   120,   122,   129,   131,   132,   133,
-     135,   137,   141,   145,   151,   154,   193,   153,   182,   182,
-      76,    75,    76,   153,    76,   189,    83,    83,    26,    83,
-      67,    83,   151,    75,    76,    76,    77,   110,     1,    74,
-      92,   120,    93,    78,    74,   120,    78,   177,    74,    75,
-      75,    75,   136,    75,    75,    74,    74,    74,   151,   130,
-     131,    80,   131,    74,    78,    76,    78,    76,   190,   155,
-      67,    83,   151,   151,    83,   188,    44,   100,   161,    76,
-     131,   151,   151,   151,   132,   109,   126,   127,   143,   144,
-     151,     8,     9,   126,   139,   140,    74,    91,   125,   128,
-     153,    93,   181,   155,    76,   151,    83,    83,   155,   151,
-     177,    76,    76,    76,    28,    91,    13,    74,    78,    32,
-     105,    78,    74,   177,    77,    76,    83,    76,    77,   132,
-     146,   134,    75,   105,   153,   143,   139,   153,    13,   128,
-      76,   153,    76,    22,   194,    79,   132,   151,    74,    76,
-     153,   132,   123,    76,   143,   142,    24,    25,   108,   148,
-      74,    76,   132,     4,    20,    26,    69,    73,    75,   149,
-     150,   179,    77,   124,   132,   147,   148,   138,     4,   149,
-       4,     4,   150,    26,    77,    17,    18,    19,    62,    63,
-      64,    65,    66,    67,    68,    69,    70,    71,    72,   128,
-     147,    80,   147,   132,    77,    76,    77,   149,    75,   150,
-     150,   150,   150,   150,   150,   150,   150,   150,   150,   150,
-     150,   150,   150,    74,    77
+     153,   153,   153,   153,    77,    80
 };
 
 /* YYR1[RULE-NUM] -- Symbol kind of the left-hand side of rule RULE-NUM.  */
 static const yytype_uint8 yyr1[] =
 {
-       0,    84,    85,    86,    86,    87,    87,    88,    89,    90,
-      91,    91,    92,    92,    92,    93,    93,    95,    96,    94,
-      97,    97,    97,    97,    97,    98,    99,   100,   100,   101,
-     102,   101,   104,   103,   105,   105,   106,   106,   106,   106,
-     106,   107,   107,   108,   108,   109,   109,   110,   110,   111,
-     111,   111,   112,   112,   112,   113,   113,   114,   114,   115,
-     116,   117,   117,   118,   118,   119,   119,   121,   120,   122,
-     122,   122,   123,   124,   123,   125,   125,   126,   127,   128,
-     128,   130,   129,   131,   131,   131,   131,   132,   132,   132,
-     132,   132,   132,   132,   132,   132,   132,   134,   133,   136,
-     135,   138,   137,   139,   139,   139,   140,   140,   142,   141,
-     143,   143,   144,   144,   146,   145,   147,   147,   147,   148,
-     148,   148,   148,   148,   149,   149,   150,   150,   150,   150,
-     150,   150,   150,   150,   150,   150,   150,   150,   150,   150,
-     150,   150,   150,   150,   150,   151,   151,   152,   152,   153,
+       0,    87,    88,    89,    89,    90,    90,    91,    92,    93,
+      94,    94,    95,    95,    95,    96,    96,    98,    99,    97,
+     100,   100,   100,   100,   100,   101,   102,   103,   103,   104,
+     105,   104,   107,   106,   108,   108,   109,   109,   109,   109,
+     109,   110,   110,   111,   111,   112,   112,   113,   113,   114,
+     114,   114,   115,   115,   115,   116,   116,   117,   117,   118,
+     119,   120,   120,   121,   121,   122,   122,   124,   123,   125,
+     125,   125,   126,   127,   126,   128,   128,   129,   130,   131,
+     131,   133,   132,   134,   134,   134,   134,   135,   135,   135,
+     135,   135,   135,   135,   135,   135,   135,   137,   136,   139,
+     138,   141,   140,   142,   142,   142,   143,   143,   145,   144,
+     146,   146,   147,   147,   149,   148,   150,   150,   150,   151,
+     151,   151,   151,   151,   152,   152,   153,   153,   153,   153,
      153,   153,   153,   153,   153,   153,   153,   153,   153,   153,
-     153,   153,   153,   153,   153,   153,   153,   153,   153,   153,
-     153,   153,   153,   153,   153,   153,   153,   153,   153,   153,
-     153,   153,   153,   153,   153,   154,   154,   155,   155,   155,
-     156,   156,   157,   157,   158,   158,   158,   159,   159,   160,
-     161,   162,   162,   163,   163,   163,   163,   164,   163,   163,
-     163,   163,   163,   163,   163,   163,   163,   163,   163,   163,
-     163,   163,   163,   163,   163,   163,   163,   165,   163,   163,
-     163,   163,   163,   163,   166,   166,   168,   167,   170,   169,
-     172,   171,   171,   173,   174,   176,   175,   177,   177,   178,
-     179,   179,   179,   180,   180,   181,   182,   182,   184,   183,
-     185,   183,   183,   183,   186,   183,   187,   183,   188,   183,
-     189,   183,   190,   183,   191,   191,   192,   192,   192,   192,
-     193,   194,   194
+     153,   153,   153,   153,   153,   154,   154,   155,   155,   156,
+     156,   156,   156,   156,   156,   156,   156,   156,   156,   156,
+     156,   156,   156,   156,   156,   156,   156,   156,   156,   156,
+     156,   156,   156,   156,   156,   156,   156,   156,   156,   156,
+     156,   156,   156,   156,   156,   157,   157,   158,   158,   158,
+     159,   159,   160,   160,   161,   161,   161,   162,   162,   163,
+     164,   165,   165,   166,   166,   166,   166,   167,   166,   166,
+     166,   166,   166,   166,   166,   166,   166,   166,   166,   166,
+     166,   166,   166,   166,   166,   166,   166,   168,   166,   166,
+     166,   166,   166,   166,   169,   169,   171,   170,   173,   172,
+     175,   174,   174,   176,   177,   179,   178,   180,   180,   181,
+     182,   182,   182,   182,   183,   184,   184,   185,   185,   185,
+     186,   186,   187,   188,   188,   190,   189,   191,   189,   189,
+     189,   192,   189,   193,   189,   194,   189,   195,   189,   196,
+     189,   197,   197,   198,   198,   198,   198,   199,   200,   200
 };
 
 /* YYR2[RULE-NUM] -- Number of symbols on the right-hand side of rule RULE-NUM.  */
@@ -1525,10 +1555,10 @@ static const yytype_int8 yyr2[] =
        5,     4,     1,     3,     1,     1,     1,     0,     6,     3,
        5,     4,     4,     4,     1,     3,     0,     3,     0,     3,
        0,     3,     4,     7,     9,     0,     3,     0,     3,     1,
-       1,     3,     3,     1,     2,     3,     0,     3,     0,     5,
-       0,     5,     6,     6,     0,     5,     0,     5,     0,     8,
-       0,     7,     0,     8,     3,     3,     1,     2,     3,     3,
-       6,     0,     2
+       1,     1,     2,     2,     3,     1,     3,     1,     3,     3,
+       1,     2,     3,     0,     3,     0,     5,     0,     5,     6,
+       6,     0,     5,     0,     5,     0,     8,     0,     7,     0,
+       8,     3,     3,     1,     2,     3,     3,     6,     0,     2
 };
 
 
@@ -2473,108 +2503,108 @@ yyreduce:
     switch (yyn)
       {
   case 2: /* all: program  */
-#line 234 "src/compiler/internal/grammar.y"
-          { rule_program((yyval.node)); }
-#line 2479 "src/compiler/internal/grammar.autogen.cc"
-    break;
-
-  case 3: /* program: program def possible_semi_colon  */
-#line 238 "src/compiler/internal/grammar.y"
-                                  { if (class_def_cooldown) class_def_cooldown--; CREATE_TWO_VALUES((yyval.node), 0, (yyvsp[-2].node), (yyvsp[-1].node)); }
-#line 2485 "src/compiler/internal/grammar.autogen.cc"
-    break;
-
-  case 4: /* program: %empty  */
-#line 239 "src/compiler/internal/grammar.y"
-                        { (yyval.node) = 0; }
-#line 2491 "src/compiler/internal/grammar.autogen.cc"
-    break;
-
-  case 6: /* possible_semi_colon: ';'  */
 #line 244 "src/compiler/internal/grammar.y"
-        { yywarn("Extra ';'. Ignored."); }
-#line 2497 "src/compiler/internal/grammar.autogen.cc"
-    break;
-
-  case 7: /* inheritance: type_modifier_list L_INHERIT string_con1 ';'  */
-#line 248 "src/compiler/internal/grammar.y"
-                                               { if (rule_inheritence(&(yyval.node), (yyvsp[-3].number), (yyvsp[-1].string))) { YYACCEPT; } }
-#line 2503 "src/compiler/internal/grammar.autogen.cc"
-    break;
-
-  case 8: /* real: L_REAL  */
-#line 252 "src/compiler/internal/grammar.y"
-         { CREATE_REAL((yyval.node), (yyvsp[0].real)); }
+          { rule_program((yyval.node)); }
 #line 2509 "src/compiler/internal/grammar.autogen.cc"
     break;
 
-  case 9: /* number: L_NUMBER  */
-#line 256 "src/compiler/internal/grammar.y"
-           { CREATE_NUMBER((yyval.node), (yyvsp[0].number)); }
+  case 3: /* program: program def possible_semi_colon  */
+#line 248 "src/compiler/internal/grammar.y"
+                                  { if (class_def_cooldown) class_def_cooldown--; CREATE_TWO_VALUES((yyval.node), 0, (yyvsp[-2].node), (yyvsp[-1].node)); }
 #line 2515 "src/compiler/internal/grammar.autogen.cc"
     break;
 
-  case 10: /* optional_star: %empty  */
-#line 260 "src/compiler/internal/grammar.y"
-                        { (yyval.number) = 0; }
+  case 4: /* program: %empty  */
+#line 249 "src/compiler/internal/grammar.y"
+                        { (yyval.node) = 0; }
 #line 2521 "src/compiler/internal/grammar.autogen.cc"
     break;
 
-  case 11: /* optional_star: '*'  */
-#line 261 "src/compiler/internal/grammar.y"
-                { (yyval.number) = TYPE_MOD_ARRAY; }
+  case 6: /* possible_semi_colon: ';'  */
+#line 254 "src/compiler/internal/grammar.y"
+        { yywarn("Extra ';'. Ignored."); }
 #line 2527 "src/compiler/internal/grammar.autogen.cc"
     break;
 
-  case 12: /* block_or_semi: block  */
+  case 7: /* inheritance: type_modifier_list L_INHERIT string_con1 ';'  */
+#line 258 "src/compiler/internal/grammar.y"
+                                               { if (rule_inheritence(&(yyval.node), (yyvsp[-3].number), (yyvsp[-1].string))) { YYACCEPT; } }
+#line 2533 "src/compiler/internal/grammar.autogen.cc"
+    break;
+
+  case 8: /* real: L_REAL  */
+#line 262 "src/compiler/internal/grammar.y"
+         { CREATE_REAL((yyval.node), (yyvsp[0].real)); }
+#line 2539 "src/compiler/internal/grammar.autogen.cc"
+    break;
+
+  case 9: /* number: L_NUMBER  */
 #line 266 "src/compiler/internal/grammar.y"
+           { CREATE_NUMBER((yyval.node), (yyvsp[0].number)); }
+#line 2545 "src/compiler/internal/grammar.autogen.cc"
+    break;
+
+  case 10: /* optional_star: %empty  */
+#line 270 "src/compiler/internal/grammar.y"
+                        { (yyval.number) = 0; }
+#line 2551 "src/compiler/internal/grammar.autogen.cc"
+    break;
+
+  case 11: /* optional_star: '*'  */
+#line 271 "src/compiler/internal/grammar.y"
+                { (yyval.number) = TYPE_MOD_ARRAY; }
+#line 2557 "src/compiler/internal/grammar.autogen.cc"
+    break;
+
+  case 12: /* block_or_semi: block  */
+#line 276 "src/compiler/internal/grammar.y"
           {
             (yyval.node) = (yyvsp[0].decl).node;
             if (!(yyval.node)) {
               CREATE_RETURN((yyval.node), 0);
             }
           }
-#line 2538 "src/compiler/internal/grammar.autogen.cc"
-    break;
-
-  case 13: /* block_or_semi: ';'  */
-#line 272 "src/compiler/internal/grammar.y"
-          { (yyval.node) = 0; }
-#line 2544 "src/compiler/internal/grammar.autogen.cc"
-    break;
-
-  case 14: /* block_or_semi: error  */
-#line 273 "src/compiler/internal/grammar.y"
-          { (yyval.node) = 0; }
-#line 2550 "src/compiler/internal/grammar.autogen.cc"
-    break;
-
-  case 15: /* identifier: L_DEFINED_NAME  */
-#line 277 "src/compiler/internal/grammar.y"
-                                  { (yyval.string) = scratch_copy((yyvsp[0].ihe)->name); }
-#line 2556 "src/compiler/internal/grammar.autogen.cc"
-    break;
-
-  case 17: /* $@1: %empty  */
-#line 282 "src/compiler/internal/grammar.y"
-                                  { (yyvsp[-2].number) = rule_func_type((yyvsp[-2].number), (yyvsp[-1].number), (yyvsp[0].string)); }
-#line 2562 "src/compiler/internal/grammar.autogen.cc"
-    break;
-
-  case 18: /* @2: %empty  */
-#line 283 "src/compiler/internal/grammar.y"
-                                  { (yyval.number) = rule_func_proto((yyvsp[-6].number), (yyvsp[-5].number), &(yyvsp[-4].string), (yyvsp[-1].argument)); }
 #line 2568 "src/compiler/internal/grammar.autogen.cc"
     break;
 
-  case 19: /* function: type optional_star identifier $@1 '(' argument ')' @2 block_or_semi  */
-#line 284 "src/compiler/internal/grammar.y"
-                                  { rule_func(&(yyval.node), (yyvsp[-8].number), (yyvsp[-7].number), (yyvsp[-6].string), (yyvsp[-3].argument), &(yyvsp[-1].number), &(yyvsp[0].node)); }
+  case 13: /* block_or_semi: ';'  */
+#line 282 "src/compiler/internal/grammar.y"
+          { (yyval.node) = 0; }
 #line 2574 "src/compiler/internal/grammar.autogen.cc"
     break;
 
+  case 14: /* block_or_semi: error  */
+#line 283 "src/compiler/internal/grammar.y"
+          { (yyval.node) = 0; }
+#line 2580 "src/compiler/internal/grammar.autogen.cc"
+    break;
+
+  case 15: /* identifier: L_DEFINED_NAME  */
+#line 287 "src/compiler/internal/grammar.y"
+                                  { (yyval.string) = scratch_copy((yyvsp[0].ihe)->name); }
+#line 2586 "src/compiler/internal/grammar.autogen.cc"
+    break;
+
+  case 17: /* $@1: %empty  */
+#line 292 "src/compiler/internal/grammar.y"
+                                  { (yyvsp[-2].number) = rule_func_type((yyvsp[-2].number), (yyvsp[-1].number), (yyvsp[0].string)); }
+#line 2592 "src/compiler/internal/grammar.autogen.cc"
+    break;
+
+  case 18: /* @2: %empty  */
+#line 293 "src/compiler/internal/grammar.y"
+                                  { (yyval.number) = rule_func_proto((yyvsp[-6].number), (yyvsp[-5].number), &(yyvsp[-4].string), (yyvsp[-1].argument)); }
+#line 2598 "src/compiler/internal/grammar.autogen.cc"
+    break;
+
+  case 19: /* function: type optional_star identifier $@1 '(' argument ')' @2 block_or_semi  */
+#line 294 "src/compiler/internal/grammar.y"
+                                  { rule_func(&(yyval.node), (yyvsp[-8].number), (yyvsp[-7].number), (yyvsp[-6].string), (yyvsp[-3].argument), &(yyvsp[-1].number), &(yyvsp[0].node)); }
+#line 2604 "src/compiler/internal/grammar.autogen.cc"
+    break;
+
   case 21: /* def: type name_list ';'  */
-#line 290 "src/compiler/internal/grammar.y"
+#line 300 "src/compiler/internal/grammar.y"
                                   {
                                     if (!((yyvsp[-2].number) & ~(DECL_MODS))) {
                                       /* A typeless declaration right after a class body is
@@ -2598,11 +2628,11 @@ yyreduce:
                                     release_local_names(0);
                                     (yyval.node) = 0;
                                   }
-#line 2602 "src/compiler/internal/grammar.autogen.cc"
+#line 2632 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 25: /* modifier_change: type_modifier_list ':'  */
-#line 320 "src/compiler/internal/grammar.y"
+#line 330 "src/compiler/internal/grammar.y"
                                   {
                                     if (!(yyvsp[-1].number))
                                       yyerror("modifier list may not be empty.");
@@ -2616,11 +2646,11 @@ yyreduce:
                                     global_modifiers = (yyvsp[-1].number);
                                     (yyval.node) = 0;
                                   }
-#line 2620 "src/compiler/internal/grammar.autogen.cc"
+#line 2650 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 26: /* member_name: optional_star identifier  */
-#line 337 "src/compiler/internal/grammar.y"
+#line 347 "src/compiler/internal/grammar.y"
                                   {
                                     /* At this point, the current_type here is only a basic_type */
                                     /* and cannot be unused yet - Sym */
@@ -2630,48 +2660,48 @@ yyreduce:
                                     add_local_name((yyvsp[0].string), current_type | (yyvsp[-1].number));
                                     scratch_free((yyvsp[0].string));
                                   }
-#line 2634 "src/compiler/internal/grammar.autogen.cc"
+#line 2664 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 30: /* $@3: %empty  */
-#line 355 "src/compiler/internal/grammar.y"
+#line 365 "src/compiler/internal/grammar.y"
                            { current_type = (yyvsp[0].number); }
-#line 2640 "src/compiler/internal/grammar.autogen.cc"
+#line 2670 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 32: /* @4: %empty  */
-#line 360 "src/compiler/internal/grammar.y"
+#line 370 "src/compiler/internal/grammar.y"
                                              { (yyvsp[-2].ihe) = rule_define_class(&(yyval.number), (yyvsp[-1].string)); }
-#line 2646 "src/compiler/internal/grammar.autogen.cc"
+#line 2676 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 33: /* type_decl: type_modifier_list L_CLASS identifier '{' @4 member_list '}'  */
-#line 361 "src/compiler/internal/grammar.y"
+#line 371 "src/compiler/internal/grammar.y"
                                              { rule_define_class_members((yyvsp[-5].ihe), (yyvsp[-2].number)); (yyval.node) = 0; }
-#line 2652 "src/compiler/internal/grammar.autogen.cc"
+#line 2682 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 35: /* new_local_name: L_DEFINED_NAME  */
-#line 367 "src/compiler/internal/grammar.y"
+#line 377 "src/compiler/internal/grammar.y"
                                             {
                                               if ((yyvsp[0].ihe)->dn.local_num != -1) {
                                                 yyerror("Illegal to redeclare local name '%s'", (yyvsp[0].ihe)->name);
                                               }
                                               (yyval.string) = scratch_copy((yyvsp[0].ihe)->name);
                                             }
-#line 2663 "src/compiler/internal/grammar.autogen.cc"
+#line 2693 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 37: /* atomic_type: L_PROMISE  */
-#line 378 "src/compiler/internal/grammar.y"
+#line 388 "src/compiler/internal/grammar.y"
                                             {
                                               (yyval.number) = promise_of_type(TYPE_ANY);
                                             }
-#line 2671 "src/compiler/internal/grammar.autogen.cc"
+#line 2701 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 38: /* atomic_type: L_PROMISE '<' basic_type optional_star L_ORDER  */
-#line 382 "src/compiler/internal/grammar.y"
+#line 392 "src/compiler/internal/grammar.y"
                                             {
                                               if ((yyvsp[0].number) != F_GT) {
                                                 yyerror("Expected '>' after promise payload type.");
@@ -2680,11 +2710,11 @@ yyreduce:
                                                 (yyval.number) = promise_of_type((yyvsp[-2].number) | (yyvsp[-1].number));
                                               }
                                             }
-#line 2684 "src/compiler/internal/grammar.autogen.cc"
+#line 2714 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 39: /* atomic_type: L_CLASS L_DEFINED_NAME  */
-#line 391 "src/compiler/internal/grammar.y"
+#line 401 "src/compiler/internal/grammar.y"
                                             {
                                               if ((yyvsp[0].ihe)->dn.class_num == -1) {
                                                 yyerror("Undefined class '%s'", (yyvsp[0].ihe)->name);
@@ -2693,44 +2723,44 @@ yyreduce:
                                                 (yyval.number) = (yyvsp[0].ihe)->dn.class_num | TYPE_MOD_CLASS;
                                               }
                                             }
-#line 2697 "src/compiler/internal/grammar.autogen.cc"
+#line 2727 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 40: /* atomic_type: L_CLASS L_IDENTIFIER  */
-#line 400 "src/compiler/internal/grammar.y"
+#line 410 "src/compiler/internal/grammar.y"
                                             {
                                               yyerror("Undefined class '%s'", (yyvsp[0].string));
                                               (yyval.number) = TYPE_ANY;
                                             }
-#line 2706 "src/compiler/internal/grammar.autogen.cc"
+#line 2736 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 42: /* opt_atomic_type: %empty  */
-#line 408 "src/compiler/internal/grammar.y"
+#line 418 "src/compiler/internal/grammar.y"
                         { (yyval.number) = TYPE_ANY; }
-#line 2712 "src/compiler/internal/grammar.autogen.cc"
+#line 2742 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 44: /* basic_type: opt_atomic_type L_ARRAY  */
-#line 413 "src/compiler/internal/grammar.y"
+#line 423 "src/compiler/internal/grammar.y"
                             { (yyval.number) = (yyvsp[-1].number) | TYPE_MOD_ARRAY; }
-#line 2718 "src/compiler/internal/grammar.autogen.cc"
+#line 2748 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 46: /* arg_type: basic_type ref  */
-#line 418 "src/compiler/internal/grammar.y"
+#line 428 "src/compiler/internal/grammar.y"
                    { (yyval.number) = (yyvsp[-1].number) | LOCAL_MOD_REF; }
-#line 2724 "src/compiler/internal/grammar.autogen.cc"
+#line 2754 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 47: /* optional_default_arg_value: %empty  */
-#line 422 "src/compiler/internal/grammar.y"
+#line 432 "src/compiler/internal/grammar.y"
          { (yyval.node) = 0; }
-#line 2730 "src/compiler/internal/grammar.autogen.cc"
+#line 2760 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 48: /* optional_default_arg_value: ':' L_FUNCTION_OPEN comma_expr ':' ')'  */
-#line 423 "src/compiler/internal/grammar.y"
+#line 433 "src/compiler/internal/grammar.y"
                                           {
     if (CONFIG_INT(__RC_WOMBLES__)) {
         if(*(outp-2) != ':') {
@@ -2750,21 +2780,21 @@ yyreduce:
     (yyval.node)->v.number = FP_FUNCTIONAL + 0 /* args */;
     pop_function_context();
 }
-#line 2754 "src/compiler/internal/grammar.autogen.cc"
+#line 2784 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 49: /* new_arg: arg_type optional_star  */
-#line 445 "src/compiler/internal/grammar.y"
+#line 455 "src/compiler/internal/grammar.y"
                                               {
                                                 (yyval.number) = (yyvsp[-1].number) | (yyvsp[0].number);
                                                 if ((yyvsp[-1].number) != TYPE_VOID)
                                                   add_local_name("", (yyvsp[-1].number) | (yyvsp[0].number));
                                               }
-#line 2764 "src/compiler/internal/grammar.autogen.cc"
+#line 2794 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 50: /* new_arg: arg_type optional_star new_local_name optional_default_arg_value  */
-#line 451 "src/compiler/internal/grammar.y"
+#line 461 "src/compiler/internal/grammar.y"
                                               {
                                                 if ((yyvsp[-3].number) == TYPE_VOID)
                                                   yyerror("Illegal to declare argument of type void.");
@@ -2772,11 +2802,11 @@ yyreduce:
                                                 scratch_free((yyvsp[-1].string));
                                                 (yyval.number) = (yyvsp[-3].number) | (yyvsp[-2].number);
                                               }
-#line 2776 "src/compiler/internal/grammar.autogen.cc"
+#line 2806 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 51: /* new_arg: new_local_name  */
-#line 459 "src/compiler/internal/grammar.y"
+#line 469 "src/compiler/internal/grammar.y"
                                               {
                                                 if (exact_types) {
                                                   yyerror("Missing type for argument");
@@ -2785,20 +2815,20 @@ yyreduce:
                                                 scratch_free((yyvsp[0].string));
                                                 (yyval.number) = TYPE_ANY;
                                               }
-#line 2789 "src/compiler/internal/grammar.autogen.cc"
+#line 2819 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 52: /* argument: %empty  */
-#line 471 "src/compiler/internal/grammar.y"
+#line 481 "src/compiler/internal/grammar.y"
             {
       (yyval.argument).num_arg = 0;
       (yyval.argument).flags = 0;
     }
-#line 2798 "src/compiler/internal/grammar.autogen.cc"
+#line 2828 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 54: /* argument: argument_list L_DOT_DOT_DOT  */
-#line 477 "src/compiler/internal/grammar.y"
+#line 487 "src/compiler/internal/grammar.y"
     {
       // #1247 A-2 (upstream grammar_rules_types.cc): '...' needs a preceding
       // named parameter; with none (e.g. `foo(void ...)`) max_num_locals is 0
@@ -2822,11 +2852,11 @@ yyreduce:
           yywarn("Variable to hold remainder of arguments should be an array.");
       }
     }
-#line 2826 "src/compiler/internal/grammar.autogen.cc"
+#line 2856 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 55: /* argument_list: new_arg  */
-#line 504 "src/compiler/internal/grammar.y"
+#line 514 "src/compiler/internal/grammar.y"
     {
       if (((yyvsp[0].number) & TYPE_MASK) == TYPE_VOID && !((yyvsp[0].number) & TYPE_MOD_CLASS)) {
         if ((yyvsp[0].number) & ~TYPE_MASK)
@@ -2837,11 +2867,11 @@ yyreduce:
       }
       (yyval.argument).flags = 0;
     }
-#line 2841 "src/compiler/internal/grammar.autogen.cc"
+#line 2871 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 56: /* argument_list: argument_list ',' new_arg  */
-#line 515 "src/compiler/internal/grammar.y"
+#line 525 "src/compiler/internal/grammar.y"
     {
       if (!(yyval.argument).num_arg)    /* first arg was void w/no name */
         yyerror("argument of type void must be the only argument.");
@@ -2851,19 +2881,19 @@ yyreduce:
       (yyval.argument) = (yyvsp[-2].argument);
       (yyval.argument).num_arg++;
     }
-#line 2855 "src/compiler/internal/grammar.autogen.cc"
+#line 2885 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 57: /* type_modifier_list: %empty  */
-#line 528 "src/compiler/internal/grammar.y"
+#line 538 "src/compiler/internal/grammar.y"
             {
       (yyval.number) = 0;
     }
-#line 2863 "src/compiler/internal/grammar.autogen.cc"
+#line 2893 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 58: /* type_modifier_list: L_TYPE_MODIFIER type_modifier_list  */
-#line 532 "src/compiler/internal/grammar.y"
+#line 542 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = (yyvsp[-1].number) | (yyvsp[0].number);
       int acc_mod = (yyval.number) & DECL_ACCESS;
@@ -2877,36 +2907,36 @@ yyreduce:
       }
 #endif
     }
-#line 2881 "src/compiler/internal/grammar.autogen.cc"
+#line 2911 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 59: /* type: type_modifier_list opt_basic_type  */
-#line 549 "src/compiler/internal/grammar.y"
+#line 559 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = PACK_TYPE_MODS((yyvsp[-1].number)) | (yyvsp[0].number);
       current_type = (yyval.number);
     }
-#line 2890 "src/compiler/internal/grammar.autogen.cc"
+#line 2920 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 60: /* cast: '(' basic_type optional_star ')'  */
-#line 557 "src/compiler/internal/grammar.y"
+#line 567 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = (yyvsp[-2].number) | (yyvsp[-1].number);
     }
-#line 2898 "src/compiler/internal/grammar.autogen.cc"
+#line 2928 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 62: /* opt_basic_type: %empty  */
-#line 565 "src/compiler/internal/grammar.y"
+#line 575 "src/compiler/internal/grammar.y"
             {
       (yyval.number) = TYPE_UNKNOWN;
     }
-#line 2906 "src/compiler/internal/grammar.autogen.cc"
+#line 2936 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 65: /* new_name: optional_star identifier  */
-#line 577 "src/compiler/internal/grammar.y"
+#line 587 "src/compiler/internal/grammar.y"
     {
       if (PACKED_TYPE_MODS(current_type) & FUNC_VARARGS){
         yyerror("Illegal to declare varargs variable.");
@@ -2939,11 +2969,11 @@ yyreduce:
       }
       scratch_free((yyvsp[0].string));
     }
-#line 2943 "src/compiler/internal/grammar.autogen.cc"
+#line 2973 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 66: /* new_name: optional_star identifier L_ASSIGN expr0  */
-#line 610 "src/compiler/internal/grammar.y"
+#line 620 "src/compiler/internal/grammar.y"
     {
       parse_node_t *expr, *newnode;
       int type;
@@ -2995,17 +3025,17 @@ yyreduce:
           newnode, expr);
       scratch_free((yyvsp[-2].string));
     }
-#line 2999 "src/compiler/internal/grammar.autogen.cc"
+#line 3029 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 67: /* @5: %empty  */
-#line 665 "src/compiler/internal/grammar.y"
+#line 675 "src/compiler/internal/grammar.y"
     { (yyval.number) = current_number_of_locals; }
-#line 3005 "src/compiler/internal/grammar.autogen.cc"
+#line 3035 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 68: /* block: '{' @5 block_statements '}'  */
-#line 667 "src/compiler/internal/grammar.y"
+#line 677 "src/compiler/internal/grammar.y"
     {
       (yyval.decl).node = (yyvsp[-1].decl).node;
       (yyval.decl).num = current_number_of_locals - (yyvsp[-2].number);  /* calculate locals declared in this block */
@@ -3013,20 +3043,20 @@ yyreduce:
       // restoration action runs. Never pass a negative count to pop_n_locals.
       if ((yyval.decl).num < 0) (yyval.decl).num = 0;
     }
-#line 3017 "src/compiler/internal/grammar.autogen.cc"
+#line 3047 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 72: /* local_declarations: %empty  */
-#line 680 "src/compiler/internal/grammar.y"
+#line 690 "src/compiler/internal/grammar.y"
             {
       (yyval.decl).node = 0;
       (yyval.decl).num = 0;
     }
-#line 3026 "src/compiler/internal/grammar.autogen.cc"
+#line 3056 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 73: /* $@6: %empty  */
-#line 685 "src/compiler/internal/grammar.y"
+#line 695 "src/compiler/internal/grammar.y"
     {
       if ((yyvsp[0].number) == TYPE_VOID)
         yyerror("Illegal to declare local variable of type void.");
@@ -3035,22 +3065,22 @@ yyreduce:
        */
       current_type = (yyvsp[0].number);
     }
-#line 3039 "src/compiler/internal/grammar.autogen.cc"
+#line 3069 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 74: /* local_declarations: local_declarations basic_type $@6 local_name_list ';'  */
-#line 694 "src/compiler/internal/grammar.y"
+#line 704 "src/compiler/internal/grammar.y"
     {
       if ((yyvsp[-4].decl).node && (yyvsp[-1].decl).node) {
         CREATE_STATEMENTS((yyval.decl).node, (yyvsp[-4].decl).node, (yyvsp[-1].decl).node);
       } else (yyval.decl).node = ((yyvsp[-4].decl).node ? (yyvsp[-4].decl).node : (yyvsp[-1].decl).node);
       (yyval.decl).num = (yyvsp[-4].decl).num + (yyvsp[-1].decl).num;
     }
-#line 3050 "src/compiler/internal/grammar.autogen.cc"
+#line 3080 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 75: /* new_local_def: optional_star new_local_name  */
-#line 704 "src/compiler/internal/grammar.y"
+#line 714 "src/compiler/internal/grammar.y"
     {
       if (current_type & LOCAL_MOD_REF) {
         yyerror("Illegal to declare local variable as reference");
@@ -3068,11 +3098,11 @@ yyreduce:
 
       scratch_free((yyvsp[0].string));
     }
-#line 3072 "src/compiler/internal/grammar.autogen.cc"
+#line 3102 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 76: /* new_local_def: optional_star new_local_name L_ASSIGN expr0  */
-#line 722 "src/compiler/internal/grammar.y"
+#line 732 "src/compiler/internal/grammar.y"
     {
       int type = (current_type | (yyvsp[-3].number)) & ~DECL_MODS;
 
@@ -3103,11 +3133,11 @@ yyreduce:
           add_local_name((yyvsp[-2].string), current_type | (yyvsp[-3].number) | LOCAL_MOD_UNUSED));
       scratch_free((yyvsp[-2].string));
     }
-#line 3107 "src/compiler/internal/grammar.autogen.cc"
+#line 3137 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 77: /* single_new_local_def: arg_type optional_star new_local_name  */
-#line 756 "src/compiler/internal/grammar.y"
+#line 766 "src/compiler/internal/grammar.y"
     {
       if ((yyvsp[-2].number) == TYPE_VOID)
         yyerror("Illegal to declare local variable of type void.");
@@ -3115,11 +3145,11 @@ yyreduce:
       (yyval.number) = add_local_name((yyvsp[0].string), (yyvsp[-2].number) | (yyvsp[-1].number));
       scratch_free((yyvsp[0].string));
     }
-#line 3119 "src/compiler/internal/grammar.autogen.cc"
+#line 3149 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 78: /* single_new_local_def_with_init: single_new_local_def L_ASSIGN expr0  */
-#line 767 "src/compiler/internal/grammar.y"
+#line 777 "src/compiler/internal/grammar.y"
     {
       int type = type_of_locals_ptr[(yyvsp[-2].number)];
 
@@ -3148,90 +3178,90 @@ yyreduce:
       CREATE_BINARY_OP((yyval.node), F_ASSIGN, 0, (yyvsp[0].node), 0);
       CREATE_OPCODE_1((yyval.node)->r.expr, F_LOCAL_LVALUE, 0, (yyvsp[-2].number));
     }
-#line 3152 "src/compiler/internal/grammar.autogen.cc"
+#line 3182 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 79: /* local_name_list: new_local_def  */
-#line 799 "src/compiler/internal/grammar.y"
+#line 809 "src/compiler/internal/grammar.y"
     {
       (yyval.decl).node = (yyvsp[0].node);
       (yyval.decl).num = 1;
     }
-#line 3161 "src/compiler/internal/grammar.autogen.cc"
+#line 3191 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 80: /* local_name_list: new_local_def ',' local_name_list  */
-#line 804 "src/compiler/internal/grammar.y"
+#line 814 "src/compiler/internal/grammar.y"
     {
       if ((yyvsp[-2].node) && (yyvsp[0].decl).node) {
         CREATE_STATEMENTS((yyval.decl).node, (yyvsp[-2].node), (yyvsp[0].decl).node);
       } else (yyval.decl).node = ((yyvsp[-2].node) ? (yyvsp[-2].node) : (yyvsp[0].decl).node);
       (yyval.decl).num = 1 + (yyvsp[0].decl).num;
     }
-#line 3172 "src/compiler/internal/grammar.autogen.cc"
+#line 3202 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 81: /* $@7: %empty  */
-#line 814 "src/compiler/internal/grammar.y"
+#line 824 "src/compiler/internal/grammar.y"
     {
       if ((yyvsp[0].number) == TYPE_VOID)
         yyerror("Illegal to declare local variable of type void.");
       current_type = (yyvsp[0].number);
     }
-#line 3182 "src/compiler/internal/grammar.autogen.cc"
+#line 3212 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 82: /* local_declaration_statement: basic_type $@7 local_name_list ';'  */
-#line 820 "src/compiler/internal/grammar.y"
+#line 830 "src/compiler/internal/grammar.y"
     {
       (yyval.decl).node = (yyvsp[-1].decl).node;
       (yyval.decl).num = (yyvsp[-1].decl).num;
     }
-#line 3191 "src/compiler/internal/grammar.autogen.cc"
+#line 3221 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 83: /* block_statements: %empty  */
-#line 828 "src/compiler/internal/grammar.y"
+#line 838 "src/compiler/internal/grammar.y"
             {
       (yyval.decl).node = 0;
       (yyval.decl).num = 0;
     }
-#line 3200 "src/compiler/internal/grammar.autogen.cc"
+#line 3230 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 84: /* block_statements: statement block_statements  */
-#line 833 "src/compiler/internal/grammar.y"
+#line 843 "src/compiler/internal/grammar.y"
     {
       if ((yyvsp[-1].node) && (yyvsp[0].decl).node) {
         CREATE_STATEMENTS((yyval.decl).node, (yyvsp[-1].node), (yyvsp[0].decl).node);
       } else (yyval.decl).node = ((yyvsp[-1].node) ? (yyvsp[-1].node) : (yyvsp[0].decl).node);
       (yyval.decl).num = (yyvsp[0].decl).num;
     }
-#line 3211 "src/compiler/internal/grammar.autogen.cc"
+#line 3241 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 85: /* block_statements: local_declaration_statement block_statements  */
-#line 840 "src/compiler/internal/grammar.y"
+#line 850 "src/compiler/internal/grammar.y"
     {
       if ((yyvsp[-1].decl).node && (yyvsp[0].decl).node) {
         CREATE_STATEMENTS((yyval.decl).node, (yyvsp[-1].decl).node, (yyvsp[0].decl).node);
       } else (yyval.decl).node = ((yyvsp[-1].decl).node ? (yyvsp[-1].decl).node : (yyvsp[0].decl).node);
       (yyval.decl).num = (yyvsp[-1].decl).num + (yyvsp[0].decl).num;
     }
-#line 3222 "src/compiler/internal/grammar.autogen.cc"
+#line 3252 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 86: /* block_statements: error ';' block_statements  */
-#line 847 "src/compiler/internal/grammar.y"
+#line 857 "src/compiler/internal/grammar.y"
     {
       (yyval.decl).node = (yyvsp[0].decl).node;
       (yyval.decl).num = (yyvsp[0].decl).num;
     }
-#line 3231 "src/compiler/internal/grammar.autogen.cc"
+#line 3261 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 87: /* statement: comma_expr ';'  */
-#line 855 "src/compiler/internal/grammar.y"
+#line 865 "src/compiler/internal/grammar.y"
     {
       (yyval.node) = pop_value((yyvsp[-1].node));
 #ifdef DEBUG
@@ -3243,28 +3273,28 @@ yyreduce:
       }
 #endif
     }
-#line 3247 "src/compiler/internal/grammar.autogen.cc"
+#line 3277 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 93: /* statement: decl_block  */
-#line 872 "src/compiler/internal/grammar.y"
+#line 882 "src/compiler/internal/grammar.y"
     {
       (yyval.node) = (yyvsp[0].decl).node;
       pop_n_locals((yyvsp[0].decl).num);
     }
-#line 3256 "src/compiler/internal/grammar.autogen.cc"
+#line 3286 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 94: /* statement: ';'  */
-#line 877 "src/compiler/internal/grammar.y"
+#line 887 "src/compiler/internal/grammar.y"
     {
       (yyval.node) = 0;
     }
-#line 3264 "src/compiler/internal/grammar.autogen.cc"
+#line 3294 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 95: /* statement: L_BREAK ';'  */
-#line 881 "src/compiler/internal/grammar.y"
+#line 891 "src/compiler/internal/grammar.y"
     {
       if (context & SPECIAL_CONTEXT) {
         yyerror("Cannot break out of catch { } or time_expression { }");
@@ -3286,11 +3316,11 @@ yyreduce:
             (yyval.node) = 0;
           }
     }
-#line 3290 "src/compiler/internal/grammar.autogen.cc"
+#line 3320 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 96: /* statement: L_CONTINUE ';'  */
-#line 903 "src/compiler/internal/grammar.y"
+#line 913 "src/compiler/internal/grammar.y"
     {
       if (context & SPECIAL_CONTEXT)
         yyerror("Cannot continue out of catch { } or time_expression { }");
@@ -3299,57 +3329,57 @@ yyreduce:
           yyerror("continue statement outside loop");
       CREATE_CONTROL_JUMP((yyval.node), CJ_CONTINUE);
     }
-#line 3303 "src/compiler/internal/grammar.autogen.cc"
+#line 3333 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 97: /* $@8: %empty  */
-#line 915 "src/compiler/internal/grammar.y"
+#line 925 "src/compiler/internal/grammar.y"
     {
       (yyvsp[-3].number) = context;
       context = LOOP_CONTEXT | (context & NO_SUSPEND_CONTEXT);
     }
-#line 3312 "src/compiler/internal/grammar.autogen.cc"
+#line 3342 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 98: /* while: L_WHILE '(' comma_expr ')' $@8 statement  */
-#line 920 "src/compiler/internal/grammar.y"
+#line 930 "src/compiler/internal/grammar.y"
     {
       CREATE_LOOP((yyval.node), 1, (yyvsp[0].node), 0, optimize_loop_test((yyvsp[-3].node)));
       context = (yyvsp[-5].number);
     }
-#line 3321 "src/compiler/internal/grammar.autogen.cc"
+#line 3351 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 99: /* $@9: %empty  */
-#line 928 "src/compiler/internal/grammar.y"
+#line 938 "src/compiler/internal/grammar.y"
     {
       (yyvsp[0].number) = context;
       context = LOOP_CONTEXT | (context & NO_SUSPEND_CONTEXT);
     }
-#line 3330 "src/compiler/internal/grammar.autogen.cc"
+#line 3360 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 100: /* do: L_DO $@9 statement L_WHILE '(' comma_expr ')' ';'  */
-#line 933 "src/compiler/internal/grammar.y"
+#line 943 "src/compiler/internal/grammar.y"
     {
       CREATE_LOOP((yyval.node), 0, (yyvsp[-5].node), 0, optimize_loop_test((yyvsp[-2].node)));
       context = (yyvsp[-7].number);
     }
-#line 3339 "src/compiler/internal/grammar.autogen.cc"
+#line 3369 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 101: /* $@10: %empty  */
-#line 941 "src/compiler/internal/grammar.y"
+#line 951 "src/compiler/internal/grammar.y"
     {
       (yyvsp[-5].decl).node = pop_value((yyvsp[-5].decl).node);
       (yyvsp[-7].number) = context;
       context = LOOP_CONTEXT | (context & NO_SUSPEND_CONTEXT);
     }
-#line 3349 "src/compiler/internal/grammar.autogen.cc"
+#line 3379 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 102: /* for: L_FOR '(' first_for_expr ';' for_expr ';' for_expr ')' $@10 statement  */
-#line 947 "src/compiler/internal/grammar.y"
+#line 957 "src/compiler/internal/grammar.y"
     {
       (yyval.decl).num = (yyvsp[-7].decl).num; /* number of declarations (0/1) */
 
@@ -3365,11 +3395,11 @@ yyreduce:
 
       context = (yyvsp[-9].number);
     }
-#line 3369 "src/compiler/internal/grammar.autogen.cc"
+#line 3399 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 103: /* foreach_var: L_DEFINED_NAME  */
-#line 966 "src/compiler/internal/grammar.y"
+#line 976 "src/compiler/internal/grammar.y"
     {
       if ((yyvsp[0].ihe)->dn.local_num != -1) {
         CREATE_OPCODE_1((yyval.decl).node, F_LOCAL_LVALUE, 0, (yyvsp[0].ihe)->dn.local_num);
@@ -3390,11 +3420,11 @@ yyreduce:
         }
       (yyval.decl).num = 0;
     }
-#line 3394 "src/compiler/internal/grammar.autogen.cc"
+#line 3424 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 104: /* foreach_var: single_new_local_def  */
-#line 987 "src/compiler/internal/grammar.y"
+#line 997 "src/compiler/internal/grammar.y"
     {
       if (type_of_locals_ptr[(yyvsp[0].number)] & LOCAL_MOD_REF) {
         CREATE_OPCODE_1((yyval.decl).node, F_REF_LVALUE, 0, (yyvsp[0].number));
@@ -3404,11 +3434,11 @@ yyreduce:
       }
       (yyval.decl).num = 1;
     }
-#line 3408 "src/compiler/internal/grammar.autogen.cc"
+#line 3438 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 105: /* foreach_var: L_IDENTIFIER  */
-#line 997 "src/compiler/internal/grammar.y"
+#line 1007 "src/compiler/internal/grammar.y"
     {
       char buf[256];
       char *end = EndOf(buf);
@@ -3422,41 +3452,41 @@ yyreduce:
       scratch_free((yyvsp[0].string));
       (yyval.decl).num = 0;
     }
-#line 3426 "src/compiler/internal/grammar.autogen.cc"
+#line 3456 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 106: /* foreach_vars: foreach_var  */
-#line 1014 "src/compiler/internal/grammar.y"
+#line 1024 "src/compiler/internal/grammar.y"
     {
       CREATE_FOREACH((yyval.decl).node, (yyvsp[0].decl).node, 0);
       (yyval.decl).num = (yyvsp[0].decl).num;
     }
-#line 3435 "src/compiler/internal/grammar.autogen.cc"
+#line 3465 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 107: /* foreach_vars: foreach_var ',' foreach_var  */
-#line 1019 "src/compiler/internal/grammar.y"
+#line 1029 "src/compiler/internal/grammar.y"
     {
       CREATE_FOREACH((yyval.decl).node, (yyvsp[-2].decl).node, (yyvsp[0].decl).node);
       (yyval.decl).num = (yyvsp[-2].decl).num + (yyvsp[0].decl).num;
       if ((yyvsp[-2].decl).node->v.number == F_REF_LVALUE)
         yyerror("Mapping key may not be a reference in foreach()");
     }
-#line 3446 "src/compiler/internal/grammar.autogen.cc"
+#line 3476 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 108: /* $@11: %empty  */
-#line 1029 "src/compiler/internal/grammar.y"
+#line 1039 "src/compiler/internal/grammar.y"
     {
       (yyvsp[-3].decl).node->v.expr = (yyvsp[-1].node);
       (yyvsp[-5].number) = context;
       context = LOOP_CONTEXT | LOOP_FOREACH | (context & NO_SUSPEND_CONTEXT);
     }
-#line 3456 "src/compiler/internal/grammar.autogen.cc"
+#line 3486 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 109: /* foreach: L_FOREACH '(' foreach_vars L_IN expr0 ')' $@11 statement  */
-#line 1035 "src/compiler/internal/grammar.y"
+#line 1045 "src/compiler/internal/grammar.y"
     {
       (yyval.decl).num = (yyvsp[-5].decl).num;
 
@@ -3466,48 +3496,48 @@ yyreduce:
 
       context = (yyvsp[-7].number);
     }
-#line 3470 "src/compiler/internal/grammar.autogen.cc"
+#line 3500 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 110: /* for_expr: %empty  */
-#line 1048 "src/compiler/internal/grammar.y"
+#line 1058 "src/compiler/internal/grammar.y"
             {
       (yyval.node) = 0;
     }
-#line 3478 "src/compiler/internal/grammar.autogen.cc"
+#line 3508 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 112: /* first_for_expr: for_expr  */
-#line 1056 "src/compiler/internal/grammar.y"
+#line 1066 "src/compiler/internal/grammar.y"
     {
       (yyval.decl).node = (yyvsp[0].node);
       (yyval.decl).num = 0;
     }
-#line 3487 "src/compiler/internal/grammar.autogen.cc"
+#line 3517 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 113: /* first_for_expr: single_new_local_def_with_init  */
-#line 1061 "src/compiler/internal/grammar.y"
+#line 1071 "src/compiler/internal/grammar.y"
     {
       (yyval.decl).node = (yyvsp[0].node);
       (yyval.decl).num = 1;
     }
-#line 3496 "src/compiler/internal/grammar.autogen.cc"
+#line 3526 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 114: /* $@12: %empty  */
-#line 1069 "src/compiler/internal/grammar.y"
+#line 1079 "src/compiler/internal/grammar.y"
     {
       (yyvsp[-3].number) = context;
       context = (context & (LOOP_CONTEXT | NO_SUSPEND_CONTEXT)) |
           SWITCH_CONTEXT;
       (yyvsp[-2].number) = mem_block[A_CASES].current_size;
     }
-#line 3507 "src/compiler/internal/grammar.autogen.cc"
+#line 3537 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 115: /* switch: L_SWITCH '(' comma_expr ')' $@12 '{' local_declarations case switch_block '}'  */
-#line 1076 "src/compiler/internal/grammar.y"
+#line 1086 "src/compiler/internal/grammar.y"
       {
         parse_node_t *node1, *node2;
 
@@ -3536,50 +3566,50 @@ yyreduce:
         (yyval.node) = node2;
         pop_n_locals((yyvsp[-3].decl).num);
       }
-#line 3540 "src/compiler/internal/grammar.autogen.cc"
+#line 3570 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 116: /* switch_block: case switch_block  */
-#line 1108 "src/compiler/internal/grammar.y"
+#line 1118 "src/compiler/internal/grammar.y"
     {
       if ((yyvsp[0].node)){
         CREATE_STATEMENTS((yyval.node), (yyvsp[-1].node), (yyvsp[0].node));
       } else (yyval.node) = (yyvsp[-1].node);
     }
-#line 3550 "src/compiler/internal/grammar.autogen.cc"
+#line 3580 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 117: /* switch_block: statement switch_block  */
-#line 1114 "src/compiler/internal/grammar.y"
+#line 1124 "src/compiler/internal/grammar.y"
     {
       if ((yyvsp[0].node)){
         CREATE_STATEMENTS((yyval.node), (yyvsp[-1].node), (yyvsp[0].node));
       } else (yyval.node) = (yyvsp[-1].node);
     }
-#line 3560 "src/compiler/internal/grammar.autogen.cc"
+#line 3590 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 118: /* switch_block: %empty  */
-#line 1120 "src/compiler/internal/grammar.y"
+#line 1130 "src/compiler/internal/grammar.y"
             {
       (yyval.node) = 0;
     }
-#line 3568 "src/compiler/internal/grammar.autogen.cc"
+#line 3598 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 119: /* case: L_CASE case_label ':'  */
-#line 1127 "src/compiler/internal/grammar.y"
+#line 1137 "src/compiler/internal/grammar.y"
     {
       (yyval.node) = (yyvsp[-1].node);
       (yyval.node)->v.expr = 0;
 
       add_to_mem_block(A_CASES, (char *)&((yyvsp[-1].node)), sizeof((yyvsp[-1].node)));
     }
-#line 3579 "src/compiler/internal/grammar.autogen.cc"
+#line 3609 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 120: /* case: L_CASE case_label L_RANGE case_label ':'  */
-#line 1134 "src/compiler/internal/grammar.y"
+#line 1144 "src/compiler/internal/grammar.y"
     {
       const bool numeric_bounds = (yyvsp[-3].node)->kind == NODE_CASE_NUMBER && (yyvsp[-1].node)->kind == NODE_CASE_NUMBER;
       if (!numeric_bounds) {
@@ -3595,11 +3625,11 @@ yyreduce:
 
       add_to_mem_block(A_CASES, (char *)&((yyvsp[-3].node)), sizeof((yyvsp[-3].node)));
     }
-#line 3599 "src/compiler/internal/grammar.autogen.cc"
+#line 3629 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 121: /* case: L_CASE case_label L_RANGE ':'  */
-#line 1150 "src/compiler/internal/grammar.y"
+#line 1160 "src/compiler/internal/grammar.y"
     {
       if ( (yyvsp[-2].node)->kind != NODE_CASE_NUMBER )
         yyerror("String case labels not allowed as range bounds");
@@ -3613,11 +3643,11 @@ yyreduce:
 
       add_to_mem_block(A_CASES, (char *)&((yyvsp[-2].node)), sizeof((yyvsp[-2].node)));
     }
-#line 3617 "src/compiler/internal/grammar.autogen.cc"
+#line 3647 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 122: /* case: L_CASE L_RANGE case_label ':'  */
-#line 1164 "src/compiler/internal/grammar.y"
+#line 1174 "src/compiler/internal/grammar.y"
     {
       if ( (yyvsp[-1].node)->kind != NODE_CASE_NUMBER )
         yyerror("String case labels not allowed as range bounds");
@@ -3630,11 +3660,11 @@ yyreduce:
 
       add_to_mem_block(A_CASES, (char *)&((yyval.node)), sizeof((yyval.node)));
     }
-#line 3634 "src/compiler/internal/grammar.autogen.cc"
+#line 3664 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 123: /* case: L_DEFAULT ':'  */
-#line 1177 "src/compiler/internal/grammar.y"
+#line 1187 "src/compiler/internal/grammar.y"
     {
       if (context & SWITCH_DEFAULT) {
         yyerror("Duplicate default");
@@ -3647,11 +3677,11 @@ yyreduce:
         context |= SWITCH_DEFAULT;
       }
     }
-#line 3651 "src/compiler/internal/grammar.autogen.cc"
+#line 3681 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 124: /* case_label: constant  */
-#line 1193 "src/compiler/internal/grammar.y"
+#line 1203 "src/compiler/internal/grammar.y"
     {
       if ((context & SWITCH_STRINGS) && (yyvsp[0].number))
         yyerror("Mixed case label list not allowed");
@@ -3665,11 +3695,11 @@ yyreduce:
       (yyval.node)->kind = NODE_CASE_NUMBER;
       (yyval.node)->r.number = (LPC_INT)(yyvsp[0].number);
     }
-#line 3669 "src/compiler/internal/grammar.autogen.cc"
+#line 3699 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 125: /* case_label: string_con1  */
-#line 1207 "src/compiler/internal/grammar.y"
+#line 1217 "src/compiler/internal/grammar.y"
     {
       POINTER_INT str;
       str = store_prog_string((yyvsp[0].string));
@@ -3681,51 +3711,51 @@ yyreduce:
       (yyval.node)->kind = NODE_CASE_STRING;
       (yyval.node)->r.number = (LPC_INT)str;
     }
-#line 3685 "src/compiler/internal/grammar.autogen.cc"
+#line 3715 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 126: /* constant: constant '|' constant  */
-#line 1222 "src/compiler/internal/grammar.y"
+#line 1232 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = (yyvsp[-2].number) | (yyvsp[0].number);
     }
-#line 3693 "src/compiler/internal/grammar.autogen.cc"
+#line 3723 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 127: /* constant: constant '^' constant  */
-#line 1226 "src/compiler/internal/grammar.y"
+#line 1236 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = (yyvsp[-2].number) ^ (yyvsp[0].number);
     }
-#line 3701 "src/compiler/internal/grammar.autogen.cc"
+#line 3731 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 128: /* constant: constant '&' constant  */
-#line 1230 "src/compiler/internal/grammar.y"
+#line 1240 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = (yyvsp[-2].number) & (yyvsp[0].number);
     }
-#line 3709 "src/compiler/internal/grammar.autogen.cc"
+#line 3739 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 129: /* constant: constant L_EQ constant  */
-#line 1234 "src/compiler/internal/grammar.y"
+#line 1244 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = (yyvsp[-2].number) == (yyvsp[0].number);
     }
-#line 3717 "src/compiler/internal/grammar.autogen.cc"
+#line 3747 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 130: /* constant: constant L_NE constant  */
-#line 1238 "src/compiler/internal/grammar.y"
+#line 1248 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = (yyvsp[-2].number) != (yyvsp[0].number);
     }
-#line 3725 "src/compiler/internal/grammar.autogen.cc"
+#line 3755 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 131: /* constant: constant L_ORDER constant  */
-#line 1242 "src/compiler/internal/grammar.y"
+#line 1252 "src/compiler/internal/grammar.y"
     {
       switch((yyvsp[-1].number)){
         case F_GE: (yyval.number) = (yyvsp[-2].number) >= (yyvsp[0].number); break;
@@ -3733,69 +3763,69 @@ yyreduce:
         case F_GT: (yyval.number) = (yyvsp[-2].number) >  (yyvsp[0].number); break;
       }
     }
-#line 3737 "src/compiler/internal/grammar.autogen.cc"
+#line 3767 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 132: /* constant: constant '<' constant  */
-#line 1250 "src/compiler/internal/grammar.y"
+#line 1260 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = (yyvsp[-2].number) < (yyvsp[0].number);
     }
-#line 3745 "src/compiler/internal/grammar.autogen.cc"
+#line 3775 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 133: /* constant: constant L_LSH constant  */
-#line 1254 "src/compiler/internal/grammar.y"
+#line 1264 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = static_cast<LPC_INT>(static_cast<uint64_t>((yyvsp[-2].number)) << ((yyvsp[0].number) & 63));
     }
-#line 3753 "src/compiler/internal/grammar.autogen.cc"
+#line 3783 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 134: /* constant: constant L_RSH constant  */
-#line 1258 "src/compiler/internal/grammar.y"
+#line 1268 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = (yyvsp[-2].number) >> ((yyvsp[0].number) & 63);
     }
-#line 3761 "src/compiler/internal/grammar.autogen.cc"
+#line 3791 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 135: /* constant: constant '+' constant  */
-#line 1262 "src/compiler/internal/grammar.y"
+#line 1272 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = (yyvsp[-2].number) + (yyvsp[0].number);
     }
-#line 3769 "src/compiler/internal/grammar.autogen.cc"
+#line 3799 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 136: /* constant: constant '-' constant  */
-#line 1266 "src/compiler/internal/grammar.y"
+#line 1276 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = (yyvsp[-2].number) - (yyvsp[0].number);
     }
-#line 3777 "src/compiler/internal/grammar.autogen.cc"
+#line 3807 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 137: /* constant: constant '*' constant  */
-#line 1270 "src/compiler/internal/grammar.y"
+#line 1280 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = (yyvsp[-2].number) * (yyvsp[0].number);
     }
-#line 3785 "src/compiler/internal/grammar.autogen.cc"
+#line 3815 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 138: /* constant: constant '%' constant  */
-#line 1274 "src/compiler/internal/grammar.y"
+#line 1284 "src/compiler/internal/grammar.y"
     {
       if (!(yyvsp[0].number)) { yyerror("Modulo by zero"); (yyval.number) = 0; }
       else if ((yyvsp[0].number) == -1) { (yyval.number) = 0; }  // #1247 A-S2: INT_MIN % -1 == 0, direct compute traps
       else (yyval.number) = (yyvsp[-2].number) % (yyvsp[0].number);
     }
-#line 3795 "src/compiler/internal/grammar.autogen.cc"
+#line 3825 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 139: /* constant: constant '/' constant  */
-#line 1280 "src/compiler/internal/grammar.y"
+#line 1290 "src/compiler/internal/grammar.y"
     {
       if (!(yyvsp[0].number)) { yyerror("Division by zero"); (yyval.number) = 0; }
       // #1247 A-S2 (upstream grammar_rules_exprs.cc): INT_MIN / -1 traps
@@ -3804,67 +3834,67 @@ yyreduce:
       else if ((yyvsp[0].number) == -1) (yyval.number) = (LPC_INT)(0ULL - (uint64_t)(yyvsp[-2].number));
       else (yyval.number) = (yyvsp[-2].number) / (yyvsp[0].number);
     }
-#line 3808 "src/compiler/internal/grammar.autogen.cc"
+#line 3838 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 140: /* constant: '(' constant ')'  */
-#line 1289 "src/compiler/internal/grammar.y"
+#line 1299 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = (yyvsp[-1].number);
     }
-#line 3816 "src/compiler/internal/grammar.autogen.cc"
+#line 3846 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 141: /* constant: L_NUMBER  */
-#line 1293 "src/compiler/internal/grammar.y"
+#line 1303 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = (yyvsp[0].number);
     }
-#line 3824 "src/compiler/internal/grammar.autogen.cc"
+#line 3854 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 142: /* constant: '-' L_NUMBER  */
-#line 1297 "src/compiler/internal/grammar.y"
+#line 1307 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = -(yyvsp[0].number);
     }
-#line 3832 "src/compiler/internal/grammar.autogen.cc"
+#line 3862 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 143: /* constant: L_NOT L_NUMBER  */
-#line 1301 "src/compiler/internal/grammar.y"
+#line 1311 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = !(yyvsp[0].number);
     }
-#line 3840 "src/compiler/internal/grammar.autogen.cc"
+#line 3870 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 144: /* constant: '~' L_NUMBER  */
-#line 1305 "src/compiler/internal/grammar.y"
+#line 1315 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = ~(yyvsp[0].number);
     }
-#line 3848 "src/compiler/internal/grammar.autogen.cc"
+#line 3878 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 145: /* comma_expr: expr0  */
-#line 1312 "src/compiler/internal/grammar.y"
+#line 1322 "src/compiler/internal/grammar.y"
     {
       (yyval.node) = (yyvsp[0].node);
     }
-#line 3856 "src/compiler/internal/grammar.autogen.cc"
+#line 3886 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 146: /* comma_expr: comma_expr ',' expr0  */
-#line 1316 "src/compiler/internal/grammar.y"
+#line 1326 "src/compiler/internal/grammar.y"
     {
       CREATE_TWO_VALUES((yyval.node), (yyvsp[0].node)->type, pop_value((yyvsp[-2].node)), (yyvsp[0].node));
     }
-#line 3864 "src/compiler/internal/grammar.autogen.cc"
+#line 3894 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 149: /* expr0: ref lvalue  */
-#line 1328 "src/compiler/internal/grammar.y"
+#line 1338 "src/compiler/internal/grammar.y"
     {
       int op;
 
@@ -3891,11 +3921,11 @@ yyreduce:
       }
       CREATE_UNARY_OP_1((yyval.node), F_MAKE_REF, TYPE_ANY, (yyvsp[0].node), op);
     }
-#line 3895 "src/compiler/internal/grammar.autogen.cc"
+#line 3925 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 150: /* expr0: lvalue L_ASSIGN expr0  */
-#line 1355 "src/compiler/internal/grammar.y"
+#line 1365 "src/compiler/internal/grammar.y"
     {
       parse_node_t *l = (yyvsp[-2].node), *r = (yyvsp[0].node);
       int opcode = (yyvsp[-1].number);
@@ -3965,20 +3995,20 @@ yyreduce:
           (yyval.node)->l.expr = do_promotions(r, l->type);
       }
     }
-#line 3969 "src/compiler/internal/grammar.autogen.cc"
+#line 3999 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 151: /* expr0: error L_ASSIGN expr0  */
-#line 1425 "src/compiler/internal/grammar.y"
+#line 1435 "src/compiler/internal/grammar.y"
     {
       yyerror("Illegal LHS");
       CREATE_ERROR((yyval.node));
     }
-#line 3978 "src/compiler/internal/grammar.autogen.cc"
+#line 4008 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 152: /* expr0: expr0 '?' expr0 ':' expr0  */
-#line 1430 "src/compiler/internal/grammar.y"
+#line 1440 "src/compiler/internal/grammar.y"
     {
       parse_node_t *p1 = (yyvsp[-2].node), *p2 = (yyvsp[0].node);
 
@@ -4002,41 +4032,41 @@ yyreduce:
       }
       (yyval.node)->type = ((p1->type == p2->type) ? p1->type : TYPE_ANY);
     }
-#line 4006 "src/compiler/internal/grammar.autogen.cc"
+#line 4036 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 153: /* expr0: expr0 L_QUESTION_QUESTION expr0  */
-#line 1454 "src/compiler/internal/grammar.y"
+#line 1464 "src/compiler/internal/grammar.y"
     {
       /* Nullish coalescing: left ?? right
        * Return left if defined, otherwise return right */
       CREATE_NULLISH((yyval.node), (yyvsp[-2].node), (yyvsp[0].node));
     }
-#line 4016 "src/compiler/internal/grammar.autogen.cc"
+#line 4046 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 154: /* expr0: expr0 L_LOR expr0  */
-#line 1460 "src/compiler/internal/grammar.y"
+#line 1470 "src/compiler/internal/grammar.y"
     {
       CREATE_LAND_LOR((yyval.node), F_LOR, (yyvsp[-2].node), (yyvsp[0].node));
       if (IS_NODE((yyvsp[-2].node), NODE_LAND_LOR, F_LOR))
         (yyvsp[-2].node)->kind = NODE_BRANCH_LINK;
     }
-#line 4026 "src/compiler/internal/grammar.autogen.cc"
+#line 4056 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 155: /* expr0: expr0 L_LAND expr0  */
-#line 1466 "src/compiler/internal/grammar.y"
+#line 1476 "src/compiler/internal/grammar.y"
     {
       CREATE_LAND_LOR((yyval.node), F_LAND, (yyvsp[-2].node), (yyvsp[0].node));
       if (IS_NODE((yyvsp[-2].node), NODE_LAND_LOR, F_LAND))
         (yyvsp[-2].node)->kind = NODE_BRANCH_LINK;
     }
-#line 4036 "src/compiler/internal/grammar.autogen.cc"
+#line 4066 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 156: /* expr0: expr0 '|' expr0  */
-#line 1472 "src/compiler/internal/grammar.y"
+#line 1482 "src/compiler/internal/grammar.y"
     {
       int t1 = (yyvsp[-2].node)->type, t3 = (yyvsp[0].node)->type;
 
@@ -4061,19 +4091,19 @@ yyreduce:
       }
       else (yyval.node) = binary_int_op((yyvsp[-2].node), (yyvsp[0].node), F_OR, "|");
     }
-#line 4065 "src/compiler/internal/grammar.autogen.cc"
+#line 4095 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 157: /* expr0: expr0 '^' expr0  */
-#line 1497 "src/compiler/internal/grammar.y"
+#line 1507 "src/compiler/internal/grammar.y"
     {
       (yyval.node) = binary_int_op((yyvsp[-2].node), (yyvsp[0].node), F_XOR, "^");
     }
-#line 4073 "src/compiler/internal/grammar.autogen.cc"
+#line 4103 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 158: /* expr0: expr0 '&' expr0  */
-#line 1501 "src/compiler/internal/grammar.y"
+#line 1511 "src/compiler/internal/grammar.y"
     {
       int t1 = (yyvsp[-2].node)->type, t3 = (yyvsp[0].node)->type;
       if (is_boolean((yyvsp[-2].node)) && is_boolean((yyvsp[0].node)))
@@ -4096,11 +4126,11 @@ yyreduce:
         CREATE_BINARY_OP((yyval.node), F_AND, t1, (yyvsp[-2].node), (yyvsp[0].node));
       } else (yyval.node) = binary_int_op((yyvsp[-2].node), (yyvsp[0].node), F_AND, "&");
     }
-#line 4100 "src/compiler/internal/grammar.autogen.cc"
+#line 4130 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 159: /* expr0: expr0 L_EQ expr0  */
-#line 1524 "src/compiler/internal/grammar.y"
+#line 1534 "src/compiler/internal/grammar.y"
     {
       if (exact_types && !compatible_types2((yyvsp[-2].node)->type, (yyvsp[0].node)->type)){
         char buf[256];
@@ -4122,11 +4152,11 @@ yyreduce:
           CREATE_BINARY_OP((yyval.node), F_EQ, TYPE_NUMBER, (yyvsp[-2].node), (yyvsp[0].node));
         }
     }
-#line 4126 "src/compiler/internal/grammar.autogen.cc"
+#line 4156 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 160: /* expr0: expr0 L_NE expr0  */
-#line 1546 "src/compiler/internal/grammar.y"
+#line 1556 "src/compiler/internal/grammar.y"
     {
       if (exact_types && !compatible_types2((yyvsp[-2].node)->type, (yyvsp[0].node)->type)){
         char buf[256];
@@ -4140,11 +4170,11 @@ yyreduce:
       }
       CREATE_BINARY_OP((yyval.node), F_NE, TYPE_NUMBER, (yyvsp[-2].node), (yyvsp[0].node));
     }
-#line 4144 "src/compiler/internal/grammar.autogen.cc"
+#line 4174 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 161: /* expr0: expr0 L_ORDER expr0  */
-#line 1560 "src/compiler/internal/grammar.y"
+#line 1570 "src/compiler/internal/grammar.y"
     {
       if (exact_types) {
         int t1 = (yyvsp[-2].node)->type;
@@ -4188,11 +4218,11 @@ yyreduce:
       }
       CREATE_BINARY_OP((yyval.node), (yyvsp[-1].number), TYPE_NUMBER, (yyvsp[-2].node), (yyvsp[0].node));
     }
-#line 4192 "src/compiler/internal/grammar.autogen.cc"
+#line 4222 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 162: /* expr0: expr0 '<' expr0  */
-#line 1604 "src/compiler/internal/grammar.y"
+#line 1614 "src/compiler/internal/grammar.y"
     {
       if (exact_types) {
         int t1 = (yyvsp[-2].node)->type, t3 = (yyvsp[0].node)->type;
@@ -4229,27 +4259,27 @@ yyreduce:
       }
       CREATE_BINARY_OP((yyval.node), F_LT, TYPE_NUMBER, (yyvsp[-2].node), (yyvsp[0].node));
     }
-#line 4233 "src/compiler/internal/grammar.autogen.cc"
+#line 4263 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 163: /* expr0: expr0 L_LSH expr0  */
-#line 1641 "src/compiler/internal/grammar.y"
+#line 1651 "src/compiler/internal/grammar.y"
     {
       (yyval.node) = binary_int_op((yyvsp[-2].node), (yyvsp[0].node), F_LSH, "<<");
     }
-#line 4241 "src/compiler/internal/grammar.autogen.cc"
+#line 4271 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 164: /* expr0: expr0 L_RSH expr0  */
-#line 1645 "src/compiler/internal/grammar.y"
+#line 1655 "src/compiler/internal/grammar.y"
     {
       (yyval.node) = binary_int_op((yyvsp[-2].node), (yyvsp[0].node), F_RSH, ">>");
     }
-#line 4249 "src/compiler/internal/grammar.autogen.cc"
+#line 4279 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 165: /* expr0: expr0 '+' expr0  */
-#line 1649 "src/compiler/internal/grammar.y"
+#line 1659 "src/compiler/internal/grammar.y"
     {
       int result_type;
 
@@ -4419,11 +4449,11 @@ yyreduce:
           break;
       }
     }
-#line 4423 "src/compiler/internal/grammar.autogen.cc"
+#line 4453 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 166: /* expr0: expr0 '-' expr0  */
-#line 1819 "src/compiler/internal/grammar.y"
+#line 1829 "src/compiler/internal/grammar.y"
     {
       int result_type;
 
@@ -4517,11 +4547,11 @@ yyreduce:
           CREATE_BINARY_OP((yyval.node), F_SUBTRACT, result_type, (yyvsp[-2].node), (yyvsp[0].node));
       }
     }
-#line 4521 "src/compiler/internal/grammar.autogen.cc"
+#line 4551 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 167: /* expr0: expr0 '*' expr0  */
-#line 1913 "src/compiler/internal/grammar.y"
+#line 1923 "src/compiler/internal/grammar.y"
     {
       int result_type;
 
@@ -4601,19 +4631,19 @@ yyreduce:
           CREATE_BINARY_OP((yyval.node), F_MULTIPLY, result_type, (yyvsp[-2].node), (yyvsp[0].node));
       }
     }
-#line 4605 "src/compiler/internal/grammar.autogen.cc"
+#line 4635 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 168: /* expr0: expr0 '%' expr0  */
-#line 1993 "src/compiler/internal/grammar.y"
+#line 2003 "src/compiler/internal/grammar.y"
     {
       (yyval.node) = binary_int_op((yyvsp[-2].node), (yyvsp[0].node), F_MOD, "%");
     }
-#line 4613 "src/compiler/internal/grammar.autogen.cc"
+#line 4643 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 169: /* expr0: expr0 '/' expr0  */
-#line 1997 "src/compiler/internal/grammar.y"
+#line 2007 "src/compiler/internal/grammar.y"
     {
       int result_type;
 
@@ -4715,11 +4745,11 @@ yyreduce:
           CREATE_BINARY_OP((yyval.node), F_DIVIDE, result_type, (yyvsp[-2].node), (yyvsp[0].node));
       }
     }
-#line 4719 "src/compiler/internal/grammar.autogen.cc"
+#line 4749 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 170: /* expr0: cast expr0  */
-#line 2099 "src/compiler/internal/grammar.y"
+#line 2109 "src/compiler/internal/grammar.y"
     {
       (yyval.node) = (yyvsp[0].node);
       (yyval.node)->type = (yyvsp[-1].number);
@@ -4740,11 +4770,11 @@ yyreduce:
         yyerror("%s", buf);
       }
     }
-#line 4744 "src/compiler/internal/grammar.autogen.cc"
+#line 4774 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 171: /* expr0: L_INC lvalue  */
-#line 2120 "src/compiler/internal/grammar.y"
+#line 2130 "src/compiler/internal/grammar.y"
     {
       CREATE_UNARY_OP((yyval.node), F_PRE_INC, 0, (yyvsp[0].node));
       if (exact_types){
@@ -4765,11 +4795,11 @@ yyreduce:
         }
       } else (yyval.node)->type = TYPE_ANY;
     }
-#line 4769 "src/compiler/internal/grammar.autogen.cc"
+#line 4799 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 172: /* expr0: L_DEC lvalue  */
-#line 2141 "src/compiler/internal/grammar.y"
+#line 2151 "src/compiler/internal/grammar.y"
     {
       CREATE_UNARY_OP((yyval.node), F_PRE_DEC, 0, (yyvsp[0].node));
       if (exact_types){
@@ -4791,11 +4821,11 @@ yyreduce:
       } else (yyval.node)->type = TYPE_ANY;
 
     }
-#line 4795 "src/compiler/internal/grammar.autogen.cc"
+#line 4825 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 173: /* expr0: L_AWAIT expr0  */
-#line 2163 "src/compiler/internal/grammar.y"
+#line 2173 "src/compiler/internal/grammar.y"
     {
       if (!compiling_async_function) {
         yyerror("await is only allowed inside an async function.");
@@ -4805,11 +4835,11 @@ yyreduce:
       }
       CREATE_UNARY_OP((yyval.node), F_AWAIT, promise_payload_type((yyvsp[0].node)->type), (yyvsp[0].node));
     }
-#line 4809 "src/compiler/internal/grammar.autogen.cc"
+#line 4839 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 174: /* expr0: L_NOT expr0  */
-#line 2173 "src/compiler/internal/grammar.y"
+#line 2183 "src/compiler/internal/grammar.y"
     {
       if ((yyvsp[0].node)->kind == NODE_NUMBER) {
         (yyval.node) = (yyvsp[0].node);
@@ -4818,11 +4848,11 @@ yyreduce:
         CREATE_UNARY_OP((yyval.node), F_NOT, TYPE_NUMBER, (yyvsp[0].node));
       }
     }
-#line 4822 "src/compiler/internal/grammar.autogen.cc"
+#line 4852 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 175: /* expr0: '~' expr0  */
-#line 2182 "src/compiler/internal/grammar.y"
+#line 2192 "src/compiler/internal/grammar.y"
     {
       if (exact_types && !IS_TYPE((yyvsp[0].node)->type, TYPE_NUMBER))
         type_error("Bad argument to ~", (yyvsp[0].node)->type);
@@ -4833,11 +4863,11 @@ yyreduce:
         CREATE_UNARY_OP((yyval.node), F_COMPL, TYPE_NUMBER, (yyvsp[0].node));
       }
     }
-#line 4837 "src/compiler/internal/grammar.autogen.cc"
+#line 4867 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 176: /* expr0: '-' expr0  */
-#line 2193 "src/compiler/internal/grammar.y"
+#line 2203 "src/compiler/internal/grammar.y"
     {
       int result_type;
       if (exact_types){
@@ -4861,11 +4891,11 @@ yyreduce:
           CREATE_UNARY_OP((yyval.node), F_NEGATE, result_type, (yyvsp[0].node));
       }
     }
-#line 4865 "src/compiler/internal/grammar.autogen.cc"
+#line 4895 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 177: /* expr0: lvalue L_INC  */
-#line 2217 "src/compiler/internal/grammar.y"
+#line 2227 "src/compiler/internal/grammar.y"
     {
       CREATE_UNARY_OP((yyval.node), F_POST_INC, 0, (yyvsp[-1].node));
       (yyval.node)->v.number = F_POST_INC;
@@ -4887,11 +4917,11 @@ yyreduce:
         }
       } else (yyval.node)->type = TYPE_ANY;
     }
-#line 4891 "src/compiler/internal/grammar.autogen.cc"
+#line 4921 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 178: /* expr0: lvalue L_DEC  */
-#line 2239 "src/compiler/internal/grammar.y"
+#line 2249 "src/compiler/internal/grammar.y"
     {
       CREATE_UNARY_OP((yyval.node), F_POST_DEC, 0, (yyvsp[-1].node));
       if (exact_types){
@@ -4912,11 +4942,11 @@ yyreduce:
         }
       } else (yyval.node)->type = TYPE_ANY;
     }
-#line 4916 "src/compiler/internal/grammar.autogen.cc"
+#line 4946 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 185: /* return: L_RETURN ';'  */
-#line 2269 "src/compiler/internal/grammar.y"
+#line 2279 "src/compiler/internal/grammar.y"
     {
       if (exact_types && !IS_TYPE(exact_types, TYPE_VOID))
         yywarn("Non-void functions must return a value.");
@@ -4926,11 +4956,11 @@ yyreduce:
        * while current_line is still on the statement, so stamp it. */
       (yyval.node)->line = current_line_base + current_line;
     }
-#line 4930 "src/compiler/internal/grammar.autogen.cc"
+#line 4960 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 186: /* return: L_RETURN comma_expr ';'  */
-#line 2279 "src/compiler/internal/grammar.y"
+#line 2289 "src/compiler/internal/grammar.y"
     {
       if (exact_types && !compatible_types((yyvsp[-1].node)->type, exact_types)) {
         char buf[256];
@@ -4960,60 +4990,60 @@ yyreduce:
        * the first function of an #included header). */
       (yyval.node)->line = current_line_base + current_line;
     }
-#line 4964 "src/compiler/internal/grammar.autogen.cc"
+#line 4994 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 187: /* expr_list: %empty  */
-#line 2312 "src/compiler/internal/grammar.y"
+#line 2322 "src/compiler/internal/grammar.y"
             {
       CREATE_EXPR_LIST((yyval.node), 0);
     }
-#line 4972 "src/compiler/internal/grammar.autogen.cc"
+#line 5002 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 188: /* expr_list: expr_list2  */
-#line 2316 "src/compiler/internal/grammar.y"
+#line 2326 "src/compiler/internal/grammar.y"
     {
       CREATE_EXPR_LIST((yyval.node), (yyvsp[0].node));
     }
-#line 4980 "src/compiler/internal/grammar.autogen.cc"
+#line 5010 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 189: /* expr_list: expr_list2 ','  */
-#line 2320 "src/compiler/internal/grammar.y"
+#line 2330 "src/compiler/internal/grammar.y"
     {
       CREATE_EXPR_LIST((yyval.node), (yyvsp[-1].node));
     }
-#line 4988 "src/compiler/internal/grammar.autogen.cc"
+#line 5018 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 190: /* expr_list_node: expr0  */
-#line 2327 "src/compiler/internal/grammar.y"
+#line 2337 "src/compiler/internal/grammar.y"
     {
       CREATE_EXPR_NODE((yyval.node), (yyvsp[0].node), 0);
     }
-#line 4996 "src/compiler/internal/grammar.autogen.cc"
+#line 5026 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 191: /* expr_list_node: expr0 L_DOT_DOT_DOT  */
-#line 2331 "src/compiler/internal/grammar.y"
+#line 2341 "src/compiler/internal/grammar.y"
     {
       CREATE_EXPR_NODE((yyval.node), (yyvsp[-1].node), 1);
     }
-#line 5004 "src/compiler/internal/grammar.autogen.cc"
+#line 5034 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 192: /* expr_list2: expr_list_node  */
-#line 2338 "src/compiler/internal/grammar.y"
+#line 2348 "src/compiler/internal/grammar.y"
     {
       (yyvsp[0].node)->kind = 1;
       (yyval.node) = (yyvsp[0].node);
     }
-#line 5013 "src/compiler/internal/grammar.autogen.cc"
+#line 5043 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 193: /* expr_list2: expr_list2 ',' expr_list_node  */
-#line 2343 "src/compiler/internal/grammar.y"
+#line 2353 "src/compiler/internal/grammar.y"
     {
       (yyvsp[0].node)->kind = 0;
 
@@ -5022,36 +5052,36 @@ yyreduce:
       (yyval.node)->l.expr->r.expr = (yyvsp[0].node);
       (yyval.node)->l.expr = (yyvsp[0].node);
     }
-#line 5026 "src/compiler/internal/grammar.autogen.cc"
+#line 5056 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 194: /* expr_list3: %empty  */
-#line 2355 "src/compiler/internal/grammar.y"
+#line 2365 "src/compiler/internal/grammar.y"
             {
       /* this is a dummy node */
       CREATE_EXPR_LIST((yyval.node), 0);
     }
-#line 5035 "src/compiler/internal/grammar.autogen.cc"
+#line 5065 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 195: /* expr_list3: expr_list4  */
-#line 2360 "src/compiler/internal/grammar.y"
+#line 2370 "src/compiler/internal/grammar.y"
     {
       CREATE_EXPR_LIST((yyval.node), (yyvsp[0].node));
     }
-#line 5043 "src/compiler/internal/grammar.autogen.cc"
+#line 5073 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 196: /* expr_list3: expr_list4 ','  */
-#line 2364 "src/compiler/internal/grammar.y"
+#line 2374 "src/compiler/internal/grammar.y"
     {
       CREATE_EXPR_LIST((yyval.node), (yyvsp[-1].node));
     }
-#line 5051 "src/compiler/internal/grammar.autogen.cc"
+#line 5081 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 197: /* expr_list4: assoc_pair  */
-#line 2371 "src/compiler/internal/grammar.y"
+#line 2381 "src/compiler/internal/grammar.y"
     {
       (yyval.node) = new_node_no_line();
       (yyval.node)->kind = 2;
@@ -5061,11 +5091,11 @@ yyreduce:
       /* we keep track of the end of the chain in the left nodes */
       (yyval.node)->l.expr = (yyval.node);
     }
-#line 5065 "src/compiler/internal/grammar.autogen.cc"
+#line 5095 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 198: /* expr_list4: expr_list4 ',' assoc_pair  */
-#line 2381 "src/compiler/internal/grammar.y"
+#line 2391 "src/compiler/internal/grammar.y"
     {
       parse_node_t *expr;
 
@@ -5080,19 +5110,19 @@ yyreduce:
       (yyvsp[-2].node)->kind += 2;
       (yyval.node) = (yyvsp[-2].node);
     }
-#line 5084 "src/compiler/internal/grammar.autogen.cc"
+#line 5114 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 199: /* assoc_pair: expr0 ':' expr0  */
-#line 2399 "src/compiler/internal/grammar.y"
+#line 2409 "src/compiler/internal/grammar.y"
     {
       CREATE_TWO_VALUES((yyval.node), 0, (yyvsp[-2].node), (yyvsp[0].node));
     }
-#line 5092 "src/compiler/internal/grammar.autogen.cc"
+#line 5122 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 200: /* lvalue: expr4  */
-#line 2406 "src/compiler/internal/grammar.y"
+#line 2416 "src/compiler/internal/grammar.y"
     {
 #define LV_ILLEGAL 1
 #define LV_RANGE 2
@@ -5209,19 +5239,19 @@ yyreduce:
           break;
       }
     }
-#line 5213 "src/compiler/internal/grammar.autogen.cc"
+#line 5243 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 202: /* l_new_function_open: L_FUNCTION_OPEN efun_override  */
-#line 2527 "src/compiler/internal/grammar.y"
+#line 2537 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = ((yyvsp[0].number) << 8) | FP_EFUN;
     }
-#line 5221 "src/compiler/internal/grammar.autogen.cc"
+#line 5251 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 204: /* expr4: L_DEFINED_NAME  */
-#line 2535 "src/compiler/internal/grammar.y"
+#line 2545 "src/compiler/internal/grammar.y"
     {
       int i;
       if ((i = (yyvsp[0].ihe)->dn.local_num) != -1) {
@@ -5294,11 +5324,11 @@ yyreduce:
           yyerror("%s", buf);
         }
     }
-#line 5298 "src/compiler/internal/grammar.autogen.cc"
+#line 5328 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 205: /* expr4: L_IDENTIFIER  */
-#line 2608 "src/compiler/internal/grammar.y"
+#line 2618 "src/compiler/internal/grammar.y"
     {
       char buf[256];
       char *end = EndOf(buf);
@@ -5316,30 +5346,30 @@ yyreduce:
       if (current_function_context)
         current_function_context->bindable = FP_NOT_BINDABLE;
     }
-#line 5320 "src/compiler/internal/grammar.autogen.cc"
+#line 5350 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 206: /* expr4: L_PARAMETER  */
-#line 2626 "src/compiler/internal/grammar.y"
+#line 2636 "src/compiler/internal/grammar.y"
     {
       CREATE_PARAMETER((yyval.node), TYPE_ANY, (yyvsp[0].number));
     }
-#line 5328 "src/compiler/internal/grammar.autogen.cc"
+#line 5358 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 207: /* @13: %empty  */
-#line 2630 "src/compiler/internal/grammar.y"
+#line 2640 "src/compiler/internal/grammar.y"
     {
       (yyval.contextp) = current_function_context;
       /* already flagged as an error */
       if (current_function_context)
         current_function_context = current_function_context->parent;
     }
-#line 5339 "src/compiler/internal/grammar.autogen.cc"
+#line 5369 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 208: /* expr4: '$' '(' @13 comma_expr ')'  */
-#line 2637 "src/compiler/internal/grammar.y"
+#line 2647 "src/compiler/internal/grammar.y"
     {
       parse_node_t *node;
 
@@ -5362,11 +5392,11 @@ yyreduce:
         node->v.expr = (yyvsp[-1].node);
       }
     }
-#line 5366 "src/compiler/internal/grammar.autogen.cc"
+#line 5396 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 209: /* expr4: expr4 L_ARROW identifier  */
-#line 2660 "src/compiler/internal/grammar.y"
+#line 2670 "src/compiler/internal/grammar.y"
     {
       if ((yyvsp[-2].node)->type == TYPE_ANY) {
         int cmi;
@@ -5394,11 +5424,11 @@ yyreduce:
 
       scratch_free((yyvsp[0].string));
     }
-#line 5398 "src/compiler/internal/grammar.autogen.cc"
+#line 5428 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 210: /* expr4: expr4 L_DOT identifier  */
-#line 2688 "src/compiler/internal/grammar.y"
+#line 2698 "src/compiler/internal/grammar.y"
     {
       if ((yyvsp[-2].node)->type == TYPE_ANY) {
         int cmi;
@@ -5430,11 +5460,11 @@ yyreduce:
 
       scratch_free((yyvsp[0].string));
     }
-#line 5434 "src/compiler/internal/grammar.autogen.cc"
+#line 5464 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 211: /* expr4: expr4 L_OPTIONAL_DOT identifier  */
-#line 2720 "src/compiler/internal/grammar.y"
+#line 2730 "src/compiler/internal/grammar.y"
     {
       /* Mapping-only, and short-circuits to 0 instead of erroring when the
        * value is not a mapping at run time. */
@@ -5443,29 +5473,29 @@ yyreduce:
       (yyval.node)->type = TYPE_ANY;
       scratch_free((yyvsp[0].string));
     }
-#line 5447 "src/compiler/internal/grammar.autogen.cc"
+#line 5477 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 212: /* expr4: expr4 L_OPTIONAL_DOT '[' comma_expr ']'  */
-#line 2729 "src/compiler/internal/grammar.y"
+#line 2739 "src/compiler/internal/grammar.y"
     {
       CREATE_BINARY_OP((yyval.node), F_MAP_INDEX_OPTIONAL, TYPE_ANY, (yyvsp[-1].node), (yyvsp[-4].node));
       (yyval.node)->type = TYPE_ANY;
     }
-#line 5456 "src/compiler/internal/grammar.autogen.cc"
+#line 5486 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 213: /* expr4: expr4 L_DOT_OPTIONAL '[' comma_expr ']'  */
-#line 2734 "src/compiler/internal/grammar.y"
+#line 2744 "src/compiler/internal/grammar.y"
     {
       CREATE_BINARY_OP((yyval.node), F_MAP_INDEX_OPTIONAL, TYPE_ANY, (yyvsp[-1].node), (yyvsp[-4].node));
       (yyval.node)->type = TYPE_ANY;
     }
-#line 5465 "src/compiler/internal/grammar.autogen.cc"
+#line 5495 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 214: /* expr4: expr4 '[' comma_expr L_RANGE comma_expr ']'  */
-#line 2739 "src/compiler/internal/grammar.y"
+#line 2749 "src/compiler/internal/grammar.y"
     {
     if (!CONFIG_INT(__RC_OLD_RANGE_BEHAVIOR__)) {
       if (CONFIG_INT(__RC_WARN_OLD_RANGE_BEHAVIOR__)) {
@@ -5476,57 +5506,57 @@ yyreduce:
     }
       (yyval.node) = make_range_node(F_NN_RANGE, (yyvsp[-5].node), (yyvsp[-3].node), (yyvsp[-1].node));
     }
-#line 5480 "src/compiler/internal/grammar.autogen.cc"
+#line 5510 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 215: /* expr4: expr4 '[' '<' comma_expr L_RANGE comma_expr ']'  */
-#line 2750 "src/compiler/internal/grammar.y"
+#line 2760 "src/compiler/internal/grammar.y"
     {
       (yyval.node) = make_range_node(F_RN_RANGE, (yyvsp[-6].node), (yyvsp[-3].node), (yyvsp[-1].node));
     }
-#line 5488 "src/compiler/internal/grammar.autogen.cc"
+#line 5518 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 216: /* expr4: expr4 '[' '<' comma_expr L_RANGE '<' comma_expr ']'  */
-#line 2754 "src/compiler/internal/grammar.y"
+#line 2764 "src/compiler/internal/grammar.y"
     {
       if ((yyvsp[-1].node)->kind == NODE_NUMBER && (yyvsp[-1].node)->v.number <= 1)
         (yyval.node) = make_range_node(F_RE_RANGE, (yyvsp[-7].node), (yyvsp[-4].node), 0);
       else
         (yyval.node) = make_range_node(F_RR_RANGE, (yyvsp[-7].node), (yyvsp[-4].node), (yyvsp[-1].node));
     }
-#line 5499 "src/compiler/internal/grammar.autogen.cc"
+#line 5529 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 217: /* expr4: expr4 '[' comma_expr L_RANGE '<' comma_expr ']'  */
-#line 2761 "src/compiler/internal/grammar.y"
+#line 2771 "src/compiler/internal/grammar.y"
     {
       if ((yyvsp[-1].node)->kind == NODE_NUMBER && (yyvsp[-1].node)->v.number <= 1)
         (yyval.node) = make_range_node(F_NE_RANGE, (yyvsp[-6].node), (yyvsp[-4].node), 0);
       else
         (yyval.node) = make_range_node(F_NR_RANGE, (yyvsp[-6].node), (yyvsp[-4].node), (yyvsp[-1].node));
     }
-#line 5510 "src/compiler/internal/grammar.autogen.cc"
+#line 5540 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 218: /* expr4: expr4 '[' comma_expr L_RANGE ']'  */
-#line 2768 "src/compiler/internal/grammar.y"
+#line 2778 "src/compiler/internal/grammar.y"
     {
       (yyval.node) = make_range_node(F_NE_RANGE, (yyvsp[-4].node), (yyvsp[-2].node), 0);
     }
-#line 5518 "src/compiler/internal/grammar.autogen.cc"
+#line 5548 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 219: /* expr4: expr4 '[' '<' comma_expr L_RANGE ']'  */
-#line 2772 "src/compiler/internal/grammar.y"
+#line 2782 "src/compiler/internal/grammar.y"
     {
       (yyval.node) = make_range_node(F_RE_RANGE, (yyvsp[-5].node), (yyvsp[-2].node), 0);
     }
-#line 5526 "src/compiler/internal/grammar.autogen.cc"
+#line 5556 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 220: /* expr4: expr4 '[' '<' comma_expr ']'  */
-#line 2776 "src/compiler/internal/grammar.y"
+#line 2786 "src/compiler/internal/grammar.y"
     {
       if (IS_NODE((yyvsp[-4].node), NODE_CALL, F_AGGREGATE)
           && (yyvsp[-1].node)->kind == NODE_NUMBER) {
@@ -5571,11 +5601,11 @@ yyreduce:
         }
       } else (yyval.node)->type = TYPE_ANY;
     }
-#line 5575 "src/compiler/internal/grammar.autogen.cc"
+#line 5605 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 221: /* expr4: expr4 '[' comma_expr ']'  */
-#line 2821 "src/compiler/internal/grammar.y"
+#line 2831 "src/compiler/internal/grammar.y"
     {
       /* Something stupid like ({ 1, 2, 3 })[1]; we take the
        * time to optimize this because people who don't understand
@@ -5631,19 +5661,19 @@ yyreduce:
         }
       } else (yyval.node)->type = TYPE_ANY;
     }
-#line 5635 "src/compiler/internal/grammar.autogen.cc"
+#line 5665 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 223: /* expr4: '(' comma_expr ')'  */
-#line 2878 "src/compiler/internal/grammar.y"
+#line 2888 "src/compiler/internal/grammar.y"
     {
       (yyval.node) = (yyvsp[-1].node);
     }
-#line 5643 "src/compiler/internal/grammar.autogen.cc"
+#line 5673 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 227: /* @14: %empty  */
-#line 2885 "src/compiler/internal/grammar.y"
+#line 2895 "src/compiler/internal/grammar.y"
     {
       constexpr int max_local_variables = kMaxLocalVariables;
 
@@ -5664,11 +5694,11 @@ yyreduce:
       exact_types = TYPE_ANY;
       context = 0;
     }
-#line 5668 "src/compiler/internal/grammar.autogen.cc"
+#line 5698 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 228: /* expr4: L_BASIC_TYPE @14 '(' argument ')' block  */
-#line 2906 "src/compiler/internal/grammar.y"
+#line 2916 "src/compiler/internal/grammar.y"
     {
       if ((yyvsp[-2].argument).flags & ARG_IS_VARARGS) {
         yyerror("Anonymous varargs functions aren't implemented");
@@ -5704,11 +5734,11 @@ yyreduce:
       type_of_locals_ptr -= max_num_locals;
       reactivate_current_locals();
     }
-#line 5708 "src/compiler/internal/grammar.autogen.cc"
+#line 5738 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 229: /* expr4: l_new_function_open ':' ')'  */
-#line 2942 "src/compiler/internal/grammar.y"
+#line 2952 "src/compiler/internal/grammar.y"
     {
       if (CONFIG_INT(__RC_WOMBLES__)) {
         if(*(outp-2) != ':') {
@@ -5746,11 +5776,11 @@ yyreduce:
           break;
       }
     }
-#line 5750 "src/compiler/internal/grammar.autogen.cc"
+#line 5780 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 230: /* expr4: l_new_function_open ',' expr_list2 ':' ')'  */
-#line 2980 "src/compiler/internal/grammar.y"
+#line 2990 "src/compiler/internal/grammar.y"
     {
       if (CONFIG_INT(__RC_WOMBLES__)) {
         if(*(outp-2) != ':') {
@@ -5845,11 +5875,11 @@ yyreduce:
                       break;
       }
     }
-#line 5849 "src/compiler/internal/grammar.autogen.cc"
+#line 5879 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 231: /* expr4: L_FUNCTION_OPEN comma_expr ':' ')'  */
-#line 3075 "src/compiler/internal/grammar.y"
+#line 3085 "src/compiler/internal/grammar.y"
     {
       if (CONFIG_INT(__RC_WOMBLES__)) {
         if(*(outp-2) != ':') {
@@ -5872,11 +5902,11 @@ yyreduce:
         + (current_function_context->num_parameters << 8);
       pop_function_context();
     }
-#line 5876 "src/compiler/internal/grammar.autogen.cc"
+#line 5906 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 232: /* expr4: L_MAPPING_OPEN expr_list3 ']' ')'  */
-#line 3098 "src/compiler/internal/grammar.y"
+#line 3108 "src/compiler/internal/grammar.y"
     {
       if (CONFIG_INT(__RC_WOMBLES__)) {
         if(*(outp-2) != ']') {
@@ -5885,11 +5915,11 @@ yyreduce:
       }
       CREATE_CALL((yyval.node), F_AGGREGATE_ASSOC, TYPE_MAPPING, (yyvsp[-2].node));
     }
-#line 5889 "src/compiler/internal/grammar.autogen.cc"
+#line 5919 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 233: /* expr4: L_ARRAY_OPEN expr_list '}' ')'  */
-#line 3107 "src/compiler/internal/grammar.y"
+#line 3117 "src/compiler/internal/grammar.y"
     {
       if (CONFIG_INT(__RC_WOMBLES__)) {
         if(*(outp-2) != '}') {
@@ -5898,51 +5928,51 @@ yyreduce:
       }
       CREATE_CALL((yyval.node), F_AGGREGATE, TYPE_ANY | TYPE_MOD_ARRAY, (yyvsp[-2].node));
     }
-#line 5902 "src/compiler/internal/grammar.autogen.cc"
+#line 5932 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 234: /* expr_or_block: block  */
-#line 3119 "src/compiler/internal/grammar.y"
+#line 3129 "src/compiler/internal/grammar.y"
     {
       (yyval.node) = (yyvsp[0].decl).node;
       // Expression-position blocks have the same lexical lifetime as
       // statement blocks; do not leak their names into the enclosing scope.
       pop_n_locals((yyvsp[0].decl).num);
     }
-#line 5913 "src/compiler/internal/grammar.autogen.cc"
+#line 5943 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 235: /* expr_or_block: '(' comma_expr ')'  */
-#line 3126 "src/compiler/internal/grammar.y"
+#line 3136 "src/compiler/internal/grammar.y"
     {
       /* catch/acatch/time_expression bodies run for their errors and cost;
        * retain operations that can fail before discarding their result. */
       (yyval.node) = insert_pop_value_keep_errors((yyvsp[-1].node));
     }
-#line 5923 "src/compiler/internal/grammar.autogen.cc"
+#line 5953 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 236: /* @15: %empty  */
-#line 3135 "src/compiler/internal/grammar.y"
+#line 3145 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = PACK_SAVED_CONTEXT(context, current_type);
       context = SPECIAL_CONTEXT | NO_SUSPEND_CONTEXT;
     }
-#line 5932 "src/compiler/internal/grammar.autogen.cc"
+#line 5962 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 237: /* catch: L_CATCH @15 expr_or_block  */
-#line 3140 "src/compiler/internal/grammar.y"
+#line 3150 "src/compiler/internal/grammar.y"
     {
       CREATE_CATCH((yyval.node), (yyvsp[0].node));
       context = SAVED_CONTEXT_FLAGS((yyvsp[-1].number));
       current_type = SAVED_CONTEXT_TYPE((yyvsp[-1].number));
     }
-#line 5942 "src/compiler/internal/grammar.autogen.cc"
+#line 5972 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 238: /* @16: %empty  */
-#line 3149 "src/compiler/internal/grammar.y"
+#line 3159 "src/compiler/internal/grammar.y"
     {
       if (!compiling_async_function) {
         yyerror("acatch is only allowed inside an async function.");
@@ -5951,21 +5981,21 @@ yyreduce:
       context = SPECIAL_CONTEXT | ASYNC_CATCH_CONTEXT |
           (context & NO_SUSPEND_CONTEXT);
     }
-#line 5955 "src/compiler/internal/grammar.autogen.cc"
+#line 5985 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 239: /* acatch: L_ACATCH @16 expr_or_block  */
-#line 3158 "src/compiler/internal/grammar.y"
+#line 3168 "src/compiler/internal/grammar.y"
     {
       CREATE_ACATCH((yyval.node), (yyvsp[0].node));
       context = SAVED_CONTEXT_FLAGS((yyvsp[-1].number));
       current_type = SAVED_CONTEXT_TYPE((yyvsp[-1].number));
     }
-#line 5965 "src/compiler/internal/grammar.autogen.cc"
+#line 5995 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 240: /* @17: %empty  */
-#line 3167 "src/compiler/internal/grammar.y"
+#line 3177 "src/compiler/internal/grammar.y"
     {
       /* __TREE__ {} is a block in expression position: it owes the same two
        * duties as expr_or_block -- end the block's local scope and leave the
@@ -5973,11 +6003,11 @@ yyreduce:
        * has been reduced, so the entry type has to be saved here. */
       (yyval.number) = current_type;
     }
-#line 5977 "src/compiler/internal/grammar.autogen.cc"
+#line 6007 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 241: /* tree: L_TREE @17 block  */
-#line 3175 "src/compiler/internal/grammar.y"
+#line 3185 "src/compiler/internal/grammar.y"
     {
 #ifdef DEBUG
       (yyval.node) = new_node_no_line();
@@ -5988,72 +6018,72 @@ yyreduce:
       pop_n_locals((yyvsp[0].decl).num);
       current_type = (yyvsp[-1].number);
     }
-#line 5992 "src/compiler/internal/grammar.autogen.cc"
+#line 6022 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 242: /* tree: L_TREE '(' comma_expr ')'  */
-#line 3186 "src/compiler/internal/grammar.y"
+#line 3196 "src/compiler/internal/grammar.y"
     {
 #ifdef DEBUG
       (yyval.node) = new_node_no_line();
       lpc_tree_form((yyvsp[-1].node), (yyval.node));
 #endif
     }
-#line 6003 "src/compiler/internal/grammar.autogen.cc"
+#line 6033 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 243: /* sscanf: L_SSCANF '(' expr0 ',' expr0 lvalue_list ')'  */
-#line 3196 "src/compiler/internal/grammar.y"
+#line 3206 "src/compiler/internal/grammar.y"
     {
       int p = (yyvsp[-1].node)->v.number;
       CREATE_LVALUE_EFUN((yyval.node), TYPE_NUMBER, (yyvsp[-1].node));
       CREATE_BINARY_OP_1((yyval.node)->l.expr, F_SSCANF, 0, (yyvsp[-4].node), (yyvsp[-2].node), p);
     }
-#line 6013 "src/compiler/internal/grammar.autogen.cc"
+#line 6043 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 244: /* parse_command: L_PARSE_COMMAND '(' expr0 ',' expr0 ',' expr0 lvalue_list ')'  */
-#line 3205 "src/compiler/internal/grammar.y"
+#line 3215 "src/compiler/internal/grammar.y"
     {
       int p = (yyvsp[-1].node)->v.number;
       CREATE_LVALUE_EFUN((yyval.node), TYPE_NUMBER, (yyvsp[-1].node));
       CREATE_TERNARY_OP_1((yyval.node)->l.expr, F_PARSE_COMMAND, 0,
           (yyvsp[-6].node), (yyvsp[-4].node), (yyvsp[-2].node), p);
     }
-#line 6024 "src/compiler/internal/grammar.autogen.cc"
+#line 6054 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 245: /* @18: %empty  */
-#line 3215 "src/compiler/internal/grammar.y"
+#line 3225 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = PACK_SAVED_CONTEXT(context, current_type);
       context = SPECIAL_CONTEXT | NO_SUSPEND_CONTEXT;
     }
-#line 6033 "src/compiler/internal/grammar.autogen.cc"
+#line 6063 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 246: /* time_expression: L_TIME_EXPRESSION @18 expr_or_block  */
-#line 3220 "src/compiler/internal/grammar.y"
+#line 3230 "src/compiler/internal/grammar.y"
     {
       CREATE_TIME_EXPRESSION((yyval.node), (yyvsp[0].node));
       context = SAVED_CONTEXT_FLAGS((yyvsp[-1].number));
       current_type = SAVED_CONTEXT_TYPE((yyvsp[-1].number));
     }
-#line 6043 "src/compiler/internal/grammar.autogen.cc"
+#line 6073 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 247: /* lvalue_list: %empty  */
-#line 3229 "src/compiler/internal/grammar.y"
+#line 3239 "src/compiler/internal/grammar.y"
             {
       (yyval.node) = new_node_no_line();
       (yyval.node)->r.expr = 0;
       (yyval.node)->v.number = 0;
     }
-#line 6053 "src/compiler/internal/grammar.autogen.cc"
+#line 6083 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 248: /* lvalue_list: ',' lvalue lvalue_list  */
-#line 3235 "src/compiler/internal/grammar.y"
+#line 3245 "src/compiler/internal/grammar.y"
     {
       parse_node_t *insert;
 
@@ -6064,103 +6094,157 @@ yyreduce:
       (yyvsp[0].node)->r.expr = insert;
       (yyval.node)->v.number++;
     }
-#line 6068 "src/compiler/internal/grammar.autogen.cc"
+#line 6098 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 249: /* string: string_con2  */
-#line 3249 "src/compiler/internal/grammar.y"
+#line 3259 "src/compiler/internal/grammar.y"
     {
       CREATE_STRING((yyval.node), (yyvsp[0].string));
       scratch_free((yyvsp[0].string));
     }
-#line 6077 "src/compiler/internal/grammar.autogen.cc"
+#line 6107 "src/compiler/internal/grammar.autogen.cc"
     break;
 
-  case 251: /* string_con1: '(' string_con1 ')'  */
-#line 3258 "src/compiler/internal/grammar.y"
+  case 252: /* string_like: string_like string  */
+#line 3273 "src/compiler/internal/grammar.y"
+    {
+      parse_node_t *node;
+      CREATE_BINARY_OP(node, F_ADD, TYPE_STRING, (yyvsp[-1].node), (yyvsp[0].node));
+      (yyval.node) = node;
+    }
+#line 6117 "src/compiler/internal/grammar.autogen.cc"
+    break;
+
+  case 253: /* string_like: string_like template_literal  */
+#line 3279 "src/compiler/internal/grammar.y"
+    {
+      parse_node_t *node;
+      CREATE_BINARY_OP(node, F_ADD, TYPE_STRING, (yyvsp[-1].node), (yyvsp[0].node));
+      (yyval.node) = node;
+    }
+#line 6127 "src/compiler/internal/grammar.autogen.cc"
+    break;
+
+  case 254: /* template_literal: L_TEMPLATE_HEAD expr0 template_parts  */
+#line 3292 "src/compiler/internal/grammar.y"
+    {
+      parse_node_t *head_node, *coerced, *acc, *node;
+      CREATE_STRING(head_node, (yyvsp[-2].string));
+      CREATE_UNARY_OP(coerced, F_TEMPLATE_COERCE, TYPE_STRING, (yyvsp[-1].node));
+      CREATE_BINARY_OP(acc, F_ADD, TYPE_STRING, head_node, coerced);
+      CREATE_BINARY_OP(node, F_ADD, TYPE_STRING, acc, (yyvsp[0].node));
+      (yyval.node) = node;
+    }
+#line 6140 "src/compiler/internal/grammar.autogen.cc"
+    break;
+
+  case 255: /* template_parts: L_TEMPLATE_TAIL  */
+#line 3304 "src/compiler/internal/grammar.y"
+    {
+      CREATE_STRING((yyval.node), (yyvsp[0].string));
+    }
+#line 6148 "src/compiler/internal/grammar.autogen.cc"
+    break;
+
+  case 256: /* template_parts: L_TEMPLATE_MIDDLE expr0 template_parts  */
+#line 3308 "src/compiler/internal/grammar.y"
+    {
+      parse_node_t *mid_node, *coerced, *acc, *node;
+      CREATE_STRING(mid_node, (yyvsp[-2].string));
+      CREATE_UNARY_OP(coerced, F_TEMPLATE_COERCE, TYPE_STRING, (yyvsp[-1].node));
+      CREATE_BINARY_OP(acc, F_ADD, TYPE_STRING, mid_node, coerced);
+      CREATE_BINARY_OP(node, F_ADD, TYPE_STRING, acc, (yyvsp[0].node));
+      (yyval.node) = node;
+    }
+#line 6161 "src/compiler/internal/grammar.autogen.cc"
+    break;
+
+  case 258: /* string_con1: '(' string_con1 ')'  */
+#line 3321 "src/compiler/internal/grammar.y"
     {
       (yyval.string) = (yyvsp[-1].string);
     }
-#line 6085 "src/compiler/internal/grammar.autogen.cc"
+#line 6169 "src/compiler/internal/grammar.autogen.cc"
     break;
 
-  case 252: /* string_con1: string_con1 '+' string_con1  */
-#line 3262 "src/compiler/internal/grammar.y"
+  case 259: /* string_con1: string_con1 '+' string_con1  */
+#line 3325 "src/compiler/internal/grammar.y"
     {
       (yyval.string) = scratch_join((yyvsp[-2].string), (yyvsp[0].string));
     }
-#line 6093 "src/compiler/internal/grammar.autogen.cc"
+#line 6177 "src/compiler/internal/grammar.autogen.cc"
     break;
 
-  case 254: /* string_con2: string_con2 L_STRING  */
-#line 3270 "src/compiler/internal/grammar.y"
+  case 261: /* string_con2: string_con2 L_STRING  */
+#line 3333 "src/compiler/internal/grammar.y"
     {
       (yyval.string) = scratch_join((yyvsp[-1].string), (yyvsp[0].string));
     }
-#line 6101 "src/compiler/internal/grammar.autogen.cc"
+#line 6185 "src/compiler/internal/grammar.autogen.cc"
     break;
 
-  case 255: /* class_init: identifier ':' expr0  */
-#line 3277 "src/compiler/internal/grammar.y"
+  case 262: /* class_init: identifier ':' expr0  */
+#line 3340 "src/compiler/internal/grammar.y"
     {
       (yyval.node) = new_node();
       (yyval.node)->l.expr = (parse_node_t *)(yyvsp[-2].string);
       (yyval.node)->v.expr = (yyvsp[0].node);
       (yyval.node)->r.expr = 0;
     }
-#line 6112 "src/compiler/internal/grammar.autogen.cc"
+#line 6196 "src/compiler/internal/grammar.autogen.cc"
     break;
 
-  case 256: /* opt_class_init: %empty  */
-#line 3287 "src/compiler/internal/grammar.y"
+  case 263: /* opt_class_init: %empty  */
+#line 3350 "src/compiler/internal/grammar.y"
             {
       (yyval.node) = 0;
     }
-#line 6120 "src/compiler/internal/grammar.autogen.cc"
+#line 6204 "src/compiler/internal/grammar.autogen.cc"
     break;
 
-  case 257: /* opt_class_init: opt_class_init ',' class_init  */
-#line 3291 "src/compiler/internal/grammar.y"
+  case 264: /* opt_class_init: opt_class_init ',' class_init  */
+#line 3354 "src/compiler/internal/grammar.y"
     {
       (yyval.node) = (yyvsp[0].node);
       (yyval.node)->r.expr = (yyvsp[-2].node);
     }
-#line 6129 "src/compiler/internal/grammar.autogen.cc"
+#line 6213 "src/compiler/internal/grammar.autogen.cc"
     break;
 
-  case 258: /* @19: %empty  */
-#line 3299 "src/compiler/internal/grammar.y"
+  case 265: /* @19: %empty  */
+#line 3362 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = context;
       (yyvsp[0].number) = num_refs;
       context |= ARG_LIST;
     }
-#line 6139 "src/compiler/internal/grammar.autogen.cc"
+#line 6223 "src/compiler/internal/grammar.autogen.cc"
     break;
 
-  case 259: /* function_call: efun_override '(' @19 expr_list ')'  */
-#line 3305 "src/compiler/internal/grammar.y"
+  case 266: /* function_call: efun_override '(' @19 expr_list ')'  */
+#line 3368 "src/compiler/internal/grammar.y"
     {
       context = (yyvsp[-2].number);
       (yyval.node) = validate_efun_call((yyvsp[-4].number),(yyvsp[-1].node));
       (yyval.node) = check_refs(num_refs - (yyvsp[-3].number), (yyvsp[-1].node), (yyval.node));
       num_refs = (yyvsp[-3].number);
     }
-#line 6150 "src/compiler/internal/grammar.autogen.cc"
+#line 6234 "src/compiler/internal/grammar.autogen.cc"
     break;
 
-  case 260: /* @20: %empty  */
-#line 3312 "src/compiler/internal/grammar.y"
+  case 267: /* @20: %empty  */
+#line 3375 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = context;
       (yyvsp[0].number) = num_refs;
       context |= ARG_LIST;
     }
-#line 6160 "src/compiler/internal/grammar.autogen.cc"
+#line 6244 "src/compiler/internal/grammar.autogen.cc"
     break;
 
-  case 261: /* function_call: L_NEW '(' @20 expr_list ')'  */
-#line 3318 "src/compiler/internal/grammar.y"
+  case 268: /* function_call: L_NEW '(' @20 expr_list ')'  */
+#line 3381 "src/compiler/internal/grammar.y"
     {
       ident_hash_elem_t *ihe;
       int f;
@@ -6185,11 +6269,11 @@ yyreduce:
       (yyval.node) = check_refs(num_refs - (yyvsp[-3].number), (yyvsp[-1].node), (yyval.node));
       num_refs = (yyvsp[-3].number);
     }
-#line 6189 "src/compiler/internal/grammar.autogen.cc"
+#line 6273 "src/compiler/internal/grammar.autogen.cc"
     break;
 
-  case 262: /* function_call: L_NEW '(' L_CLASS L_DEFINED_NAME opt_class_init ')'  */
-#line 3343 "src/compiler/internal/grammar.y"
+  case 269: /* function_call: L_NEW '(' L_CLASS L_DEFINED_NAME opt_class_init ')'  */
+#line 3406 "src/compiler/internal/grammar.y"
     {
       parse_node_t *node;
 
@@ -6224,11 +6308,11 @@ yyreduce:
         }
       }
     }
-#line 6228 "src/compiler/internal/grammar.autogen.cc"
+#line 6312 "src/compiler/internal/grammar.autogen.cc"
     break;
 
-  case 263: /* function_call: L_NEW '(' L_CLASS L_IDENTIFIER opt_class_init ')'  */
-#line 3378 "src/compiler/internal/grammar.y"
+  case 270: /* function_call: L_NEW '(' L_CLASS L_IDENTIFIER opt_class_init ')'  */
+#line 3441 "src/compiler/internal/grammar.y"
     {
       parse_node_t *node;
       char buf[256];
@@ -6246,21 +6330,21 @@ yyreduce:
         node = node->r.expr;
       }
     }
-#line 6250 "src/compiler/internal/grammar.autogen.cc"
+#line 6334 "src/compiler/internal/grammar.autogen.cc"
     break;
 
-  case 264: /* @21: %empty  */
-#line 3396 "src/compiler/internal/grammar.y"
+  case 271: /* @21: %empty  */
+#line 3459 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = context;
       (yyvsp[0].number) = num_refs;
       context |= ARG_LIST;
     }
-#line 6260 "src/compiler/internal/grammar.autogen.cc"
+#line 6344 "src/compiler/internal/grammar.autogen.cc"
     break;
 
-  case 265: /* function_call: L_DEFINED_NAME '(' @21 expr_list ')'  */
-#line 3402 "src/compiler/internal/grammar.y"
+  case 272: /* function_call: L_DEFINED_NAME '(' @21 expr_list ')'  */
+#line 3465 "src/compiler/internal/grammar.y"
     {
       int f;
       int i;
@@ -6394,21 +6478,21 @@ yyreduce:
       (yyval.node) = check_refs(num_refs - (yyvsp[-3].number), (yyvsp[-1].node), (yyval.node));
       num_refs = (yyvsp[-3].number);
     }
-#line 6398 "src/compiler/internal/grammar.autogen.cc"
+#line 6482 "src/compiler/internal/grammar.autogen.cc"
     break;
 
-  case 266: /* @22: %empty  */
-#line 3536 "src/compiler/internal/grammar.y"
+  case 273: /* @22: %empty  */
+#line 3599 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = context;
       (yyvsp[0].number) = num_refs;
       context |= ARG_LIST;
     }
-#line 6408 "src/compiler/internal/grammar.autogen.cc"
+#line 6492 "src/compiler/internal/grammar.autogen.cc"
     break;
 
-  case 267: /* function_call: function_name '(' @22 expr_list ')'  */
-#line 3542 "src/compiler/internal/grammar.y"
+  case 274: /* function_call: function_name '(' @22 expr_list ')'  */
+#line 3605 "src/compiler/internal/grammar.y"
     {
       char *name = (yyvsp[-4].string);
 
@@ -6475,21 +6559,21 @@ yyreduce:
       num_refs = (yyvsp[-3].number);
       scratch_free(name);
     }
-#line 6479 "src/compiler/internal/grammar.autogen.cc"
+#line 6563 "src/compiler/internal/grammar.autogen.cc"
     break;
 
-  case 268: /* @23: %empty  */
-#line 3609 "src/compiler/internal/grammar.y"
+  case 275: /* @23: %empty  */
+#line 3672 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = context;
       (yyvsp[0].number) = num_refs;
       context |= ARG_LIST;
     }
-#line 6489 "src/compiler/internal/grammar.autogen.cc"
+#line 6573 "src/compiler/internal/grammar.autogen.cc"
     break;
 
-  case 269: /* function_call: expr4 '[' comma_expr ']' '(' @23 expr_list ')'  */
-#line 3615 "src/compiler/internal/grammar.y"
+  case 276: /* function_call: expr4 '[' comma_expr ']' '(' @23 expr_list ')'  */
+#line 3678 "src/compiler/internal/grammar.y"
     {
       parse_node_t *expr;
       parse_node_t *index_expr;
@@ -6534,21 +6618,21 @@ yyreduce:
       (yyval.node) = check_refs(num_refs - (yyvsp[-3].number), (yyvsp[-1].node), (yyval.node));
       num_refs = (yyvsp[-3].number);
     }
-#line 6538 "src/compiler/internal/grammar.autogen.cc"
+#line 6622 "src/compiler/internal/grammar.autogen.cc"
     break;
 
-  case 270: /* @24: %empty  */
-#line 3660 "src/compiler/internal/grammar.y"
+  case 277: /* @24: %empty  */
+#line 3723 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = context;
       (yyvsp[0].number) = num_refs;
       context |= ARG_LIST;
     }
-#line 6548 "src/compiler/internal/grammar.autogen.cc"
+#line 6632 "src/compiler/internal/grammar.autogen.cc"
     break;
 
-  case 271: /* function_call: expr4 L_ARROW identifier '(' @24 expr_list ')'  */
-#line 3666 "src/compiler/internal/grammar.y"
+  case 278: /* function_call: expr4 L_ARROW identifier '(' @24 expr_list ')'  */
+#line 3729 "src/compiler/internal/grammar.y"
     {
       ident_hash_elem_t *ihe;
       int f;
@@ -6593,21 +6677,21 @@ yyreduce:
       (yyval.node) = check_refs(num_refs - (yyvsp[-3].number), (yyvsp[-1].node), (yyval.node));
       num_refs = (yyvsp[-3].number);
     }
-#line 6597 "src/compiler/internal/grammar.autogen.cc"
+#line 6681 "src/compiler/internal/grammar.autogen.cc"
     break;
 
-  case 272: /* @25: %empty  */
-#line 3711 "src/compiler/internal/grammar.y"
+  case 279: /* @25: %empty  */
+#line 3774 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = context;
       (yyvsp[0].number) = num_refs;
       context |= ARG_LIST;
     }
-#line 6607 "src/compiler/internal/grammar.autogen.cc"
+#line 6691 "src/compiler/internal/grammar.autogen.cc"
     break;
 
-  case 273: /* function_call: '(' '*' comma_expr ')' '(' @25 expr_list ')'  */
-#line 3717 "src/compiler/internal/grammar.y"
+  case 280: /* function_call: '(' '*' comma_expr ')' '(' @25 expr_list ')'  */
+#line 3780 "src/compiler/internal/grammar.y"
     {
       parse_node_t *expr;
 
@@ -6629,11 +6713,11 @@ yyreduce:
       (yyval.node) = check_refs(num_refs - (yyvsp[-3].number), (yyvsp[-1].node), (yyval.node));
       num_refs = (yyvsp[-3].number);
     }
-#line 6633 "src/compiler/internal/grammar.autogen.cc"
+#line 6717 "src/compiler/internal/grammar.autogen.cc"
     break;
 
-  case 274: /* efun_override: L_EFUN L_COLON_COLON identifier  */
-#line 3742 "src/compiler/internal/grammar.y"
+  case 281: /* efun_override: L_EFUN L_COLON_COLON identifier  */
+#line 3805 "src/compiler/internal/grammar.y"
     {
       svalue_t *res;
       ident_hash_elem_t *ihe;
@@ -6653,11 +6737,11 @@ yyreduce:
       }
       scratch_free((yyvsp[0].string));
     }
-#line 6657 "src/compiler/internal/grammar.autogen.cc"
+#line 6741 "src/compiler/internal/grammar.autogen.cc"
     break;
 
-  case 275: /* efun_override: L_EFUN L_COLON_COLON L_NEW  */
-#line 3762 "src/compiler/internal/grammar.y"
+  case 282: /* efun_override: L_EFUN L_COLON_COLON L_NEW  */
+#line 3825 "src/compiler/internal/grammar.y"
     {
       svalue_t *res;
 
@@ -6670,11 +6754,11 @@ yyreduce:
         (yyval.number) = -1;
       } else (yyval.number) = new_efun;
     }
-#line 6674 "src/compiler/internal/grammar.autogen.cc"
+#line 6758 "src/compiler/internal/grammar.autogen.cc"
     break;
 
-  case 277: /* function_name: L_COLON_COLON identifier  */
-#line 3779 "src/compiler/internal/grammar.y"
+  case 284: /* function_name: L_COLON_COLON identifier  */
+#line 3842 "src/compiler/internal/grammar.y"
     {
       int l = strlen((yyvsp[0].string)) + 1;
       char *p;
@@ -6690,11 +6774,11 @@ yyreduce:
       (yyval.string)[1] = ':';
       (yyval.string)[2] = ':';
     }
-#line 6694 "src/compiler/internal/grammar.autogen.cc"
+#line 6778 "src/compiler/internal/grammar.autogen.cc"
     break;
 
-  case 278: /* function_name: L_BASIC_TYPE L_COLON_COLON identifier  */
-#line 3795 "src/compiler/internal/grammar.y"
+  case 285: /* function_name: L_BASIC_TYPE L_COLON_COLON identifier  */
+#line 3858 "src/compiler/internal/grammar.y"
     {
       int z, l = strlen((yyvsp[0].string)) + 1;
       char *p;
@@ -6709,11 +6793,11 @@ yyreduce:
       (yyval.string)[z-2] = ':';
       (yyval.string)[z-1] = ':';
     }
-#line 6713 "src/compiler/internal/grammar.autogen.cc"
+#line 6797 "src/compiler/internal/grammar.autogen.cc"
     break;
 
-  case 279: /* function_name: identifier L_COLON_COLON identifier  */
-#line 3810 "src/compiler/internal/grammar.y"
+  case 286: /* function_name: identifier L_COLON_COLON identifier  */
+#line 3873 "src/compiler/internal/grammar.y"
     {
       int l = strlen((yyvsp[-2].string));
       /* "ob" and "name" -> ":ob::name" */
@@ -6725,11 +6809,11 @@ yyreduce:
       scratch_free((yyvsp[-2].string));
       scratch_free((yyvsp[0].string));
     }
-#line 6729 "src/compiler/internal/grammar.autogen.cc"
+#line 6813 "src/compiler/internal/grammar.autogen.cc"
     break;
 
-  case 280: /* cond: L_IF '(' comma_expr ')' statement optional_else_part  */
-#line 3825 "src/compiler/internal/grammar.y"
+  case 287: /* cond: L_IF '(' comma_expr ')' statement optional_else_part  */
+#line 3888 "src/compiler/internal/grammar.y"
     {
       /* x != 0 -> x */
       if (IS_NODE((yyvsp[-3].node), NODE_BINARY_OP, F_NE)) {
@@ -6760,27 +6844,27 @@ yyreduce:
       }
       CREATE_IF((yyval.node), (yyvsp[-3].node), (yyvsp[-1].node), (yyvsp[0].node));
     }
-#line 6764 "src/compiler/internal/grammar.autogen.cc"
+#line 6848 "src/compiler/internal/grammar.autogen.cc"
     break;
 
-  case 281: /* optional_else_part: %empty  */
-#line 3859 "src/compiler/internal/grammar.y"
+  case 288: /* optional_else_part: %empty  */
+#line 3922 "src/compiler/internal/grammar.y"
     {
       (yyval.node) = 0;
     }
-#line 6772 "src/compiler/internal/grammar.autogen.cc"
+#line 6856 "src/compiler/internal/grammar.autogen.cc"
     break;
 
-  case 282: /* optional_else_part: L_ELSE statement  */
-#line 3863 "src/compiler/internal/grammar.y"
+  case 289: /* optional_else_part: L_ELSE statement  */
+#line 3926 "src/compiler/internal/grammar.y"
     {
       (yyval.node) = (yyvsp[0].node);
     }
-#line 6780 "src/compiler/internal/grammar.autogen.cc"
+#line 6864 "src/compiler/internal/grammar.autogen.cc"
     break;
 
 
-#line 6784 "src/compiler/internal/grammar.autogen.cc"
+#line 6868 "src/compiler/internal/grammar.autogen.cc"
 
         default: break;
       }
@@ -7015,5 +7099,5 @@ yyreturnlab:
   return yyresult;
 }
 
-#line 3867 "src/compiler/internal/grammar.y"
+#line 3930 "src/compiler/internal/grammar.y"
 

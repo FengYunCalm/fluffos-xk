@@ -11,7 +11,9 @@ title: lpc
 * [include](constructs/include.html)
 * [inherit](constructs/inherit.html)
 * [prototypes](constructs/prototypes.html)
+* [ref](constructs/ref.html)
 * [switch](constructs/switch.html)
+* [template](constructs/template.html)
 * [while](constructs/while.html)
 ## preprocessor
 * [README](preprocessor/README.html)
