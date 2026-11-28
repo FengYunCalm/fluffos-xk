@@ -1282,7 +1282,7 @@ TEST_F(DriverTest, TestThreadCpuClockIsMonotonicWhenAvailable) {
 }
 
 TEST_F(DriverTest, TestOwnerAsyncLpcAndCompletionExposeWorkerThreadCpuCounters) {
-  const auto owner_source = read_source_file_for_test("../src/vm/internal/owner.cc");
+  const auto owner_source = read_owner_source_with_status_for_test();
   const auto metrics_source =
       read_source_file_for_test("../src/vm/internal/owner_runtime_metrics.h");
 
@@ -1300,10 +1300,12 @@ TEST_F(DriverTest, TestOwnerAsyncLpcAndCompletionExposeWorkerThreadCpuCounters) 
 }
 
 TEST_F(DriverTest, TestOwnerRuntimeMetricMappingsUseLpcIntegerWidth) {
-  const auto owner_source = read_source_file_for_test("../src/vm/internal/owner.cc");
+  const auto owner_source = read_owner_source_with_status_for_test();
   const auto status_start = owner_source.find("void add_owner_runtime_v2_status_fields(");
-  const auto status_end = owner_source.find(
-      "std::shared_ptr<VMFrozenValue> frozen_compute_result_mapping", status_start);
+  /* The function that follows it in owner_status.cc: the next function in
+   * owner.cc belongs to a different translation unit now. */
+  const auto status_end =
+      owner_source.find("array_t* owner_lpc_task_allowlist_array(", status_start);
 
   ASSERT_NE(status_start, std::string::npos);
   ASSERT_NE(status_end, std::string::npos);
@@ -1313,7 +1315,7 @@ TEST_F(DriverTest, TestOwnerRuntimeMetricMappingsUseLpcIntegerWidth) {
 }
 
 TEST_F(DriverTest, TestOwnerStatusMappingsUseLpcIntegerWidth) {
-  const auto owner_source = read_source_file_for_test("../src/vm/internal/owner.cc");
+  const auto owner_source = read_owner_source_with_status_for_test();
   auto assert_status_uses_lpc_width = [&](const char* start_marker, const char* end_marker) {
     const auto start = owner_source.find(start_marker);
     const auto end = owner_source.find(end_marker, start);
@@ -1333,7 +1335,7 @@ TEST_F(DriverTest, TestOwnerStatusMappingsUseLpcIntegerWidth) {
 }
 
 TEST_F(DriverTest, TestOwnerStatusSerializationUsesSharedFieldBuilder) {
-  const auto owner_source = read_source_file_for_test("../src/vm/internal/owner.cc");
+  const auto owner_source = read_owner_source_with_status_for_test();
   const auto helper_start = owner_source.find("void add_owner_runtime_status_fields(");
   const auto thread_start = owner_source.find("mapping_t *vm_owner_thread_status()");
   const auto runtime_start = owner_source.find("mapping_t *vm_owner_runtime_status()");
@@ -1606,7 +1608,7 @@ TEST_F(DriverTest, TestOwnerSchedulerCountsUseFixedIntegerWidth) {
 }
 
 TEST_F(DriverTest, TestOwnerDiagnosticMappingsUseLpcIntegerWidth) {
-  const auto owner_source = read_source_file_for_test("../src/vm/internal/owner.cc");
+  const auto owner_source = read_owner_source_with_status_for_test();
   auto assert_mapping_uses_lpc_width = [&](const char* start_marker, const char* end_marker) {
     const auto start = owner_source.find(start_marker);
     const auto end = owner_source.find(end_marker, start);
@@ -1944,7 +1946,7 @@ TEST_F(DriverTest, TestOwnerTerminalCompletionPathsAvoidCoordinatorLock) {
 }
 
 TEST_F(DriverTest, TestOwnerStatusMappingsBuildAfterRuntimeSnapshotLockScope) {
-  const auto owner_source = read_source_file_for_test("../src/vm/internal/owner.cc");
+  const auto owner_source = read_owner_source_with_status_for_test();
   ASSERT_NE(owner_source.find("OwnerStatusSnapshot owner_status_snapshot_locked()"),
             std::string::npos);
 

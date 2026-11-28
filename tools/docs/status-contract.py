@@ -33,6 +33,7 @@ CONTRACT_PATH = os.path.join("docs", "owner-status-contract.md")
 # does not treat them as contract keys.
 SCOPED_FILES = (
     "src/vm/internal/owner.cc",
+    "src/vm/internal/owner_status.cc",
     "src/vm/internal/object_store.cc",
 )
 # src/packages/core/vm_owner.cc is deliberately out of scope: its mappings are the

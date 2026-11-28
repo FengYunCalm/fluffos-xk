@@ -302,7 +302,6 @@ _MAX_TEST_LINES = 3500
 # them needs the same helper extraction the C++ tests needed; until then the gate
 # keeps them from growing. Lower each entry as its file gets split.
 _LPC_TEST_SIZE_BASELINE = {
-    "single/tests/efuns/owner_executor_contract.c": 1666,
     "single/tests/compiler/utf8.c": 1595,
 }
 _LPC_TEST_LINES = 1000

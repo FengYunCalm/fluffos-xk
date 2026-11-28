@@ -88,8 +88,10 @@ string db_params_and_transactions() {
   if (!intp(result)) {
     return "drop: " + sprintf("%O", result);
   }
-  result =
-      db_exec(handle, "CREATE TABLE probe (id INTEGER PRIMARY KEY, name TEXT, score REAL, data BLOB)");
+  result = db_exec(
+    handle,
+    "CREATE TABLE probe (id INTEGER PRIMARY KEY, name TEXT, score REAL, data BLOB)"
+  );
   if (!intp(result)) {
     return "create: " + sprintf("%O", result);
   }
@@ -114,7 +116,7 @@ string db_params_and_transactions() {
   buffer blob = allocate_buffer(2);
   write_buffer(blob, 0, "xy");
   result = db_exec(handle, "INSERT INTO probe (id, name, score, data) VALUES (?, ?, ?, ?)",
-                   ({ 2, "bob", 1.5, blob }));
+    ({ 2, "bob", 1.5, blob }));
   if (!intp(result)) {
     return "insert typed: " + sprintf("%O", result);
   }

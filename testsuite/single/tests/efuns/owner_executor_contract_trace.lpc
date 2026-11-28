@@ -1,0 +1,130 @@
+/* The owner trace surface: executor trace entries and the trace models that
+ * describe them. */
+
+#include "/include/owner_contract_asserts.h"
+
+void assert_owner_executor_trace(mapping trace) {
+  mixed *events = trace["events"];
+  int i;
+
+  ASSERT(mapp(trace));
+  ASSERT_EQ(1, trace["success"]);
+  ASSERT_EQ("owner_executor_trace", trace["trace_kind"]);
+  ASSERT_EQ("owner_executor_scheduler_trace", trace["trace_model"]);
+  ASSERT_EQ("owner_executor_trace_v2", trace["trace_schema"]);
+  ASSERT_EQ("owner_task_manifest_v2", trace["owner_task_manifest_schema"]);
+  ASSERT_EQ("owner_epoch_payload_allowlist_deadline_guard", trace["admission_policy"]);
+  ASSERT_EQ("owner_executor_v2", trace["executor_contract_version"]);
+  ASSERT_EQ("owner_executor", trace["executor_model"]);
+  ASSERT(intp(trace["returned"]));
+  ASSERT(intp(trace["total_traced"]));
+  ASSERT(arrayp(events));
+
+  for (i = 0; i < sizeof(events); i++) {
+    mapping event = events[i];
+
+    ASSERT(mapp(event));
+    ASSERT(intp(event["trace_id"]));
+    ASSERT(intp(event["sequence"]));
+    ASSERT_EQ("owner_executor_scheduler_event", event["trace_model"]);
+    ASSERT_EQ("owner_executor_trace_v2", event["trace_schema"]);
+    ASSERT_EQ("owner_task_manifest_v2", event["owner_task_manifest_schema"]);
+    ASSERT_EQ("owner_epoch_payload_allowlist_deadline_guard", event["admission_policy"]);
+    ASSERT_EQ("owner_executor_v2", event["executor_contract_version"]);
+    ASSERT_EQ("owner_executor", event["executor_model"]);
+    ASSERT_EQ("descriptor_manifest", event["executor_dispatch_model"]);
+    ASSERT(stringp(event["owner_id"]));
+    ASSERT(stringp(event["event"]));
+    ASSERT(intp(event["backlog"]));
+    ASSERT(intp(event["runnable_backlog"]));
+    ASSERT(intp(event["safe_backlog"]));
+    ASSERT(intp(event["main_required_backlog"]));
+    ASSERT(intp(event["runnable_owners"]));
+    ASSERT(intp(event["claimed_owners"]));
+    ASSERT(intp(event["active_claims"]));
+  }
+}
+
+void assert_owner_trace_models() {
+  string source_owner = "owner/test/lpc/trace/source";
+  string target_owner = "owner/test/lpc/trace/target";
+  int trace_id;
+  int message_id;
+  mapping trace;
+  mapping event;
+  mapping message;
+  mapping commit;
+  mixed *events;
+
+  trace_id = vm_owner_record(source_owner, "lpc_contract", "trace_model", 0, "observed");
+  ASSERT(trace_id > 0);
+  trace = vm_owner_trace(1);
+  events = trace["events"];
+  ASSERT_EQ("owner_task_trace", trace["trace_kind"]);
+  ASSERT_EQ("owner_task_lifecycle_trace", trace["trace_model"]);
+  ASSERT(arrayp(events));
+  ASSERT_EQ(1, sizeof(events));
+  event = events[0];
+  ASSERT_EQ("owner_task_lifecycle_event", event["trace_model"]);
+  ASSERT_EQ(source_owner, event["owner_id"]);
+  ASSERT_EQ("lpc_contract", event["task_type"]);
+  ASSERT_EQ("trace_model", event["task_key"]);
+  ASSERT_EQ("observed", event["state"]);
+
+  trace = vm_owner_access_trace(0);
+  ASSERT_EQ("owner_access_trace", trace["trace_kind"]);
+  ASSERT_EQ("cross_owner_access_policy_trace", trace["trace_model"]);
+  ASSERT(arrayp(trace["events"]));
+
+  message = vm_owner_message_submit(source_owner, target_owner,
+    "trace_contract", "payload/v1");
+  ASSERT_EQ(1, message["success"]);
+  ASSERT(message["message_id"] > 0);
+  message_id = message["message_id"];
+  trace = vm_owner_message_trace(1);
+  events = trace["events"];
+  ASSERT_EQ("owner_message_trace", trace["trace_kind"]);
+  ASSERT_EQ("owner_message_lifecycle_trace", trace["trace_model"]);
+  ASSERT(arrayp(events));
+  ASSERT_EQ(1, sizeof(events));
+  event = events[0];
+  ASSERT_EQ("owner_message_lifecycle_event", event["trace_model"]);
+  ASSERT_EQ(message_id, event["message_id"]);
+  ASSERT_EQ(source_owner, event["source_owner_id"]);
+  ASSERT_EQ(target_owner, event["target_owner_id"]);
+  ASSERT_EQ("trace_contract", event["message_type"]);
+
+  commit = vm_owner_commit_record(source_owner, target_owner,
+    "trace_commit", message_id, "prepared");
+  ASSERT_EQ(1, commit["success"]);
+  trace = vm_owner_commit_trace(1);
+  events = trace["events"];
+  ASSERT_EQ("owner_commit_trace", trace["trace_kind"]);
+  ASSERT_EQ("owner_commit_boundary_trace", trace["trace_model"]);
+  ASSERT(arrayp(events));
+  ASSERT_EQ(1, sizeof(events));
+  event = events[0];
+  ASSERT_EQ("owner_commit_boundary_event", event["trace_model"]);
+  ASSERT_EQ(message_id, event["message_id"]);
+  ASSERT_EQ("trace_commit", event["operation"]);
+  ASSERT_EQ("prepared", event["state"]);
+
+  ASSERT(vm_owner_commit_observe(source_owner, target_owner,
+    "trace_commit", message_id, "committed") > 0);
+  trace = vm_owner_commit_trace(1);
+  events = trace["events"];
+  ASSERT(arrayp(events));
+  ASSERT_EQ(1, sizeof(events));
+  event = events[0];
+  ASSERT_EQ(message_id, event["message_id"]);
+  ASSERT_EQ("trace_commit", event["operation"]);
+  ASSERT_EQ("committed", event["state"]);
+
+  vm_owner_purge(target_owner);
+}
+
+
+void do_tests() {
+  assert_owner_executor_trace(vm_owner_executor_trace(8));
+  assert_owner_trace_models();
+}

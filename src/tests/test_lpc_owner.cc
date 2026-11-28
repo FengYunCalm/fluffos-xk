@@ -732,7 +732,7 @@ TEST_F(DriverTest, TestOwnerFuturePendingCountUsesTransitionCounter) {
 TEST_F(DriverTest, TestOwnerFutureCountChainUsesFixedWidthTypes) {
   const auto header = read_source_file_for_test("../src/vm/internal/owner_future_store.h");
   const auto source = read_source_file_for_test("../src/vm/internal/owner_future_store.cc");
-  const auto owner = read_source_file_for_test("../src/vm/internal/owner.cc");
+  const auto owner = read_owner_source_with_status_for_test();
 
   EXPECT_NE(header.find("int64_t pending_count() const;"), std::string::npos);
   EXPECT_EQ(header.find("long pending_count() const;"), std::string::npos);

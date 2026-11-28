@@ -554,6 +554,7 @@ set(SRC
   "vm/internal/lpc_vm_profile.cc"
   "vm/internal/object_store.cc"
   "vm/internal/owner.cc"
+  "vm/internal/owner_status.cc"
   "vm/internal/owner_executor.cc"
   "vm/internal/owner_future_store.cc"
   "vm/internal/owner_runtime_coordinator.cc"

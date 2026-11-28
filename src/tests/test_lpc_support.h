@@ -431,6 +431,21 @@ SourceText read_source_file_for_test(const char* path) {
   return SourceText(contents.str());
 }
 
+/* The status and contract mappings live in owner_status.cc; a white-box test
+ * that scans for them reads both files as one text. owner_status.cc comes first
+ * so the boundary markers these tests use to bound a function body keep their
+ * original order: several tests end a body at a marker that still lives in
+ * owner.cc. */
+SourceText read_owner_source_with_status_for_test() {
+  std::ifstream owner("../src/vm/internal/owner.cc");
+  std::ifstream status("../src/vm/internal/owner_status.cc");
+  EXPECT_TRUE(owner.is_open()) << "failed to open ../src/vm/internal/owner.cc";
+  EXPECT_TRUE(status.is_open()) << "failed to open ../src/vm/internal/owner_status.cc";
+  std::ostringstream contents;
+  contents << status.rdbuf() << owner.rdbuf();
+  return SourceText(contents.str());
+}
+
 object_t* load_object_for_test(const char* path) {
   error_context_t econ{};
   object_t* object = nullptr;
