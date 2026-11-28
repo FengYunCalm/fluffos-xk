@@ -106,8 +106,6 @@ class OwnerControlledLpcScope {
   bool previous_;
 };
 
-
-
 OwnerRuntimeMetrics& owner_runtime_metrics = owner_runtime_metrics_instance();
 #define OWNER_RUNTIME_METRIC_ALIAS(name, initial) \
   std::atomic<uint64_t>& name = owner_runtime_metrics.name;
@@ -307,8 +305,6 @@ std::string stale_target_error(VMObjectHandleResolveStatus status) {
   return std::string("stale target: ") + vm_object_handle_resolve_status_name(status);
 }
 
-
-
 bool command_giver_owner_applies(object_t* source, object_t* target) {
   return vm_context().owner.current_owner_id == kDefaultOwnerId &&
          vm_owner_has_explicit_id(command_giver) &&
@@ -375,8 +371,6 @@ int64_t owner_mailbox_depth(const std::string& owner_id) {
   return owner_scheduler_state.mailbox_depth(owner_id);
 }
 
-
-
 int64_t owner_main_queue_depth(const std::string& owner_id) {
   return owner_scheduler_state.main_queue_depth(owner_id);
 }
@@ -384,10 +378,6 @@ int64_t owner_main_queue_depth(const std::string& owner_id) {
 int64_t owner_mailbox_active_owners() {
   return owner_scheduler_state.mailbox_active_owners();
 }
-
-
-
-
 
 std::shared_ptr<VMFrozenValue> frozen_compute_result_mapping(const OwnerMailboxTask& task) {
   if (task.compute_result_fields.empty()) {
@@ -412,8 +402,6 @@ std::shared_ptr<VMFrozenValue> frozen_compute_result_mapping(const OwnerMailboxT
   free_svalue(&value, "worker compute result mapping");
   return frozen;
 }
-
-
 
 bool owner_handle_status_destructed(VMObjectHandleResolveStatus status) {
   return status == VMObjectHandleResolveStatus::kObjectDestructed ||
@@ -470,7 +458,6 @@ void apply_owner_task_manifest_v2(OwnerMailboxTask& task) {
   task.scheduler_max_queue_depth = tick_group.max_queue_depth;
   task.backpressure_policy = tick_group.backpressure_policy;
 }
-
 
 void release_owner_task_target(OwnerMailboxTask* task) {
   if (task && task->target) {
@@ -1295,9 +1282,6 @@ void complete_owner_compute_result_task_locked(const OwnerMailboxTask& task) {
                                         std::move(result));
 }
 
-
-
-
 int64_t owner_executor_runnable_queue_depth(const std::string& owner_id) {
   return owner_scheduler_state.mailbox_depth_if(owner_id, owner_task_executor_runnable);
 }
@@ -1317,13 +1301,6 @@ void record_owner_executor_budget_yield_locked(const std::string& owner_id) {
   owner_executor_last_budget_yield_safe_backlog = owner_executor_safe_queue_depth(owner_id);
   append_owner_executor_trace_locked(owner_id, "budget_yield");
 }
-
-
-
-
-
-
-
 
 void store_max_atomic(std::atomic<uint64_t>& target, uint64_t value) {
   auto current = target.load(std::memory_order_relaxed);
@@ -4308,7 +4285,6 @@ void vm_owner_thread_stop() {
     owner_thread_stops.fetch_add(1, std::memory_order_relaxed);
   }
 }
-
 
 #ifdef DEBUGMALLOC_EXTENSIONS
 void vm_owner_mark_runtime_refs() {
