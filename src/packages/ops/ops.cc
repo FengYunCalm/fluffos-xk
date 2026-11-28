@@ -43,10 +43,142 @@ void f_and() {
   sp->subtype = 0;
 }
 
-void f_and_eq() {
-  popped_lvalue_t lv;
-  svalue_t* argp = lv.target();
+/*
+ * += and its void form, applied to a destination the caller resolved: the
+ * standalone opcode pops the lvalue, the fused stores pass a slot in. The
+ * right-hand side is *sp; want_rvalue leaves the new value in *sp, otherwise
+ * the consumed right-hand side slot is dropped.
+ */
+void add_eq_slot(svalue_t* lval, bool want_rvalue, int opcode) {
+  switch (lval->type) {
+    case T_STRING:
+      if (sp->type == T_STRING) {
+        SVALUE_STRING_JOIN(lval, sp, "f_add_eq: 1");
+      } else if (sp->type == T_NUMBER) {
+        char buff[100];
+        sprintf(buff, "%" LPC_INT_FMTSTR_P, sp->u.number);
+        EXTEND_SVALUE_STRING(lval, buff, "f_add_eq: 2");
+      } else if (sp->type == T_REAL) {
+        char buff[400];
+        sprintf(buff, "%" LPC_FLOAT_FMTSTR_P, sp->u.real);
+        EXTEND_SVALUE_STRING(lval, buff, "f_add_eq: 2");
+      } else if (sp->type == T_OBJECT) {
+        /* Extend before dropping the ref (obname dies with the object's
+               last reference), and leave sp on the consumed RHS slot like
+               the other branches: the extra sp-- here unbalanced the stack,
+               making the trailing rvalue store below clobber a live slot. */
+        EXTEND_SVALUE_STRING(lval, "/", "f_add_eq: 2");
+        EXTEND_SVALUE_STRING(lval, sp->u.ob->obname, "f_add_eq: 2");
+        free_object(&sp->u.ob, "f_add_eq: 2");
+      } else {
+        bad_argument(sp, T_OBJECT | T_STRING | T_NUMBER | T_REAL, 2, opcode);
+      }
+      break;
+    case T_NUMBER:
+      if (sp->type == T_NUMBER) {
+        lval->u.number += sp->u.number;
+        lval->subtype = 0;
+        /* both sides are numbers, no freeing required */
+      } else if (sp->type == T_REAL) {
+        // A statically typed int lvalue has its RHS coerced by the
+        // compiler. This path is for a mixed/mapping/array lvalue, so
+        // preserve the fractional result instead of truncating it.
+        LPC_FLOAT result = lval->u.number + sp->u.real;
+        lval->type = T_REAL;
+        lval->u.real = result;
+        lval->subtype = 0;
+        /* both sides are numbers, no freeing required */
+      } else {
+        error(
+            "Left hand side of += is a number (or zero); right side is "
+            "not a number.\n");
+      }
+      break;
+    case T_REAL:
+      if (sp->type == T_NUMBER) {
+        lval->u.real += sp->u.number;
+        /* both sides are numerics, no freeing required */
+      } else if (sp->type == T_REAL) {
+        lval->u.real += sp->u.real;
+        /* both sides are numerics, no freeing required */
+      } else {
+        error(
+            "Left hand side of += is a number (or zero); right side is "
+            "not a number.\n");
+      }
+      break;
+    case T_BUFFER:
+      if (sp->type != T_BUFFER) {
+        bad_argument(sp, T_BUFFER, 2, opcode);
+      } else {
+        buffer_t* b;
 
+        b = allocate_buffer(lval->u.buf->size + sp->u.buf->size);
+        memcpy(b->item, lval->u.buf->item, lval->u.buf->size);
+        memcpy(b->item + lval->u.buf->size, sp->u.buf->item, sp->u.buf->size);
+        free_buffer(sp->u.buf);
+        free_buffer(lval->u.buf);
+        lval->u.buf = b;
+      }
+      break;
+    case T_ARRAY:
+      if (sp->type != T_ARRAY) {
+        bad_argument(sp, T_ARRAY, 2, opcode);
+      } else {
+        /* add_array now frees the arrays */
+        lval->u.arr = add_array(lval->u.arr, sp->u.arr);
+      }
+      break;
+    case T_MAPPING:
+      if (sp->type != T_MAPPING) {
+        bad_argument(sp, T_MAPPING, 2, opcode);
+      } else {
+        absorb_mapping(lval->u.map, sp->u.map);
+        free_mapping(sp->u.map); /* free RHS */
+        /* LHS not freed because its being reused */
+      }
+      break;
+    case T_LVALUE_BYTE: {
+      if (sp->type != T_NUMBER) {
+        error("Bad right type to += of char lvalue.\n");
+      }
+      LPC_INT result = *lval->u.lvalue_byte + sp->u.number;
+      if (result < 0 || result > 255) {
+        error("Buffer byte value out of range: must be 0..255.\n");
+      }
+      if (lval->subtype == 0 && result == '\0') {
+        error("Strings cannot contain 0 bytes.\n");
+      }
+      *lval->u.lvalue_byte = static_cast<unsigned char>(result);
+      if (want_rvalue) {
+        sp->type = T_NUMBER;
+        sp->subtype = 0;
+        sp->u.number = result;
+      }
+    } break;
+    case T_LVALUE_CODEPOINT: {
+      if (sp->type != T_NUMBER) {
+        error("Bad right type to += of char lvalue.\n");
+      }
+      LPC_INT result = codepoint_lvalue_add(lval, sp->u.number);
+      if (want_rvalue) {
+        sp->type = T_NUMBER;
+        sp->subtype = 0;
+        sp->u.number = result;
+      }
+    } break;
+    default:
+      bad_arg(1, opcode);
+  }
+  if (want_rvalue && lval->type != T_LVALUE_BYTE && lval->type != T_LVALUE_CODEPOINT) {
+    assign_svalue_no_free(sp, lval);
+  } else if (!want_rvalue) {
+    /* void add_eq produces no rvalue */
+    sp--;
+  }
+}
+
+void and_eq_slot(svalue_t* argp) {
   if (argp->type == T_ARRAY && sp->type == T_ARRAY) {
     sp->u.arr = argp->u.arr = intersect_array(argp->u.arr, sp->u.arr);
     sp->u.arr->ref++; /* since we put it in two places */
@@ -66,10 +198,12 @@ void f_and_eq() {
   sp->subtype = 0;
 }
 
-void f_div_eq() {
+void f_and_eq() {
   popped_lvalue_t lv;
-  svalue_t* argp = lv.target();
+  and_eq_slot(lv.target());
+}
 
+void div_eq_slot(svalue_t* argp) {
   switch (argp->type | sp->type) {
     case T_NUMBER: {
       if (!sp->u.number) {
@@ -123,6 +257,11 @@ void f_div_eq() {
       }
     }
   }
+}
+
+void f_div_eq() {
+  popped_lvalue_t lv;
+  div_eq_slot(lv.target());
 }
 
 void f_eq() {
@@ -404,10 +543,7 @@ void f_lsh() {
   sp->subtype = 0;
 }
 
-void f_lsh_eq() {
-  popped_lvalue_t lv;
-  svalue_t* argp = lv.target();
-
+void lsh_eq_slot(svalue_t* argp) {
   if (argp->type != T_NUMBER) {
     error("Bad left type to <<=\n");
   }
@@ -419,10 +555,12 @@ void f_lsh_eq() {
   sp->subtype = 0;
 }
 
-void f_mod_eq() {
+void f_lsh_eq() {
   popped_lvalue_t lv;
-  svalue_t* argp = lv.target();
+  lsh_eq_slot(lv.target());
+}
 
+void mod_eq_slot(svalue_t* argp) {
   if (argp->type != T_NUMBER) {
     error("Bad left type to %%=\n");
   }
@@ -443,10 +581,12 @@ void f_mod_eq() {
   sp->subtype = 0;
 }
 
-void f_mult_eq() {
+void f_mod_eq() {
   popped_lvalue_t lv;
-  svalue_t* argp = lv.target();
+  mod_eq_slot(lv.target());
+}
 
+void mult_eq_slot(svalue_t* argp) {
   switch (argp->type | sp->type) {
     case T_NUMBER: {
       sp->u.number = argp->u.number *= sp->u.number;
@@ -491,6 +631,11 @@ void f_mult_eq() {
       }
     }
   }
+}
+
+void f_mult_eq() {
+  popped_lvalue_t lv;
+  mult_eq_slot(lv.target());
 }
 
 void f_ne() {
@@ -608,9 +753,7 @@ void f_or() {
   sp->subtype = 0;
 }
 
-void f_or_eq() {
-  popped_lvalue_t lv;
-  svalue_t* argp = lv.target();
+void or_eq_slot(svalue_t* argp) {
   if (argp->type == T_ARRAY && sp->type == T_ARRAY) {
     argp->u.arr = sp->u.arr = union_array(argp->u.arr, sp->u.arr);
     sp->u.arr->ref++; /* because we put it in two places */
@@ -626,6 +769,11 @@ void f_or_eq() {
   sp->u.number = argp->u.number |= sp->u.number;
   argp->subtype = 0;
   sp->subtype = 0;
+}
+
+void f_or_eq() {
+  popped_lvalue_t lv;
+  or_eq_slot(lv.target());
 }
 
 void f_parse_command() {
@@ -949,10 +1097,7 @@ void f_rsh() {
   sp->subtype = 0;
 }
 
-void f_rsh_eq() {
-  popped_lvalue_t lv;
-  svalue_t* argp = lv.target();
-
+void rsh_eq_slot(svalue_t* argp) {
   if (argp->type != T_NUMBER) {
     error("Bad left type to >>=\n");
   }
@@ -964,10 +1109,12 @@ void f_rsh_eq() {
   sp->subtype = 0;
 }
 
-void f_sub_eq() {
+void f_rsh_eq() {
   popped_lvalue_t lv;
-  svalue_t* argp = lv.target();
+  rsh_eq_slot(lv.target());
+}
 
+void sub_eq_slot(svalue_t* argp) {
   switch (argp->type | sp->type) {
     case T_NUMBER: {
       sp->u.number = argp->u.number -= sp->u.number;
@@ -1030,6 +1177,11 @@ void f_sub_eq() {
       }
     }
   }
+}
+
+void f_sub_eq() {
+  popped_lvalue_t lv;
+  sub_eq_slot(lv.target());
 }
 
 /*
@@ -1260,10 +1412,7 @@ void f_xor() {
   sp->subtype = 0;
 }
 
-void f_xor_eq() {
-  popped_lvalue_t lv;
-  svalue_t* argp = lv.target();
-
+void xor_eq_slot(svalue_t* argp) {
   if (argp->type != T_NUMBER) {
     error("Bad left type to ^=\n");
   }
@@ -1274,6 +1423,11 @@ void f_xor_eq() {
   /* This one did not even clear the pushed result's subtype. */
   argp->subtype = 0;
   sp->subtype = 0;
+}
+
+void f_xor_eq() {
+  popped_lvalue_t lv;
+  xor_eq_slot(lv.target());
 }
 
 void f_function_constructor() {

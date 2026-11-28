@@ -35,6 +35,7 @@ static void write_number(LPC_INT /*val*/);
 static void ins_int(LPC_INT /*l*/);
 static void ins_pointer(POINTER_INT);
 void i_generate_node(parse_node_t* /*expr*/);
+
 static void i_generate_if_branch(parse_node_t* /*node*/, int /*invert*/);
 static void i_generate_loop(int /*test_first*/, parse_node_t* /*block*/, parse_node_t* /*inc*/,
                             parse_node_t* /*test*/);
@@ -44,6 +45,79 @@ static int try_to_push(int /*kind*/, int /*value*/);
 static int foreach_depth = 0;
 
 static int current_num_values;
+
+namespace {
+
+/* Opcodes whose bodies the fused stores can run directly on a resolved slot.
+ * The list is the emit-side half of apply_compound_store() in the interpreter;
+ * a store op missing from either side is simply emitted unfused. */
+bool is_fused_store_op(int op) {
+  switch (op) {
+    case F_ADD_EQ:
+    case F_VOID_ADD_EQ:
+    case F_SUB_EQ:
+    case F_MULT_EQ:
+    case F_DIV_EQ:
+    case F_MOD_EQ:
+    case F_AND_EQ:
+    case F_OR_EQ:
+    case F_XOR_EQ:
+    case F_LSH_EQ:
+    case F_RSH_EQ:
+    case F_INC:
+    case F_DEC:
+    case F_PRE_INC:
+    case F_PRE_DEC:
+    case F_POST_INC:
+    case F_POST_DEC:
+      return true;
+    default:
+      return false;
+  }
+}
+
+/* The ++/-- family the fused stores can run against a resolved slot. */
+bool is_fused_incdec_op(int op) {
+  switch (op) {
+    case F_INC:
+    case F_DEC:
+    case F_PRE_INC:
+    case F_PRE_DEC:
+    case F_POST_INC:
+    case F_POST_DEC:
+      return true;
+    default:
+      return false;
+  }
+}
+
+/* Emits a fused store's opcode and its destination slot: a local, a parameter
+ * or a global. `local_op` is the local form; the global form is the next
+ * opcode, so callers pass F_LOCAL_OP or F_INDEX_LOCAL_OP. Returns false and
+ * emits nothing when the node is not a named slot. */
+bool emit_fused_slot(parse_node_t* node, int op, int local_op) {
+  if (IS_NODE(node, NODE_OPCODE_1, F_LOCAL_LVALUE)) {
+    ins_byte(local_op);
+    ins_byte(op);
+    ins_byte(node->l.number);
+    return true;
+  }
+  if (node->kind == NODE_PARAMETER_LVALUE) {
+    ins_byte(local_op);
+    ins_byte(op);
+    ins_byte(node->v.number + current_num_values);
+    return true;
+  }
+  if (IS_NODE(node, NODE_OPCODE_1, F_GLOBAL_LVALUE)) {
+    ins_byte(local_op + 1);
+    ins_byte(op);
+    INS_GLOBAL_INDEX(node->l.number);
+    return true;
+  }
+  return false;
+}
+
+}  // namespace
 
 static unsigned int last_size_generated;
 static unsigned int line_being_generated;
@@ -434,9 +508,83 @@ void i_generate_node(parse_node_t* expr) {
           break;
         }
       }
+      /* Compound stores (issue #1358 phase 2): the destination slot is an
+       * operand, so `x += v`, `g -= v` and `a[i] op= v` do not push a lvalue
+       * and re-dispatch. The VM runs the same op body either way, so results
+       * and error messages are unchanged. */
+      if (is_fused_store_op(expr->v.number)) {
+        parse_node_t* dest = expr->r.expr;
+        if (dest != nullptr) {
+          /* The destination node is never generated, so attribute the store to
+           * its own line first: `x /=\n 0;` reports the line of `x`. */
+          if (IS_NODE(dest, NODE_OPCODE_1, F_LOCAL_LVALUE) || dest->kind == NODE_PARAMETER_LVALUE ||
+              IS_NODE(dest, NODE_OPCODE_1, F_GLOBAL_LVALUE)) {
+            i_generate_node(expr->l.expr);
+            end_pushes();
+            if (dest->line && dest->line != line_being_generated) {
+              switch_to_line(dest->line);
+            }
+            if (emit_fused_slot(dest, expr->v.number, F_LOCAL_OP)) {
+              break;
+            }
+          } else if (dest->kind == NODE_BINARY_OP && dest->v.number == F_INDEX_LVALUE) {
+            /* One level of indexing on a named container: container[index]. */
+            parse_node_t* container = dest->r.expr;
+            if (container != nullptr && (IS_NODE(container, NODE_OPCODE_1, F_LOCAL_LVALUE) ||
+                                         container->kind == NODE_PARAMETER_LVALUE ||
+                                         IS_NODE(container, NODE_OPCODE_1, F_GLOBAL_LVALUE))) {
+              i_generate_node(expr->l.expr);
+              i_generate_node(dest->l.expr);
+              end_pushes();
+              if (container->line && container->line != line_being_generated) {
+                switch_to_line(container->line);
+              }
+              if (dest->line && dest->line != line_being_generated) {
+                switch_to_line(dest->line);
+              }
+              if (emit_fused_slot(container, expr->v.number, F_INDEX_LOCAL_OP)) {
+                break;
+              }
+            }
+          }
+        }
+      }
       i_generate_node(expr->l.expr);
     /* fall through */
     case NODE_UNARY_OP:
+      /* Fused ++/-- (issue #1358 phase 2): the destination slot, or the
+       * container of one index step, is an operand, so no lvalue is pushed. The
+       * VM runs the same step body either way. */
+      if (is_fused_incdec_op(expr->v.number)) {
+        parse_node_t* dest = expr->r.expr;
+        if (dest != nullptr &&
+            (IS_NODE(dest, NODE_OPCODE_1, F_LOCAL_LVALUE) || dest->kind == NODE_PARAMETER_LVALUE ||
+             IS_NODE(dest, NODE_OPCODE_1, F_GLOBAL_LVALUE))) {
+          if (dest->line && dest->line != line_being_generated) {
+            switch_to_line(dest->line);
+          }
+          end_pushes();
+          if (emit_fused_slot(dest, expr->v.number, F_LOCAL_OP)) {
+            break;
+          }
+        } else if (dest != nullptr && dest->kind == NODE_BINARY_OP &&
+                   dest->v.number == F_INDEX_LVALUE && dest->r.expr != nullptr &&
+                   (IS_NODE(dest->r.expr, NODE_OPCODE_1, F_LOCAL_LVALUE) ||
+                    dest->r.expr->kind == NODE_PARAMETER_LVALUE ||
+                    IS_NODE(dest->r.expr, NODE_OPCODE_1, F_GLOBAL_LVALUE))) {
+          i_generate_node(dest->l.expr);
+          end_pushes();
+          if (dest->r.expr->line && dest->r.expr->line != line_being_generated) {
+            switch_to_line(dest->r.expr->line);
+          }
+          if (dest->line && dest->line != line_being_generated) {
+            switch_to_line(dest->line);
+          }
+          if (emit_fused_slot(dest->r.expr, expr->v.number, F_INDEX_LOCAL_OP)) {
+            break;
+          }
+        }
+      }
       i_generate_node(expr->r.expr);
     /* fall through */
     case NODE_OPCODE:

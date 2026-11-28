@@ -1,0 +1,294 @@
+// Fused stores (issue #1358 phase 2): `x op= v`, `g op= v` and `a[i] op= v`
+// name their destination in the instruction instead of pushing a lvalue and
+// re-dispatching. The VM runs the same op body either way, so this file pins
+// both the values and the shapes that must keep the general path (strings,
+// buffers, reverse indices, chained indices) plus a dump_prog listing so a
+// revert of the emit rewrite cannot hide behind identical results.
+
+int g;
+mapping gm = ([]);
+int *garr = ({ 1, 2, 3 });
+string gs = "abc";
+
+void do_tests() {
+  int i;
+  float f;
+  string s;
+  int *arr;
+  mapping m;
+  buffer buf;
+
+  // Plain slots: every compound operator, local and global.
+  i = 10;
+  i += 5;
+  ASSERT_EQ(15, i);
+  i -= 3;
+  ASSERT_EQ(12, i);
+  i *= 2;
+  ASSERT_EQ(24, i);
+  i /= 4;
+  ASSERT_EQ(6, i);
+  i %= 4;
+  ASSERT_EQ(2, i);
+  i <<= 3;
+  ASSERT_EQ(16, i);
+  i >>= 2;
+  ASSERT_EQ(4, i);
+  i &= 6;
+  ASSERT_EQ(4, i);
+  i |= 1;
+  ASSERT_EQ(5, i);
+  i ^= 3;
+  ASSERT_EQ(6, i);
+
+  g = 10;
+  g += 5;
+  ASSERT_EQ(15, g);
+  g -= 3;
+  ASSERT_EQ(12, g);
+  g *= 2;
+  ASSERT_EQ(24, g);
+  g /= 4;
+  ASSERT_EQ(6, g);
+  g %= 4;
+  ASSERT_EQ(2, g);
+  g <<= 3;
+  ASSERT_EQ(16, g);
+  g >>= 2;
+  ASSERT_EQ(4, g);
+  g &= 6;
+  ASSERT_EQ(4, g);
+  g |= 1;
+  ASSERT_EQ(5, g);
+  g ^= 3;
+  ASSERT_EQ(6, g);
+
+  // The rvalue form yields the new value; the statement form leaves nothing.
+  i = 1;
+  ASSERT_EQ(3, i += 2);
+  ASSERT_EQ(3, i);
+  i += 1;
+  ASSERT_EQ(4, i);
+
+  // ++/-- on plain slots and array elements: prefix yields the new value,
+  // postfix the old one, and the statement forms just step.
+  i = 5;
+  ASSERT_EQ(5, i++);
+  ASSERT_EQ(6, i);
+  ASSERT_EQ(7, ++i);
+  ASSERT_EQ(7, i);
+  ASSERT_EQ(7, i--);
+  ASSERT_EQ(6, i);
+  ASSERT_EQ(5, --i);
+  ASSERT_EQ(5, i);
+  i++;
+  ASSERT_EQ(6, i);
+  i--;
+  ASSERT_EQ(5, i);
+
+  g = 5;
+  ASSERT_EQ(5, g++);
+  ASSERT_EQ(6, g);
+  ASSERT_EQ(7, ++g);
+  ASSERT_EQ(7, g);
+  ASSERT_EQ(7, g--);
+  ASSERT_EQ(6, g);
+  ASSERT_EQ(5, --g);
+  ASSERT_EQ(5, g);
+
+  f = 1.5;
+  ASSERT_EQ(1.5, f++);
+  ASSERT_EQ(2.5, f);
+  ASSERT_EQ(1, floatp(f));
+
+  // Stepping an undefined value clears the undefined subtype.
+  mixed undef;
+  undef++;
+  ASSERT_EQ(1, undef);
+  ASSERT_EQ(0, undefinedp(undef));
+
+  arr = ({ 1, 2 });
+  arr[0]++;
+  ASSERT_EQ(({ 2, 2 }), arr);
+  ASSERT_EQ(2, arr[1]++);
+  ASSERT_EQ(({ 2, 3 }), arr);
+  ASSERT_EQ(4, ++arr[1]);
+  ASSERT_EQ(({ 2, 4 }), arr);
+  arr[1]--;
+  ASSERT_EQ(({ 2, 3 }), arr);
+  ASSERT_EQ(2, arr[0]--);
+  ASSERT_EQ(({ 1, 3 }), arr);
+
+  garr = ({ 1, 2 });
+  garr[0]++;
+  ASSERT_EQ(({ 2, 2 }), garr);
+  ASSERT_EQ(3, ++garr[1]);
+  ASSERT_EQ(({ 2, 3 }), garr);
+
+  m = ([ "n": 5 ]);
+  m["n"]++;
+  ASSERT_EQ(6, m["n"]);
+  ASSERT_EQ(7, ++m["n"]);
+  ASSERT_EQ(7, m["n"]);
+  ASSERT_EQ(7, m["n"]--);
+  ASSERT_EQ(6, m["n"]);
+  ASSERT_EQ(5, --m["n"]);
+
+  // String and array += work on the fused path too.
+  s = "ab";
+  s += "cd";
+  ASSERT_EQ("abcd", s);
+  arr = ({ 1 });
+  arr += ({ 2, 3 });
+  ASSERT_EQ(({ 1, 2, 3 }), arr);
+  m = ([ 1: 2 ]);
+  m += ([ 3: 4 ]);
+  ASSERT_EQ(2, sizeof(m));
+  ASSERT_EQ(4, m[3]);
+
+  // Array elements of a local and of a global.
+  arr = ({ 1, 2, 3 });
+  arr[1] += 10;
+  ASSERT_EQ(({ 1, 12, 3 }), arr);
+  arr[0] *= 4;
+  ASSERT_EQ(({ 4, 12, 3 }), arr);
+  ASSERT_EQ(7, arr[2] += 4);
+  ASSERT_EQ(({ 4, 12, 7 }), arr);
+
+  garr = ({ 1, 2, 3 });
+  garr[1] += 10;
+  ASSERT_EQ(({ 1, 12, 3 }), garr);
+  garr[2] -= 1;
+  ASSERT_EQ(({ 1, 12, 2 }), garr);
+
+  // Mapping elements: an existing key, and a key created by the store.
+  m = ([ "a": 1 ]);
+  m["a"] += 4;
+  ASSERT_EQ(5, m["a"]);
+  m["b"] += 7;
+  ASSERT_EQ(7, m["b"]);
+  ASSERT_EQ(2, sizeof(m));
+
+  gm = ([ "a": 1 ]);
+  gm["a"] *= 3;
+  ASSERT_EQ(3, gm["a"]);
+  gm["b"] -= 1;
+  ASSERT_EQ(-1, gm["b"]);
+
+  // mixed destinations widen and keep undefinedp() honest.
+  mixed v;
+  v = 1;
+  v += 1.5;
+  ASSERT_EQ(1, floatp(v));
+  ASSERT_EQ(2.5, v);
+  v = 1;
+  v -= 1;
+  ASSERT_EQ(0, v);
+  ASSERT_EQ(0, undefinedp(v));
+
+  // A float destination keeps its fraction.
+  f = 4.0;
+  f /= 2.0;
+  ASSERT_EQ(2.0, f);
+  f *= 1.5;
+  ASSERT_EQ(3.0, f);
+
+  // Strings, buffers and reverse indices keep the general lvalue path, whose
+  // results must not change.
+  s = "abc";
+  s[0] += 1;
+  ASSERT_EQ("bbc", s);
+  s[<1] += 1;
+  ASSERT_EQ("bbd", s);
+
+  buf = allocate_buffer(2);
+  buf[0] = 10;
+  buf[0] += 5;
+  ASSERT_EQ(15, buf[0]);
+  ASSERT_EQ(15, buf[<2]);
+
+  arr = ({ 1, 2, 3 });
+  arr[<1] += 10;
+  ASSERT_EQ(({ 1, 2, 13 }), arr);
+
+  s = "xyz";
+  ASSERT_EQ("xyz", s);
+  s[0 ..0] = "a";
+  ASSERT_EQ("ayz", s);
+
+  // A chained index keeps its container alive and does not fuse the last step.
+  m = ([ "k": ({ 1, 2 }) ]);
+  m["k"][1] += 5;
+  ASSERT_EQ(({ 1, 7 }), m["k"]);
+
+  mapping nested = ([ "a": ([ "b": 1 ]) ]);
+  nested["a"]["b"] += 2;
+  ASSERT_EQ(3, nested["a"]["b"]);
+
+  // Typed containers: a mixed slot holding an array still resolves at runtime.
+  mixed holder = ({ 1, 2 });
+  holder[0] += 4;
+  ASSERT_EQ(({ 5, 2 }), holder);
+
+  // Errors: same messages and the same path as the unfused stores.
+  arr = ({ 1 });
+  ASSERT(catch(arr[3] += 1));
+  i = -1;
+  ASSERT(catch(arr[i] += 1));
+  ASSERT(catch(i /= 0));
+  ASSERT_EQ(({ 1 }), arr);
+
+  // An index past 32 bits is out of bounds, not a truncation to 0.
+  ASSERT(catch(arr[0x100000000] += 1));
+  ASSERT_EQ(({ 1 }), arr);
+
+#ifdef __PACKAGE_DEVELOP__
+  {
+    object ob;
+    string txt, src;
+    string lop, gop, ilop, igop, llv, glv;
+
+    // Needles assembled at runtime so they do not sit in this file's string
+    // table (dump_prog prints that table too).
+    lop = "local" + "_op";
+    gop = "global" + "_op";
+    ilop = "index_local" + "_op";
+    igop = "index_global" + "_op";
+    llv = "local" + "_lvalue";
+    glv = "global" + "_lvalue";
+
+    src = "#pragma no_optimize\n"
+      "int g;\n"
+      "int *ga = ({ 1 });\n"
+      "void probe() {\n"
+      "  int i = 1;\n"
+      "  int *a = ({ 1 });\n"
+      "  i += 1;\n"
+      "  i *= 2;\n"
+      "  g -= 1;\n"
+      "  a[0] += 1;\n"
+      "  ga[0] *= 2;\n"
+      "  i++;\n"
+      "  --g;\n"
+      "  a[0]++;\n"
+      "}\n";
+    rm("/gen_fused_store.c");
+    write_file("/gen_fused_store.c", src);
+    ob = load_object("/gen_fused_store");
+    ASSERT(objectp(ob));
+    dump_prog(ob, 1, "/gen_fused_store_dump.txt");
+    txt = read_file("/gen_fused_store_dump.txt");
+    destruct(ob);
+    rm("/gen_fused_store.c");
+    rm("/gen_fused_store_dump.txt");
+    ASSERT(stringp(txt));
+    ASSERT(strsrch(txt, lop) != -1);
+    ASSERT(strsrch(txt, "  " + gop) != -1);
+    ASSERT(strsrch(txt, ilop) != -1);
+    ASSERT(strsrch(txt, "  " + igop) != -1);
+    // None of these stores may still push an lvalue.
+    ASSERT(strsrch(txt, llv) == -1);
+    ASSERT(strsrch(txt, glv) == -1);
+  }
+#endif
+}

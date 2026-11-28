@@ -80,3 +80,9 @@ operator new_class, new_empty_class;
 operator expand_varargs;
 operator type_check;
 operator lor_eq, land_eq, nullish, nullish_eq, assign_value;
+
+/* Fused stores: the destination slot is named in the instruction's own
+ * operands, so `x op= v`, `x++`, `a[i] op= v` do not push a lvalue and
+ * re-dispatch. The op byte that follows is the original compound-assignment or
+ * ++/-- opcode. */
+operator local_op, global_op, index_local_op, index_global_op;

@@ -910,8 +910,8 @@ bool foreach_string_state_capture(svalue_t* fp, svalue_t* sp, int* owner_offset,
 void foreach_string_state_restore(svalue_t* owner, int index) {
   global_lvalue_codepoint.owner = owner;
   global_lvalue_codepoint.index = index;
-  global_lvalue_codepoint.iter = std::make_unique<EGCSmartIterator>(
-      owner->u.string, SVALUE_STRLEN(owner));
+  global_lvalue_codepoint.iter =
+      std::make_unique<EGCSmartIterator>(owner->u.string, SVALUE_STRLEN(owner));
   if (!global_lvalue_codepoint.iter->ok()) {
     global_lvalue_codepoint.iter.reset();
     error("f_foreach: Invalid utf-8 string.");
@@ -2415,6 +2415,182 @@ static FLUFFOS_VM_THREAD_LOCAL int stack_size[60];
 static FLUFFOS_VM_THREAD_LOCAL char* previous_pc[60];
 static FLUFFOS_VM_THREAD_LOCAL int last;
 
+namespace {
+
+/* ++/-- on a destination the caller resolved. `post` yields the value from
+ * before the step and `want_rvalue` is false for the void forms, which only
+ * step the destination. A string byte may not become 0 in any form: that is the
+ * same invariant += and -= enforce, and the four step forms used to disagree on
+ * it. */
+void apply_incdec(svalue_t* dest, int delta, bool post, bool want_rvalue) {
+  LPC_INT before = 0;
+  LPC_INT after = 0;
+  LPC_FLOAT before_real = 0.0;
+  LPC_FLOAT after_real = 0.0;
+  bool is_real = false;
+
+  switch (dest->type) {
+    case T_NUMBER:
+      before = dest->u.number;
+      after = before + delta;
+      dest->u.number = after;
+      dest->subtype = 0;
+      break;
+    case T_REAL:
+      is_real = true;
+      before_real = dest->u.real;
+      after_real = before_real + delta;
+      dest->u.real = after_real;
+      break;
+    case T_LVALUE_BYTE: {
+      LPC_INT current = *dest->u.lvalue_byte;
+      if (current + delta < 0 || current + delta > 255) {
+        error("Buffer byte value out of range: must be 0..255.\n");
+      }
+      before = current;
+      after = current + delta;
+      if (dest->subtype == 0 && after == '\0') {
+        error("Strings cannot contain 0 bytes.\n");
+      }
+      *dest->u.lvalue_byte = static_cast<unsigned char>(after);
+      break;
+    }
+    case T_LVALUE_CODEPOINT:
+      assign_lvalue_codepoint(dest, [&before, &after, delta](UChar32 c) {
+        before = c;
+        after = c + delta;
+        return after;
+      });
+      break;
+    default:
+      error(delta > 0 ? "++ of non-numeric argument\n" : "-- of non-numeric argument\n");
+  }
+
+  if (!want_rvalue) {
+    return;
+  }
+  STACK_INC;
+  sp->subtype = 0;
+  if (is_real) {
+    sp->type = T_REAL;
+    sp->u.real = post ? before_real : after_real;
+  } else {
+    sp->type = T_NUMBER;
+    sp->u.number = post ? before : after;
+  }
+}
+
+// Applies one compound-assignment body to a destination the caller resolved:
+// the standalone opcode pops the lvalue first, the fused stores pass a local,
+// global or index target straight in. The right-hand side is on the stack; the
+// rvalue forms leave the new value there and the void form drops it. Sharing
+// the bodies is what keeps the fused and unfused stores from drifting apart.
+void apply_compound_store(int op, svalue_t* dest) {
+  switch (op) {
+    case F_ADD_EQ:
+      add_eq_slot(dest, true, F_ADD_EQ);
+      break;
+    case F_VOID_ADD_EQ:
+      add_eq_slot(dest, false, F_VOID_ADD_EQ);
+      break;
+    case F_SUB_EQ:
+      sub_eq_slot(dest);
+      break;
+    case F_MULT_EQ:
+      mult_eq_slot(dest);
+      break;
+    case F_DIV_EQ:
+      div_eq_slot(dest);
+      break;
+    case F_MOD_EQ:
+      mod_eq_slot(dest);
+      break;
+    case F_AND_EQ:
+      and_eq_slot(dest);
+      break;
+    case F_OR_EQ:
+      or_eq_slot(dest);
+      break;
+    case F_XOR_EQ:
+      xor_eq_slot(dest);
+      break;
+    case F_LSH_EQ:
+      lsh_eq_slot(dest);
+      break;
+    case F_RSH_EQ:
+      rsh_eq_slot(dest);
+      break;
+    case F_INC:
+      apply_incdec(dest, 1, false, false);
+      break;
+    case F_DEC:
+      apply_incdec(dest, -1, false, false);
+      break;
+    case F_PRE_INC:
+      apply_incdec(dest, 1, false, true);
+      break;
+    case F_PRE_DEC:
+      apply_incdec(dest, -1, false, true);
+      break;
+    case F_POST_INC:
+      apply_incdec(dest, 1, true, true);
+      break;
+    case F_POST_DEC:
+      apply_incdec(dest, -1, true, true);
+      break;
+    default:
+      error("Invalid Program: unknown fused store opcode %d.\n", op);
+  }
+}
+
+// Fused store whose destination is `container[index]`, with the index on top of
+// the stack above the right-hand side. Arrays and mappings are written through
+// directly: the container lives in a variable or a live stack slot and no LPC
+// code runs between resolving the element and storing into it, so the element
+// needs no keep-alive. Everything else -- strings, buffers, bad values, and
+// anything that would need the reverse or range forms -- rebuilds the general
+// lvalue and runs the same body, so those keep their exact results and errors.
+void apply_indexed_store(int op, svalue_t* container) {
+  if (container->type == T_ARRAY && sp->type == T_NUMBER) {
+    LPC_INT ind = sp->u.number;
+    if (ind < 0 || ind >= static_cast<LPC_INT>(container->u.arr->size)) {
+      error("Array index out of bounds\n");
+    }
+    sp--; /* the offset is consumed, the right-hand side is on top again */
+    apply_compound_store(op, container->u.arr->item + ind);
+    return;
+  }
+  if (container->type == T_MAPPING) {
+    mapping_t* map = container->u.map;
+    svalue_t* value = find_for_insert(map, sp, 0);
+    if (value == nullptr) {
+      mapping_too_large();
+    }
+    free_svalue(sp--, "fused index store: key");
+    apply_compound_store(op, value);
+    return;
+  }
+
+  /* Everything else keeps the general path: strings and buffers (which may
+   * have to unshare the value in the variable first), a bad index type, and a
+   * container that neither array nor mapping. Rebuild the lvalue the way
+   * F_INDEX_LVALUE builds it -- the container goes on the stack as an lvalue so
+   * a string is rewritten in the variable itself -- and run the same body. */
+  svalue_t index = *sp;
+  sp--;
+  STACK_INC;
+  *sp = index;
+  STACK_INC;
+  sp->type = T_LVALUE;
+  sp->subtype = 0;
+  sp->u.lvalue = container;
+  push_indexed_lvalue(0);
+  popped_lvalue_t lvslot;
+  apply_compound_store(op, lvslot.target());
+}
+
+}  // namespace
+
 void eval_instruction(char* p) {
   DEBUG_CHECK(current_error_context == nullptr, "No error context");
 
@@ -2546,29 +2722,10 @@ void eval_instruction(char* p) {
         if (!is_stack_lvalue(sp)) {
           error("Invalid Program: non-lvalue argument to ++\n");
         }
-        lval = lvalue_target(sp);
-        switch (lval->type) {
-          case T_NUMBER:
-            lval->u.number++;
-            break;
-          case T_REAL:
-            lval->u.real++;
-            break;
-          case T_LVALUE_BYTE:
-            if (*lval->u.lvalue_byte == 255) {
-              error("Buffer byte value out of range: must be 0..255.\n");
-            }
-            ++*lval->u.lvalue_byte;
-            break;
-          case T_LVALUE_CODEPOINT:
-            assign_lvalue_codepoint(lval, [](UChar32 c) {
-              return c + 1;
-            });
-            break;
-          default:
-            error("++ of non-numeric argument\n");
+        {
+          popped_lvalue_t lvslot;
+          apply_incdec(lvslot.target(), 1, false, false);
         }
-        free_svalue(sp--, "F_INC");
         break;
       case F_WHILE_DEC: {
         svalue_t* s;
@@ -3160,138 +3317,7 @@ void eval_instruction(char* p) {
         if (!is_stack_lvalue(sp))
           error("Invalid Program: non-lvalue argument to +=.");
         popped_lvalue_t lvslot;
-        lval = lvslot.target();
-        switch (lval->type) {
-          case T_STRING:
-            if (sp->type == T_STRING) {
-              SVALUE_STRING_JOIN(lval, sp, "f_add_eq: 1");
-            } else if (sp->type == T_NUMBER) {
-              char buff[100];
-              sprintf(buff, "%" LPC_INT_FMTSTR_P, sp->u.number);
-              EXTEND_SVALUE_STRING(lval, buff, "f_add_eq: 2");
-            } else if (sp->type == T_REAL) {
-              char buff[400];
-              sprintf(buff, "%" LPC_FLOAT_FMTSTR_P, sp->u.real);
-              EXTEND_SVALUE_STRING(lval, buff, "f_add_eq: 2");
-            } else if (sp->type == T_OBJECT) {
-              /* Extend before dropping the ref (obname dies with the object's
-                 last reference), and leave sp on the consumed RHS slot like
-                 the other branches: the extra sp-- here unbalanced the stack,
-                 making the trailing rvalue store below clobber a live slot. */
-              EXTEND_SVALUE_STRING(lval, "/", "f_add_eq: 2");
-              EXTEND_SVALUE_STRING(lval, sp->u.ob->obname, "f_add_eq: 2");
-              free_object(&sp->u.ob, "f_add_eq: 2");
-            } else {
-              bad_argument(sp, T_OBJECT | T_STRING | T_NUMBER | T_REAL, 2, instruction);
-            }
-            break;
-          case T_NUMBER:
-            if (sp->type == T_NUMBER) {
-              lval->u.number += sp->u.number;
-              lval->subtype = 0;
-              /* both sides are numbers, no freeing required */
-            } else if (sp->type == T_REAL) {
-              // A statically typed int lvalue has its RHS coerced by the
-              // compiler. This path is for a mixed/mapping/array lvalue, so
-              // preserve the fractional result instead of truncating it.
-              LPC_FLOAT result = lval->u.number + sp->u.real;
-              lval->type = T_REAL;
-              lval->u.real = result;
-              lval->subtype = 0;
-              /* both sides are numbers, no freeing required */
-            } else {
-              error(
-                  "Left hand side of += is a number (or zero); right side is "
-                  "not a number.\n");
-            }
-            break;
-          case T_REAL:
-            if (sp->type == T_NUMBER) {
-              lval->u.real += sp->u.number;
-              /* both sides are numerics, no freeing required */
-            } else if (sp->type == T_REAL) {
-              lval->u.real += sp->u.real;
-              /* both sides are numerics, no freeing required */
-            } else {
-              error(
-                  "Left hand side of += is a number (or zero); right side is "
-                  "not a number.\n");
-            }
-            break;
-          case T_BUFFER:
-            if (sp->type != T_BUFFER) {
-              bad_argument(sp, T_BUFFER, 2, instruction);
-            } else {
-              buffer_t* b;
-
-              b = allocate_buffer(lval->u.buf->size + sp->u.buf->size);
-              memcpy(b->item, lval->u.buf->item, lval->u.buf->size);
-              memcpy(b->item + lval->u.buf->size, sp->u.buf->item, sp->u.buf->size);
-              free_buffer(sp->u.buf);
-              free_buffer(lval->u.buf);
-              lval->u.buf = b;
-            }
-            break;
-          case T_ARRAY:
-            if (sp->type != T_ARRAY) {
-              bad_argument(sp, T_ARRAY, 2, instruction);
-            } else {
-              /* add_array now frees the arrays */
-              lval->u.arr = add_array(lval->u.arr, sp->u.arr);
-            }
-            break;
-          case T_MAPPING:
-            if (sp->type != T_MAPPING) {
-              bad_argument(sp, T_MAPPING, 2, instruction);
-            } else {
-              absorb_mapping(lval->u.map, sp->u.map);
-              free_mapping(sp->u.map); /* free RHS */
-              /* LHS not freed because its being reused */
-            }
-            break;
-          case T_LVALUE_BYTE: {
-            if (sp->type != T_NUMBER) {
-              error("Bad right type to += of char lvalue.\n");
-            }
-            LPC_INT result = *lval->u.lvalue_byte + sp->u.number;
-            if (result < 0 || result > 255) {
-              error("Buffer byte value out of range: must be 0..255.\n");
-            }
-            if (lval->subtype == 0 && result == '\0') {
-              error("Strings cannot contain 0 bytes.\n");
-            }
-            *lval->u.lvalue_byte = static_cast<unsigned char>(result);
-            if (instruction == F_ADD_EQ) {
-              sp->type = T_NUMBER;
-              sp->subtype = 0;
-              sp->u.number = result;
-            }
-          } break;
-          case T_LVALUE_CODEPOINT: {
-            if (sp->type != T_NUMBER) {
-              error("Bad right type to += of char lvalue.\n");
-            }
-            LPC_INT result = codepoint_lvalue_add(lval, sp->u.number);
-            if (instruction == F_ADD_EQ) {
-              sp->type = T_NUMBER;
-              sp->subtype = 0;
-              sp->u.number = result;
-            }
-          } break;
-          default:
-            bad_arg(1, instruction);
-        }
-
-        if (instruction == F_ADD_EQ && lval->type != T_LVALUE_BYTE &&
-            lval->type != T_LVALUE_CODEPOINT) { /* not void add_eq */
-          assign_svalue_no_free(sp, lval);
-        } else if (instruction != F_ADD_EQ) {
-          /*
-           * but if (void)add_eq then no need to produce an
-           * rvalue
-           */
-          sp--;
-        }
+        add_eq_slot(lvslot.target(), instruction == F_ADD_EQ, instruction);
       } break;
       case F_AND:
         f_and();
@@ -3662,6 +3688,40 @@ void eval_instruction(char* p) {
           pc++;
         }
         break;
+      case F_LOCAL_OP: {
+        /* Fused store: the destination slot is an operand of the instruction
+         * itself, so no lvalue is pushed and re-dispatched. */
+        int op = EXTRACT_UCHAR(pc++);
+        lval = fp + EXTRACT_UCHAR(pc++);
+        if ((lval - fp) >= csp->num_local_variables) {
+          error("Invalid Program: op F_LOCAL_OP Tried to assign non-existent local.\n");
+        }
+        apply_compound_store(op, lval);
+        break;
+      }
+      case F_GLOBAL_OP: {
+        int op = EXTRACT_UCHAR(pc++);
+        unsigned short idx = 0;
+        LOAD2(idx, pc);
+        apply_compound_store(op, find_value(idx + variable_index_offset));
+        break;
+      }
+      case F_INDEX_LOCAL_OP: {
+        int op = EXTRACT_UCHAR(pc++);
+        lval = fp + EXTRACT_UCHAR(pc++);
+        if ((lval - fp) >= csp->num_local_variables) {
+          error("Invalid Program: op F_INDEX_LOCAL_OP Tried to index a non-existent local.\n");
+        }
+        apply_indexed_store(op, lval);
+        break;
+      }
+      case F_INDEX_GLOBAL_OP: {
+        int op = EXTRACT_UCHAR(pc++);
+        unsigned short idx = 0;
+        LOAD2(idx, pc);
+        apply_indexed_store(op, find_value(idx + variable_index_offset));
+        break;
+      }
       case F_VOID_ASSIGN: {
 #ifdef DEBUG
         if (!is_stack_lvalue(sp)) {
@@ -3845,42 +3905,7 @@ void eval_instruction(char* p) {
           error("Invalid Program: non-lvalue argument to --.");
         {
           popped_lvalue_t lvslot;
-          lval = lvslot.target();
-          STACK_INC;
-          switch (lval->type) {
-            case T_NUMBER:
-              sp->type = T_NUMBER;
-              sp->subtype = 0;
-              sp->u.number = --(lval->u.number);
-              break;
-            case T_REAL:
-              sp->type = T_REAL;
-              sp->u.real = --(lval->u.real);
-              break;
-            case T_LVALUE_BYTE:
-              if (*lval->u.lvalue_byte == 0) {
-                error("Buffer byte value out of range: must be 0..255.\n");
-              }
-              if (lval->subtype == 0 && *lval->u.lvalue_byte == '\x1') {
-                error("Strings cannot contain 0 bytes.\n");
-              }
-              sp->type = T_NUMBER;
-              sp->subtype = 0;
-              sp->u.number = --(*lval->u.lvalue_byte);
-              break;
-            case T_LVALUE_CODEPOINT: {
-              LPC_INT newval = 0;
-              assign_lvalue_codepoint(lval, [&newval](UChar32 c) {
-                return newval = --c;
-              });
-              sp->type = T_NUMBER;
-              sp->subtype = 0;
-              sp->u.number = newval;
-              break;
-            }
-            default:
-              error("-- of non-numeric argument\n");
-          }
+          apply_incdec(lvslot.target(), -1, false, true);
         }
         break;
       case F_DEC:
@@ -3888,28 +3913,7 @@ void eval_instruction(char* p) {
           error("Invalid Program: non-lvalue argument to --.");
         {
           popped_lvalue_t lvslot;
-          lval = lvslot.target();
-          switch (lval->type) {
-            case T_NUMBER:
-              lval->u.number--;
-              break;
-            case T_REAL:
-              lval->u.real--;
-              break;
-            case T_LVALUE_BYTE:
-              if (*lval->u.lvalue_byte == 0) {
-                error("Buffer byte value out of range: must be 0..255.\n");
-              }
-              --(*lval->u.lvalue_byte);
-              break;
-            case T_LVALUE_CODEPOINT:
-              assign_lvalue_codepoint(lval, [](UChar32 c) {
-                return c - 1;
-              });
-              break;
-            default:
-              error("-- of non-numeric argument\n");
-          }
+          apply_incdec(lvslot.target(), -1, false, false);
         }
         break;
       case F_DIVIDE: {
@@ -3996,39 +4000,7 @@ void eval_instruction(char* p) {
           error("Invalid Program: non-lvalue argument to ++.");
         {
           popped_lvalue_t lvslot;
-          lval = lvslot.target();
-          STACK_INC;
-          switch (lval->type) {
-            case T_NUMBER:
-              sp->type = T_NUMBER;
-              sp->subtype = 0;
-              sp->u.number = ++lval->u.number;
-              break;
-            case T_REAL:
-              sp->type = T_REAL;
-              sp->u.real = ++lval->u.real;
-              break;
-            case T_LVALUE_BYTE:
-              if (*lval->u.lvalue_byte == 255) {
-                error("Buffer byte value out of range: must be 0..255.\n");
-              }
-              sp->type = T_NUMBER;
-              sp->subtype = 0;
-              sp->u.number = ++*lval->u.lvalue_byte;
-              break;
-            case T_LVALUE_CODEPOINT: {
-              LPC_INT newval = 0;
-              assign_lvalue_codepoint(lval, [&newval](UChar32 c) {
-                return newval = ++c;
-              });
-              sp->type = T_NUMBER;
-              sp->subtype = 0;
-              sp->u.number = newval;
-              break;
-            }
-            default:
-              error("++ of non-numeric argument\n");
-          }
+          apply_incdec(lvslot.target(), 1, false, true);
         }
         break;
       case F_MEMBER: {
@@ -4369,40 +4341,7 @@ void eval_instruction(char* p) {
           error("Invalid Program: non-lvalue argument to --.");
         {
           popped_lvalue_t lvslot;
-          lval = lvslot.target();
-          STACK_INC;
-          switch (lval->type) {
-            case T_NUMBER:
-              sp->type = T_NUMBER;
-              sp->u.number = lval->u.number--;
-              sp->subtype = 0;
-              break;
-            case T_REAL:
-              sp->type = T_REAL;
-              sp->u.real = lval->u.real--;
-              break;
-            case T_LVALUE_BYTE:
-              if (*lval->u.lvalue_byte == 0) {
-                error("Buffer byte value out of range: must be 0..255.\n");
-              }
-              sp->type = T_NUMBER;
-              sp->subtype = 0;
-              sp->u.number = (*lval->u.lvalue_byte)--;
-              break;
-            case T_LVALUE_CODEPOINT: {
-              LPC_INT oldval = 0;
-              assign_lvalue_codepoint(lval, [&oldval](UChar32 c) {
-                oldval = c;
-                return --c;
-              });
-              sp->type = T_NUMBER;
-              sp->subtype = 0;
-              sp->u.number = oldval;
-              break;
-            }
-            default:
-              error("-- of non-numeric argument\n");
-          }
+          apply_incdec(lvslot.target(), -1, true, true);
         }
         break;
       case F_POST_INC:
@@ -4410,40 +4349,7 @@ void eval_instruction(char* p) {
           error("Invalid Program: non-lvalue argument to ++.");
         {
           popped_lvalue_t lvslot;
-          lval = lvslot.target();
-          STACK_INC;
-          switch (lval->type) {
-            case T_NUMBER:
-              sp->type = T_NUMBER;
-              sp->u.number = lval->u.number++;
-              sp->subtype = 0;
-              break;
-            case T_REAL:
-              sp->type = T_REAL;
-              sp->u.real = lval->u.real++;
-              break;
-            case T_LVALUE_BYTE:
-              if (*lval->u.lvalue_byte == 255) {
-                error("Buffer byte value out of range: must be 0..255.\n");
-              }
-              sp->type = T_NUMBER;
-              sp->u.number = (*lval->u.lvalue_byte)++;
-              sp->subtype = 0;
-              break;
-            case T_LVALUE_CODEPOINT: {
-              LPC_INT oldval = 0;
-              assign_lvalue_codepoint(lval, [&oldval](UChar32 c) {
-                oldval = c;
-                return ++c;
-              });
-              sp->type = T_NUMBER;
-              sp->subtype = 0;
-              sp->u.number = oldval;
-              break;
-            }
-            default:
-              error("++ of non-numeric argument\n");
-          }
+          apply_incdec(lvslot.target(), 1, true, true);
         }
         break;
       case F_GLOBAL_LVALUE: {

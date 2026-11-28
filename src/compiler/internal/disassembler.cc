@@ -317,7 +317,9 @@ static void disassemble(FILE* f, char* code, int start, int end, program_t* prog
     }
 
     auto saved_pc = pc;
-    instr = *pc++;
+    /* Opcode ids above 127 (the fused stores) would sign-extend through a
+     * plain char and print as an unknown instruction. */
+    instr = static_cast<unsigned char>(*pc++);
     buff.clear();
     sarg = 0;
 
@@ -525,6 +527,26 @@ static void disassemble(FILE* f, char* code, int start, int end, program_t* prog
         buff = fmt::sprintf("LV%d", EXTRACT_UCHAR(pc));
         pc++;
         break;
+      case F_LOCAL_OP:
+      case F_INDEX_LOCAL_OP: {
+        int op = EXTRACT_UCHAR(pc);
+        buff = fmt::sprintf("%s LV%d", query_instr_name(op), EXTRACT_UCHAR(pc + 1));
+        pc += 2;
+        break;
+      }
+      case F_GLOBAL_OP:
+      case F_INDEX_GLOBAL_OP: {
+        int op = EXTRACT_UCHAR(pc);
+        short iarg;
+        COPY_SHORT(&iarg, pc + 1);
+        if (iarg < NUM_VARS) {
+          buff = fmt::sprintf("%s %s(%d)", query_instr_name(op), variable_name(prog, iarg), iarg);
+        } else {
+          buff = fmt::sprintf("%s <out of range %d >", query_instr_name(op), iarg);
+        }
+        pc += 3;
+        break;
+      }
       case F_LOOP_COND_NUMBER:
         i = EXTRACT_UCHAR(pc++);
         COPY_INT(&iarg, pc);
