@@ -465,7 +465,7 @@ void free_queued_reaction(QueuedReaction* qr) {
 void enqueue_reaction(promise_t* source, promise_reaction_t* r) {
   source->ref++;
   QueuedReaction qr{r->on_fulfilled, r->on_rejected, r->next,  r->command_giver,
-                    r->coro,            source,              r->native};
+                    r->coro,         source,         r->native};
   if (qr.coro != nullptr) {
     qr.coro->queued = true;
   }
@@ -1167,8 +1167,7 @@ void resume_coroutine(lpc_coroutine_t* coro, promise_t* source) {
   csp->num_local_variables = coro->num_local_variables;
   /* Through the accessor, not the context field: the interpreter's
    * statement-boundary check reads the TLS mirror it keeps in sync. */
-  if (int const delta =
-          coro->stack_temporaries - vm_context().execution.stack_in_use_as_temporary;
+  if (int const delta = coro->stack_temporaries - vm_context().execution.stack_in_use_as_temporary;
       delta != 0) {
     vm_context_adjust_stack_temporary_depth(vm_context(), delta);
   }
@@ -1872,8 +1871,7 @@ void coroutine_await_pending(promise_t* awaited) {
     }
     if (v->type == T_LVALUE) {
       if (v->u.lvalue >= fp && v->u.lvalue < sp) {
-        frame_lvalues.emplace_back(static_cast<int>(v - fp),
-                                   static_cast<int>(v->u.lvalue - fp));
+        frame_lvalues.emplace_back(static_cast<int>(v - fp), static_cast<int>(v->u.lvalue - fp));
       }
       continue;
     }
@@ -2378,21 +2376,26 @@ void promise_cleanup() {
     free_promise(p);
   }
   g_pending_yields.clear();
-  /* Timer roots (async_sleep, promise_timeout) hold the only reference until
-   * their walltime event fires, and clear_walltime_events() deletes the event
-   * without running it -- so without this loop the promise, its reactions and
-   * whatever they captured leak at exit. Same rule as g_pending_yields above:
-   * settle-reject, never just drop the reference, so a parked coroutine
-   * awaiting the timer is freed instead of stranded. */
-  for (auto* p : g_timer_roots) {
+  /* Timer roots (async_sleep, owner_await_promise) hold a driver-owned
+   * reference until their event fires or their cancel handler tears them down.
+   * Move the list out first: settling with rejected=1 fires each promise's
+   * cancel handler, which calls promise_unregister_async_root() and releases
+   * the root's reference itself. Only when a promise has NO cancel handler
+   * does this loop release that reference directly (otherwise it would double
+   * free). */
+  std::vector<promise_t*> pending_timers;
+  pending_timers.swap(g_timer_roots);
+  for (auto* p : pending_timers) {
+    const bool handler_owns_release = p->on_cancel != nullptr;
     svalue_t err;
     err.type = T_STRING;
     err.subtype = STRING_CONSTANT;
     err.u.string = "*timer never fired: the driver shut down";
     (void)promise_settle(p, &err, 1);
-    free_promise(p);
+    if (!handler_owns_release) {
+      free_promise(p);
+    }
   }
-  g_timer_roots.clear();
   while (!g_promise_microtasks.empty()) {
     QueuedReaction qr = g_promise_microtasks.front();
     g_promise_microtasks.pop_front();

@@ -432,28 +432,29 @@ void snapshot_recompile_targets(object_t* blueprint, RecompilePrepared* prepared
 // ---------------------------------------------------------------------------
 
 // Called inside the no-fail commit segment, after every target already holds
-// new_prog. A live, unbound FP_LOCAL pointer survives a reload by name: the
-// new index is looked up in the new program, the same way the pointer was
-// created. A pointer whose function no longer exists keeps its old generation
-// and therefore keeps reporting the stable stale-pointer error. Anonymous
-// closures (FP_FUNCTIONAL) always go stale: their code offset has no name.
+// new_prog. A live FP_LOCAL pointer (bound or unbound) survives a reload by
+// name: resolve the defining program + function_table entry through
+// get_function_at_index() so inherited functions do not index past
+// old_prog->function_table, then look the name up in the new program. A
+// pointer whose function no longer exists keeps its old generation and
+// therefore keeps reporting the stable stale-pointer error. Anonymous closures
+// (FP_FUNCTIONAL) always go stale: their code offset has no name.
 static void rebind_named_lfun_funptrs(program_t* old_prog, object_t* ob) noexcept {
-  if (old_prog == nullptr || ob == nullptr) {
+  if (old_prog == nullptr || ob == nullptr || ob->prog == nullptr) {
     return;
   }
-  const int old_count =
-      old_prog->num_functions_defined + static_cast<int>(old_prog->last_inherited);
 
   for (funptr_t* fp = ob->funptr_registry_head; fp != nullptr; fp = fp->hdr.registry_next) {
-    if ((fp->hdr.type & FP_MASK) != FP_LOCAL || fp->hdr.args != nullptr ||
+    if ((fp->hdr.type & FP_MASK) != FP_LOCAL ||
         fp->hdr.state != funptr_hdr_t::lifecycle_state::Live) {
       continue;
     }
-    const int old_index = fp->f.local.index;
-    if (old_index < 0 || old_index >= old_count) {
+    auto resolved = get_function_at_index(old_prog, fp->f.local.index);
+    if (resolved.first == nullptr || resolved.second < 0 ||
+        resolved.second >= resolved.first->num_functions_defined) {
       continue;
     }
-    const char* name = old_prog->function_table[old_index].funcname;
+    const char* name = resolved.first->function_table[resolved.second].funcname;
     if (name == nullptr) {
       continue;
     }

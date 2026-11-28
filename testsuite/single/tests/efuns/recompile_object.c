@@ -65,6 +65,48 @@ private void do_tests_rebind_probe() {
 
   destruct(probe);
   rm(path);
+
+  // Inherited named lfun pointers and bound-argument pointers must also rebind
+  // safely without indexing past the child program's own function_table.
+  string base_path = "/clone/f04_rebind_base.c";
+  string child_path = "/clone/f04_rebind_child.c";
+  string base_src = "int base_one() { return 101; }\n"
+    "int base_add(int a, int b) { return a + b; }\n";
+  string child_v1 = "inherit \"/clone/f04_rebind_base\";\n"
+    "int local_fn(int x) { return x + 1; }\n"
+    "function make_inherited() { return (: base_one :); }\n"
+    "function make_bound() { return (: base_add, 10 :); }\n"
+    "function make_local_bound() { return (: local_fn, 5 :); }\n"
+    "void create() {}\n";
+  string child_v2 = "inherit \"/clone/f04_rebind_base\";\n"
+    "int extra_pad() { return 0; }\n"
+    "int local_fn(int x) { return x + 2; }\n"
+    "function make_inherited() { return (: base_one :); }\n"
+    "function make_bound() { return (: base_add, 10 :); }\n"
+    "function make_local_bound() { return (: local_fn, 5 :); }\n"
+    "void create() {}\n";
+
+  ASSERT_EQ(1, write_file(base_path, base_src, 1));
+  ASSERT_EQ(1, write_file(child_path, child_v1, 1));
+  object child = load_object(child_path);
+  function inh_fp = child->make_inherited();
+  function bound_inh_fp = child->make_bound();
+  function bound_loc_fp = child->make_local_bound();
+  ASSERT_EQ(101, inh_fp());
+  ASSERT_EQ(17, bound_inh_fp(7));
+  ASSERT_EQ(6, bound_loc_fp());
+
+  ASSERT_EQ(1, write_file(child_path, child_v2, 1));
+  ASSERT_EQ(1, recompile_object(child));
+  ASSERT_EQ(101, inh_fp());
+  ASSERT_EQ(17, bound_inh_fp(7));
+  ASSERT_EQ(7, bound_loc_fp());
+
+  destruct(child);
+  object base_ob = find_object(base_path);
+  if (base_ob) destruct(base_ob);
+  rm(child_path);
+  rm(base_path);
 }
 
 void do_tests_p6() {

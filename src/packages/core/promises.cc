@@ -285,20 +285,20 @@ void f_async_sleep() {
       },
       timer);
 
-  timer->event = add_walltime_event(
-      std::chrono::milliseconds(milliseconds), TickEvent::callback_type([promise, timer] {
-        if (timer->event != nullptr) {
-          timer->event = nullptr;
-        }
-        promise_clear_cancel_handler(promise);
-        delete timer;
-        svalue_t value = {};
-        value.type = T_NUMBER;
-        value.u.number = 1;
-        promise_settle(promise, &value, 0);
-        promise_unregister_async_root(promise);
-        free_promise(promise);
-      }));
+  timer->event = add_walltime_event(std::chrono::milliseconds(milliseconds),
+                                    TickEvent::callback_type([promise, timer] {
+                                      if (timer->event != nullptr) {
+                                        timer->event = nullptr;
+                                      }
+                                      promise_clear_cancel_handler(promise);
+                                      delete timer;
+                                      svalue_t value = {};
+                                      value.type = T_NUMBER;
+                                      value.u.number = 1;
+                                      promise_settle(promise, &value, 0);
+                                      promise_unregister_async_root(promise);
+                                      free_promise(promise);
+                                    }));
 
   pop_stack();
   push_refed_promise(promise);
@@ -342,8 +342,13 @@ void f_promise_timeout() {
   race->native.deliver = [](promise_t*, int rejected, svalue_t* value,
                             promise_native_reaction_t* self) {
     auto* r = reinterpret_cast<TimeoutRace*>(self);
-    /* The race is decided; the pending timer must go and release its own
-     * reference through the guard the callback captured. */
+    /* The race is decided; clear the cancel handler first (releasing its ref
+     * if it was still installed) so settling a rejection does not re-enter it,
+     * then destroy the pending timer so it releases its reference immediately. */
+    if (r->derived->on_cancel != nullptr) {
+      promise_clear_cancel_handler(r->derived);
+      promise_native_unref(&r->native);
+    }
     TickEvent* event = r->event;
     r->event = nullptr;
     cancel_walltime_event(event);
@@ -362,6 +367,7 @@ void f_promise_timeout() {
 #endif
   race->native.release = [](promise_native_reaction_t* self) {
     auto* r = reinterpret_cast<TimeoutRace*>(self);
+    promise_clear_cancel_handler(r->derived);
     TickEvent* event = r->event;
     r->event = nullptr;
     cancel_walltime_event(event);
@@ -373,26 +379,44 @@ void f_promise_timeout() {
 
   promise_add_native_reaction(source, &race->native); /* transfers the ref */
 
-  /* The timer holds the second reference. It is held by a guard the callback
-   * captures, so destroying the pending event -- by the race being decided or
-   * by driver shutdown -- releases that reference instead of leaking it. */
+  /* Cancelling the derived timeout promise (or dropping its last reference)
+   * stops the pending timer right away instead of waiting for the deadline. */
+  promise_native_ref(&race->native);
+  promise_set_cancel_handler(
+      derived,
+      [](void* data) {
+        auto* r = static_cast<TimeoutRace*>(data);
+        TickEvent* event = r->event;
+        r->event = nullptr;
+        cancel_walltime_event(event);
+        promise_native_unref(&r->native);
+      },
+      race);
+
+  /* The timer holds its own reference through a guard the callback captures,
+   * so destroying the pending event -- by the race being decided, cancellation,
+   * or driver shutdown -- releases that reference instead of leaking it. */
   promise_native_ref(&race->native);
   auto timer_ref = std::make_shared<NativeRefGuard>();
   timer_ref->native = &race->native;
-  race->event = add_walltime_event(
-      std::chrono::milliseconds(milliseconds),
-      TickEvent::callback_type([timer_ref, reason = reason_text] {
-        auto* r = reinterpret_cast<TimeoutRace*>(timer_ref->native);
-        r->event = nullptr;
-        svalue_t reason_value = {};
-        reason_value.type = T_STRING;
-        reason_value.subtype = STRING_MALLOC;
-        reason_value.u.string = string_copy(reason.c_str(), "promise_timeout reason");
-        if (r->derived->state == PROMISE_PENDING) {
-          promise_settle(r->derived, &reason_value, 1);
-        }
-        free_svalue(&reason_value, "promise_timeout reason");
-      }));
+  race->event = add_walltime_event(std::chrono::milliseconds(milliseconds),
+                                   TickEvent::callback_type([timer_ref, reason = reason_text] {
+                                     auto* r = reinterpret_cast<TimeoutRace*>(timer_ref->native);
+                                     r->event = nullptr;
+                                     if (r->derived->on_cancel != nullptr) {
+                                       promise_clear_cancel_handler(r->derived);
+                                       promise_native_unref(&r->native); /* cancel handler's ref */
+                                     }
+                                     svalue_t reason_value = {};
+                                     reason_value.type = T_STRING;
+                                     reason_value.subtype = STRING_MALLOC;
+                                     reason_value.u.string =
+                                         string_copy(reason.c_str(), "promise_timeout reason");
+                                     if (r->derived->state == PROMISE_PENDING) {
+                                       promise_settle(r->derived, &reason_value, 1);
+                                     }
+                                     free_svalue(&reason_value, "promise_timeout reason");
+                                   }));
 
   pop_n_elems(num_arg);
   push_refed_promise(derived);

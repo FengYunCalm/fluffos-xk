@@ -16,6 +16,16 @@ async void default_reason_case() {
   // Idempotent: a second cancel changes nothing.
   ASSERT_EQ(0, promise_cancel(pending, "again"));
   ASSERT_EQ("cancelled", promise_result(pending));
+
+  // Cancelling a derived promise_timeout() stops its timer right away rather
+  // than waiting for the deadline.
+  mixed slow = promise_create();
+  mixed timed = promise_timeout(slow, 60000, "never");
+  ASSERT_EQ(1, promise_cancel(timed, "stop waiting"));
+  ASSERT_EQ(0, promise_cancel(timed, "stop waiting"));
+  ASSERT_EQ(2, promise_status(timed));
+  promise_resolve(slow, 1);
+
   "/command/tests"->complete_async(token);
 }
 

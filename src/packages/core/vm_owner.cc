@@ -7,6 +7,8 @@
 #include "vm/object_handle.h"
 #include "vm/owner.h"
 
+#include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cstring>
 #include <memory>
@@ -688,7 +690,7 @@ struct OwnerFutureWatch {
 };
 
 std::vector<OwnerFutureWatch*> g_owner_future_watches; /* main thread only */
-bool g_owner_future_drain_pending = false;
+std::atomic<bool> g_owner_future_drain_pending{false};
 bool g_owner_future_notifier_installed = false;
 
 void owner_future_watch_release(OwnerFutureWatch* watch);
@@ -760,9 +762,15 @@ bool owner_future_watch_settle(OwnerFutureWatch* watch) {
 }
 
 void owner_future_watch_drain() {
-  g_owner_future_drain_pending = false;
+  /* Clear BEFORE scanning so a worker thread completing another future while
+   * we poll cannot miss scheduling a follow-up drain. */
+  g_owner_future_drain_pending.store(false, std::memory_order_release);
   std::vector<OwnerFutureWatch*> const snapshot = g_owner_future_watches;
   for (auto* watch : snapshot) {
+    if (std::find(g_owner_future_watches.begin(), g_owner_future_watches.end(), watch) ==
+        g_owner_future_watches.end()) {
+      continue; /* released by an earlier settlement's microtask/cancel */
+    }
     if (owner_future_watch_settle(watch)) {
       owner_future_watch_release(watch);
     }
@@ -770,17 +778,16 @@ void owner_future_watch_drain() {
 }
 
 void owner_future_notifier() {
-  /* Called from the thread that finalized the future: only raise the flag and
-   * let the main thread do the promise work. */
-  if (g_owner_future_drain_pending) {
+  /* Called from the thread that finalized the future: atomically claim the
+   * drain flag so concurrent workers never race on it or lose a wake-up. */
+  if (g_owner_future_drain_pending.exchange(true, std::memory_order_acq_rel)) {
     return;
   }
-  g_owner_future_drain_pending = true;
   add_walltime_event(std::chrono::milliseconds(0), TickEvent::callback_type([] {
-                        if (vm_context_is_main_thread()) {
-                          owner_future_watch_drain();
-                        }
-                      }));
+                       if (vm_context_is_main_thread()) {
+                         owner_future_watch_drain();
+                       }
+                     }));
 }
 
 void owner_future_watch_release(OwnerFutureWatch* watch) {
@@ -799,6 +806,7 @@ void owner_future_watch_release(OwnerFutureWatch* watch) {
     cancel_walltime_event(event);
   }
   promise_clear_cancel_handler(watch->promise);
+  promise_unregister_async_root(watch->promise);
   /* The drain holds no reference while it runs, so this may be the last one. */
   promise_t* promise = watch->promise;
   watch->promise = nullptr;
@@ -843,6 +851,9 @@ void f_owner_await_promise() {
 
   if (!owner_future_watch_settle(watch)) {
     g_owner_future_watches.push_back(watch);
+    /* Register as an async root so check_memory() accounts for the watch's
+     * reference and promise_cleanup() settles + releases it on shutdown. */
+    promise_register_async_root(promise);
     if (!g_owner_future_notifier_installed) {
       vm_owner_add_future_terminal_notifier(owner_future_notifier);
       g_owner_future_notifier_installed = true;
