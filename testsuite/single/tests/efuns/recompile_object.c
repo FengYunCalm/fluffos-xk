@@ -28,20 +28,20 @@ void on_callout() { callout_count++; }
 private void do_tests_rebind_probe() {
   string path = "/clone/f04_rebind_probe.c";
   string v1 = "int first() { return 1; }\n"
-              "int target() { return 10; }\n"
-              "function make() { return (: target :); }\n"
-              "string tag() { return \"v1\"; }\n"
-              "void create() {}\n";
+    "int target() { return 10; }\n"
+    "function make() { return (: target :); }\n"
+    "string tag() { return \"v1\"; }\n"
+    "void create() {}\n";
   string v2 = "string tag() { return \"v2\"; }\n"
-              "int first() { return 1; }\n"
-              "int inserted() { return 2; }\n"
-              "int target() { return 20; }\n"
-              "function make() { return (: target :); }\n"
-              "void create() {}\n";
+    "int first() { return 1; }\n"
+    "int inserted() { return 2; }\n"
+    "int target() { return 20; }\n"
+    "function make() { return (: target :); }\n"
+    "void create() {}\n";
   string v3 = "string tag() { return \"v3\"; }\n"
-              "int first() { return 1; }\n"
-              "function make() { return 0; }\n"
-              "void create() {}\n";
+    "int first() { return 1; }\n"
+    "function make() { return 0; }\n"
+    "void create() {}\n";
 
   ASSERT_EQ(1, write_file(path, v1, 1));
   object probe = load_object(path);

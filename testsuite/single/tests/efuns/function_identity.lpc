@@ -18,7 +18,7 @@ void do_tests() {
   ASSERT_EQ(0, member_array((: target :), ({ f, g })));
 
   // Mapping keys: the second insert overwrites the first.
-  m = ([ f : "first" ]);
+  m = ([ f: "first" ]);
   m[g] = "second";
   ASSERT_EQ(1, sizeof(m));
   ASSERT_EQ("second", m[f]);
@@ -37,7 +37,7 @@ void do_tests() {
   // they work as mapping keys and in member_array().
   ASSERT((: call_other :) == (: call_other :));
   ASSERT_EQ(0, member_array((: call_other :), ({ (: call_other :) })));
-  ASSERT_EQ(1, sizeof(([ (: call_other :) : 1, (: call_other :) : 2 ])));
+  ASSERT_EQ(1, sizeof(([ (: call_other :): 1, (: call_other :): 2 ])));
   ASSERT((: call_other :) != (: sprintf :));
   ASSERT((: call_other :) != (: call_other, 1 :));
   ASSERT((: cat :) == (: cat :));

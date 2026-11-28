@@ -97,12 +97,12 @@ void do_tests() {
 
   // 4. A range lvalue re-validates its indices after the right-hand side runs.
   range_target = "abcdef";
-  err = catch(range_target[0..2] &&= shrink_range_target());
+  err = catch(range_target[0 ..2] &&= shrink_range_target());
   ASSERT(stringp(err));
   ASSERT_EQ("z", range_target);
 
   s = "abcdef";
-  s[0..2] = "xyz";
+  s[0 ..2] = "xyz";
   ASSERT_EQ("xyzdef", s);
 
   // 5. String character assignment keeps the full 64-bit value and rejects
@@ -122,7 +122,7 @@ void do_tests() {
   ASSERT_EQ(([ "fresh": 1 ]), ga);
 
   // 8. `ref c->s[0]`: and for a class member.
-  holder = new (class Holder);
+  holder = new(class Holder);
   holder->text = "abc";
   write_char(ref holder->text[0]);
   ASSERT_EQ("Zbc", holder->text);

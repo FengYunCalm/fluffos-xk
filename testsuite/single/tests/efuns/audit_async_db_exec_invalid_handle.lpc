@@ -1,5 +1,4 @@
-void callback(mixed result) {
-}
+void callback(mixed result) {}
 
 void do_tests() {
   mixed failure;

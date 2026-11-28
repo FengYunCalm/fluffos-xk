@@ -134,7 +134,7 @@ private mixed *_align(int *a, int *b) {
   int s = a[DEC_SCALE] > b[DEC_SCALE] ? a[DEC_SCALE] : b[DEC_SCALE];
 
   return ({ _mul_checked(a[DEC_MANT], _pow10(s - a[DEC_SCALE])),
-            _mul_checked(b[DEC_MANT], _pow10(s - b[DEC_SCALE])), s });
+    _mul_checked(b[DEC_MANT], _pow10(s - b[DEC_SCALE])), s });
 }
 
 int *decimal_add(int *a, int *b) {
@@ -244,7 +244,7 @@ string decimal_to_string(int *d) {
   if (intlen <= 0) {
     out = "0." + repeat_string("0", -intlen) + digits;
   } else {
-    out = digits[0..intlen - 1] + "." + digits[intlen..];
+    out = digits[0 ..intlen - 1] + "." + digits[intlen..];
   }
   return (neg ? "-" : "") + out;
 }

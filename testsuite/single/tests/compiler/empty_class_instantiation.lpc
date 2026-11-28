@@ -1,5 +1,4 @@
-class Empty {
-}
+class Empty {}
 
 void do_tests() {
   class Empty empty;

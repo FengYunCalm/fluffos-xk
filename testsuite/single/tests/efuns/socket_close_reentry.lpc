@@ -3,8 +3,7 @@
 #define EESUCCESS 1
 #define EEBADF -6
 
-void read_callback(int fd) {
-}
+void read_callback(int fd) {}
 
 void do_tests() {
   int fd;

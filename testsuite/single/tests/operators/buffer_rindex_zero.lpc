@@ -14,6 +14,6 @@ void do_tests() {
   ASSERT(stringp(catch(b[<100])));
 
   // A range with reverse indices still works after a rejected reverse index.
-  ASSERT(bufferp(b[<3..<1]));
-  ASSERT_EQ(3, sizeof(b[<3..<1]));
+  ASSERT(bufferp(b[<3 ..<1]));
+  ASSERT_EQ(3, sizeof(b[<3 ..<1]));
 }

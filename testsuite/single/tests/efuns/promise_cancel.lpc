@@ -37,8 +37,7 @@ async void chain_case() {
 #ifdef __PACKAGE_EXTERNAL__
 async void external_cancel_case() {
   int token = handle_token;
-  int handle = external_create(5, ({ "10" })); /* sleep 10s */
-  ASSERT(handle >= 0);
+  int handle = external_create(5, ({ "10" })); /* sleep 10s */ ASSERT(handle >= 0);
 
   mixed running = external_run(handle);
   ASSERT_EQ(1, promise_cancel(running, "abandoned"));

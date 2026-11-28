@@ -20,7 +20,7 @@ void do_tests() {
   // Re-entrant destruct() from on_destruct() notifies exactly once and
   // finishes the teardown.
   rm("/data/test_on_destruct_reentry");
-  ob = new ("/single/on_destruct_reentry");
+  ob = new("/single/on_destruct_reentry");
   ASSERT(objectp(ob));
   destruct(ob);
   ASSERT_EQ(0, objectp(ob));

@@ -99,7 +99,8 @@ private async void nested_case() {
       pairs += outer * inner;
     }
   }
-  ASSERT_EQ(90, pairs); /* 10+20+20+40 */
+  /* 10+20+20+40 */
+  ASSERT_EQ(90, pairs);
   "/command/tests"->complete_async(token);
 }
 
@@ -121,7 +122,8 @@ private async void acatch_case() {
     }
   }
   ASSERT_EQ(1, failures);
-  ASSERT_EQ(4, values); /* 1 + 3 */
+  /* 1 + 3 */
+  ASSERT_EQ(4, values);
   "/command/tests"->complete_async(token);
 }
 
