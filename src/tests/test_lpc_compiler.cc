@@ -2746,3 +2746,128 @@ TEST_F(DriverTest, TestTreeBlockEndsItsLocalScope) {
   ASSERT_NE(prog, nullptr) << "__TREE__ block leaked its local into the enclosing scope";
   deallocate_program(prog);
 }
+
+namespace {
+// Compiles src and counts the float-truncation warnings it produced. The
+// source must still compile: the coercion is deliberate, only the silence was
+// the problem.
+int float_truncation_warnings(const std::string& src, const char* name) {
+  compiler_diag::clear();
+  program_t* program = compile_source_string(src, name);
+  EXPECT_NE(program, nullptr) << "source must still compile: " << src;
+  int count = 0;
+  for (size_t i = 0; i < compiler_diag::size(); i++) {
+    const auto& diagnostic = compiler_diag::at(i);
+    if (diagnostic.severity == compiler_diag::Severity::kWarning && diagnostic.message != nullptr &&
+        std::string(diagnostic.message).find("truncated to int") != std::string::npos) {
+      count++;
+    }
+  }
+  if (program != nullptr) {
+    deallocate_program(program);
+  }
+  return count;
+}
+}  // namespace
+
+TEST_F(DriverTest, FloatTruncationWarningCoversEveryLossySite) {
+  // A float assigned, initialized, op='d or returned into an int drops the
+  // fraction. That is deliberate, but `x *= 0.85` zeroing an int x used to
+  // leave nothing in any log.
+  EXPECT_EQ(1, float_truncation_warnings("int g = 2.75;\n", "ft_global_init"));
+  EXPECT_EQ(1, float_truncation_warnings("int f() { int b = 2.75; return b; }\n", "ft_local_init"));
+  EXPECT_EQ(1, float_truncation_warnings("int f() { int b; b = 2.75; return b; }\n", "ft_assign"));
+  EXPECT_EQ(1, float_truncation_warnings("int f() { int x = 1000; x *= 0.85; return x; }\n",
+                                         "ft_mul_eq"));
+  EXPECT_EQ(
+      1, float_truncation_warnings("int f() { int c = 7; c -= 0.85; return c; }\n", "ft_sub_eq"));
+  EXPECT_EQ(1, float_truncation_warnings("int f() { return 2.75; }\n", "ft_return"));
+  // A float expression is just as lossy, even when its runtime value happens
+  // to be whole.
+  EXPECT_EQ(1, float_truncation_warnings("int f(float g) { return g * 2.0; }\n", "ft_expr"));
+}
+
+TEST_F(DriverTest, FloatTruncationWarningStaysQuietWhenNothingIsLostOrStated) {
+  // A literal with no fractional part loses nothing.
+  EXPECT_EQ(0, float_truncation_warnings("int i = 2.0;\n", "ft_whole_literal"));
+  // to_int() is the explicit spelling and already returns an int.
+  EXPECT_EQ(0, float_truncation_warnings("int f(float g) { int i = to_int(g); return i; }\n",
+                                         "ft_to_int"));
+  EXPECT_EQ(0, float_truncation_warnings("int f(float g) { return to_int(g * 0.85); }\n",
+                                         "ft_to_int_return"));
+  // Untyped and float destinations never truncate.
+  EXPECT_EQ(0, float_truncation_warnings("mixed m = 2.75;\n", "ft_mixed"));
+  EXPECT_EQ(0, float_truncation_warnings("float f = 2;\nfloat g = 2.75;\n", "ft_float_dest"));
+  EXPECT_EQ(0, float_truncation_warnings("float f() { return 2.75; }\n", "ft_float_return"));
+  EXPECT_EQ(
+      0, float_truncation_warnings("int f() { int x = 1000; x *= 85; return x; }\n", "ft_int_mul"));
+  // call_other() and index results are statically mixed, so the dynamic
+  // coercion has no static type to be sure about and stays quiet.
+  EXPECT_EQ(0, float_truncation_warnings(
+                   "int f(object o, mapping m) { int x = 5; x += o->get(); x += m[\"k\"]; "
+                   "return x; }\n",
+                   "ft_dynamic"));
+}
+
+TEST_F(DriverTest, FloatTruncationWarningIsSuppressedByNoWarningsPragma) {
+  EXPECT_EQ(0, float_truncation_warnings("#pragma no_warnings\nint f() { return 2.75; }\n",
+                                         "ft_no_warnings"));
+}
+
+namespace {
+// Compiles src and returns the first error message, or an empty string.
+std::string compile_error_message(const std::string& src, const char* name) {
+  compiler_diag::clear();
+  program_t* program = compile_source_string(src, name);
+  if (program != nullptr) {
+    deallocate_program(program);
+    return std::string();
+  }
+  for (size_t i = 0; i < compiler_diag::size(); i++) {
+    const auto& diagnostic = compiler_diag::at(i);
+    if (diagnostic.severity == compiler_diag::Severity::kError && diagnostic.message != nullptr) {
+      return diagnostic.message;
+    }
+  }
+  return std::string();
+}
+}  // namespace
+
+TEST_F(DriverTest, CombinedClassDefinitionAndVariableIsDiagnosed) {
+  // 'class Foo { int x; } var;' parses as a class declaration plus a separate
+  // typeless global: var silently got unknown type and every later '->' failed
+  // with a confusing message. It is a targeted error now.
+  std::string const message = compile_error_message(
+      "class Person { string name; } Me;\nvoid create() { Me = new(class Person); }\n",
+      "class_combined_repro");
+  EXPECT_NE(message.find("cannot follow a class body"), std::string::npos)
+      << "message: " << message;
+  EXPECT_NE(message.find("class Name varname;"), std::string::npos) << "message: " << message;
+
+  // The legitimate neighbours keep compiling: a typeless function directly
+  // after a class body, a typed declaration after it, and the separate
+  // 'class Name var;' spelling.
+  char const* neighbours =
+      "class Person {\n"
+      "  string name;\n"
+      "}\n"
+      "probe() {\n"
+      "  class Person p = new(class Person);\n"
+      "  p->name = \"jeremy\";\n"
+      "  return p->name;\n"
+      "}\n"
+      "\n"
+      "class Counter {\n"
+      "  int n;\n"
+      "}\n"
+      "int typed_after_class;\n"
+      "\n"
+      "class Person Me;\n"
+      "\n"
+      "string probe2() {\n"
+      "  Me = new(class Person);\n"
+      "  Me->name = \"kyle\";\n"
+      "  return Me->name;\n"
+      "}\n";
+  EXPECT_EQ(std::string(), compile_error_message(neighbours, "class_combined_ok"));
+}

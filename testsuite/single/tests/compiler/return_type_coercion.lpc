@@ -1,3 +1,7 @@
+// The int-returning case below pins the deliberate float -> int truncation,
+// so the "Float value truncated to int" warning is silenced on purpose.
+#pragma no_warnings
+
 // A scalar returned from a declared int/float function is coerced to that type,
 // matching the assignment rules.
 int int_return() {

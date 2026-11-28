@@ -47,3 +47,26 @@ function (mixed p, string name) {
     ((class Person)p)->name = name;
 }
 ```
+
+## Declaring a variable of a class type
+
+A class variable is declared with the class type, which is `class` plus the
+class name:
+
+```c
+class Person {
+    string name;
+}
+
+class Person npc;
+```
+
+The C-style combined form is not LPC and is reported as an error, because it
+would parse as a class declaration followed by a separate typeless global
+variable:
+
+```c
+class Person {
+    string name;
+} npc;                  // error: Variable declaration cannot follow a class body
+```

@@ -1,3 +1,7 @@
+// Truncating a float into an int is the behaviour under test here, so the
+// "Float value truncated to int" warning is silenced on purpose.
+#pragma no_warnings
+
 void do_tests() {
   int i = 5;
   float f = 6.7;

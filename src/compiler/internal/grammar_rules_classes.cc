@@ -67,4 +67,8 @@ void rule_define_class_members(struct ident_hash_elem_t* $2, LPC_INT $5) {
     }
   }
   free_all_local_names(0);
+  /* Reads 1 while the very next top-level definition is parsed; the
+   * typeless-global rule uses it to diagnose the combined
+   * 'class Foo { int x; } var;' form. */
+  class_def_cooldown = 2;
 }

@@ -711,32 +711,32 @@ static const yytype_int16 yyrline[] =
 {
        0,   231,   231,   235,   236,   239,   241,   245,   249,   253,
      257,   258,   262,   269,   270,   274,   275,   279,   280,   279,
-     285,   286,   297,   298,   299,   303,   320,   333,   334,   337,
-     339,   339,   344,   344,   349,   350,   360,   361,   365,   374,
-     383,   391,   392,   396,   397,   401,   402,   406,   407,   428,
-     434,   442,   455,   459,   460,   487,   498,   512,   515,   532,
-     540,   547,   549,   555,   556,   560,   593,   649,   648,   660,
-     660,   660,   664,   669,   668,   687,   705,   739,   750,   782,
-     787,   798,   797,   812,   816,   823,   830,   838,   850,   851,
-     852,   853,   854,   855,   860,   864,   886,   899,   898,   912,
-     911,   925,   924,   949,   970,   980,   997,  1002,  1013,  1012,
-    1032,  1035,  1039,  1044,  1053,  1052,  1091,  1097,  1104,  1110,
-    1117,  1133,  1147,  1160,  1176,  1190,  1205,  1209,  1213,  1217,
-    1221,  1225,  1233,  1237,  1241,  1245,  1249,  1253,  1257,  1263,
-    1272,  1276,  1280,  1284,  1288,  1295,  1299,  1306,  1310,  1337,
-    1406,  1411,  1435,  1441,  1447,  1453,  1478,  1482,  1505,  1527,
-    1541,  1585,  1622,  1626,  1630,  1800,  1894,  1974,  1978,  2080,
-    2101,  2122,  2144,  2154,  2163,  2174,  2198,  2220,  2241,  2242,
-    2243,  2244,  2245,  2246,  2250,  2260,  2293,  2296,  2300,  2307,
-    2311,  2318,  2323,  2336,  2340,  2344,  2351,  2361,  2379,  2386,
-    2502,  2503,  2510,  2511,  2584,  2602,  2607,  2606,  2636,  2660,
-    2684,  2695,  2699,  2706,  2713,  2717,  2721,  2766,  2822,  2823,
-    2827,  2828,  2829,  2831,  2830,  2887,  2925,  3020,  3043,  3052,
-    3064,  3071,  3081,  3080,  3095,  3094,  3113,  3112,  3131,  3141,
-    3150,  3161,  3160,  3175,  3180,  3194,  3202,  3203,  3207,  3214,
-    3215,  3222,  3233,  3236,  3245,  3244,  3258,  3257,  3288,  3323,
-    3342,  3341,  3482,  3481,  3555,  3554,  3606,  3605,  3657,  3656,
-    3687,  3707,  3723,  3724,  3740,  3755,  3770,  3804,  3808
+     285,   286,   310,   311,   312,   316,   333,   346,   347,   350,
+     352,   352,   357,   357,   362,   363,   373,   374,   378,   387,
+     396,   404,   405,   409,   410,   414,   415,   419,   420,   441,
+     447,   455,   468,   472,   473,   500,   511,   525,   528,   545,
+     553,   560,   562,   568,   569,   573,   606,   662,   661,   673,
+     673,   673,   677,   682,   681,   700,   718,   752,   763,   795,
+     800,   811,   810,   825,   829,   836,   843,   851,   863,   864,
+     865,   866,   867,   868,   873,   877,   899,   912,   911,   925,
+     924,   938,   937,   962,   983,   993,  1010,  1015,  1026,  1025,
+    1045,  1048,  1052,  1057,  1066,  1065,  1104,  1110,  1117,  1123,
+    1130,  1146,  1160,  1173,  1189,  1203,  1218,  1222,  1226,  1230,
+    1234,  1238,  1246,  1250,  1254,  1258,  1262,  1266,  1270,  1276,
+    1285,  1289,  1293,  1297,  1301,  1308,  1312,  1319,  1323,  1350,
+    1420,  1425,  1449,  1455,  1461,  1467,  1492,  1496,  1519,  1541,
+    1555,  1599,  1636,  1640,  1644,  1814,  1908,  1988,  1992,  2094,
+    2115,  2136,  2158,  2168,  2177,  2188,  2212,  2234,  2255,  2256,
+    2257,  2258,  2259,  2260,  2264,  2274,  2308,  2311,  2315,  2322,
+    2326,  2333,  2338,  2351,  2355,  2359,  2366,  2376,  2394,  2401,
+    2517,  2518,  2525,  2526,  2599,  2617,  2622,  2621,  2651,  2675,
+    2699,  2710,  2714,  2721,  2728,  2732,  2736,  2781,  2837,  2838,
+    2842,  2843,  2844,  2846,  2845,  2902,  2940,  3035,  3058,  3067,
+    3079,  3086,  3096,  3095,  3110,  3109,  3128,  3127,  3146,  3156,
+    3165,  3176,  3175,  3190,  3195,  3209,  3217,  3218,  3222,  3229,
+    3230,  3237,  3248,  3251,  3260,  3259,  3273,  3272,  3303,  3338,
+    3357,  3356,  3497,  3496,  3570,  3569,  3621,  3620,  3672,  3671,
+    3702,  3722,  3738,  3739,  3755,  3770,  3785,  3819,  3823
 };
 #endif
 
@@ -2452,7 +2452,7 @@ yyreduce:
 
   case 3: /* program: program def possible_semi_colon  */
 #line 235 "src/compiler/internal/grammar.y"
-                                  { CREATE_TWO_VALUES((yyval.node), 0, (yyvsp[-2].node), (yyvsp[-1].node)); }
+                                  { if (class_def_cooldown) class_def_cooldown--; CREATE_TWO_VALUES((yyval.node), 0, (yyvsp[-2].node), (yyvsp[-1].node)); }
 #line 2457 "src/compiler/internal/grammar.autogen.cc"
     break;
 
@@ -2548,8 +2548,21 @@ yyreduce:
   case 21: /* def: type name_list ';'  */
 #line 287 "src/compiler/internal/grammar.y"
                                   {
-                                    if (!((yyvsp[-2].number) & ~(DECL_MODS)) && (pragmas & PRAGMA_STRICT_TYPES))
-                                      yyerror("Missing type for global variable declaration");
+                                    if (!((yyvsp[-2].number) & ~(DECL_MODS))) {
+                                      /* A typeless declaration right after a class body is
+                                       * almost certainly the C-style combined form
+                                       * 'class Foo { int x; } var;'. LPC does not support it:
+                                       * it parses as a class declaration plus a separate
+                                       * typeless global, so 'var' would silently get unknown
+                                       * type and every later '->' would fail confusingly. */
+                                      if (class_def_cooldown == 1) {
+                                        yyerror("Variable declaration cannot follow a class body "
+                                                "directly; declare it separately with the class "
+                                                "type: 'class Name varname;'");
+                                      } else if (pragmas & PRAGMA_STRICT_TYPES) {
+                                        yyerror("Missing type for global variable declaration");
+                                      }
+                                    }
                                     // Global initializer blocks use compiler locals while
                                     // building the single __INIT frame. Their names must
                                     // leave scope before the next top-level definition,
@@ -2557,11 +2570,11 @@ yyreduce:
                                     release_local_names(0);
                                     (yyval.node) = 0;
                                   }
-#line 2561 "src/compiler/internal/grammar.autogen.cc"
+#line 2574 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 25: /* modifier_change: type_modifier_list ':'  */
-#line 304 "src/compiler/internal/grammar.y"
+#line 317 "src/compiler/internal/grammar.y"
                                   {
                                     if (!(yyvsp[-1].number))
                                       yyerror("modifier list may not be empty.");
@@ -2575,11 +2588,11 @@ yyreduce:
                                     global_modifiers = (yyvsp[-1].number);
                                     (yyval.node) = 0;
                                   }
-#line 2579 "src/compiler/internal/grammar.autogen.cc"
+#line 2592 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 26: /* member_name: optional_star identifier  */
-#line 321 "src/compiler/internal/grammar.y"
+#line 334 "src/compiler/internal/grammar.y"
                                   {
                                     /* At this point, the current_type here is only a basic_type */
                                     /* and cannot be unused yet - Sym */
@@ -2589,48 +2602,48 @@ yyreduce:
                                     add_local_name((yyvsp[0].string), current_type | (yyvsp[-1].number));
                                     scratch_free((yyvsp[0].string));
                                   }
-#line 2593 "src/compiler/internal/grammar.autogen.cc"
+#line 2606 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 30: /* $@3: %empty  */
-#line 339 "src/compiler/internal/grammar.y"
+#line 352 "src/compiler/internal/grammar.y"
                            { current_type = (yyvsp[0].number); }
-#line 2599 "src/compiler/internal/grammar.autogen.cc"
+#line 2612 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 32: /* @4: %empty  */
-#line 344 "src/compiler/internal/grammar.y"
+#line 357 "src/compiler/internal/grammar.y"
                                              { (yyvsp[-2].ihe) = rule_define_class(&(yyval.number), (yyvsp[-1].string)); }
-#line 2605 "src/compiler/internal/grammar.autogen.cc"
+#line 2618 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 33: /* type_decl: type_modifier_list L_CLASS identifier '{' @4 member_list '}'  */
-#line 345 "src/compiler/internal/grammar.y"
+#line 358 "src/compiler/internal/grammar.y"
                                              { rule_define_class_members((yyvsp[-5].ihe), (yyvsp[-2].number)); (yyval.node) = 0; }
-#line 2611 "src/compiler/internal/grammar.autogen.cc"
+#line 2624 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 35: /* new_local_name: L_DEFINED_NAME  */
-#line 351 "src/compiler/internal/grammar.y"
+#line 364 "src/compiler/internal/grammar.y"
                                             {
                                               if ((yyvsp[0].ihe)->dn.local_num != -1) {
                                                 yyerror("Illegal to redeclare local name '%s'", (yyvsp[0].ihe)->name);
                                               }
                                               (yyval.string) = scratch_copy((yyvsp[0].ihe)->name);
                                             }
-#line 2622 "src/compiler/internal/grammar.autogen.cc"
+#line 2635 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 37: /* atomic_type: L_PROMISE  */
-#line 362 "src/compiler/internal/grammar.y"
+#line 375 "src/compiler/internal/grammar.y"
                                             {
                                               (yyval.number) = promise_of_type(TYPE_ANY);
                                             }
-#line 2630 "src/compiler/internal/grammar.autogen.cc"
+#line 2643 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 38: /* atomic_type: L_PROMISE '<' basic_type optional_star L_ORDER  */
-#line 366 "src/compiler/internal/grammar.y"
+#line 379 "src/compiler/internal/grammar.y"
                                             {
                                               if ((yyvsp[0].number) != F_GT) {
                                                 yyerror("Expected '>' after promise payload type.");
@@ -2639,11 +2652,11 @@ yyreduce:
                                                 (yyval.number) = promise_of_type((yyvsp[-2].number) | (yyvsp[-1].number));
                                               }
                                             }
-#line 2643 "src/compiler/internal/grammar.autogen.cc"
+#line 2656 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 39: /* atomic_type: L_CLASS L_DEFINED_NAME  */
-#line 375 "src/compiler/internal/grammar.y"
+#line 388 "src/compiler/internal/grammar.y"
                                             {
                                               if ((yyvsp[0].ihe)->dn.class_num == -1) {
                                                 yyerror("Undefined class '%s'", (yyvsp[0].ihe)->name);
@@ -2652,44 +2665,44 @@ yyreduce:
                                                 (yyval.number) = (yyvsp[0].ihe)->dn.class_num | TYPE_MOD_CLASS;
                                               }
                                             }
-#line 2656 "src/compiler/internal/grammar.autogen.cc"
+#line 2669 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 40: /* atomic_type: L_CLASS L_IDENTIFIER  */
-#line 384 "src/compiler/internal/grammar.y"
+#line 397 "src/compiler/internal/grammar.y"
                                             {
                                               yyerror("Undefined class '%s'", (yyvsp[0].string));
                                               (yyval.number) = TYPE_ANY;
                                             }
-#line 2665 "src/compiler/internal/grammar.autogen.cc"
+#line 2678 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 42: /* opt_atomic_type: %empty  */
-#line 392 "src/compiler/internal/grammar.y"
+#line 405 "src/compiler/internal/grammar.y"
                         { (yyval.number) = TYPE_ANY; }
-#line 2671 "src/compiler/internal/grammar.autogen.cc"
+#line 2684 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 44: /* basic_type: opt_atomic_type L_ARRAY  */
-#line 397 "src/compiler/internal/grammar.y"
+#line 410 "src/compiler/internal/grammar.y"
                             { (yyval.number) = (yyvsp[-1].number) | TYPE_MOD_ARRAY; }
-#line 2677 "src/compiler/internal/grammar.autogen.cc"
+#line 2690 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 46: /* arg_type: basic_type ref  */
-#line 402 "src/compiler/internal/grammar.y"
+#line 415 "src/compiler/internal/grammar.y"
                    { (yyval.number) = (yyvsp[-1].number) | LOCAL_MOD_REF; }
-#line 2683 "src/compiler/internal/grammar.autogen.cc"
+#line 2696 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 47: /* optional_default_arg_value: %empty  */
-#line 406 "src/compiler/internal/grammar.y"
+#line 419 "src/compiler/internal/grammar.y"
          { (yyval.node) = 0; }
-#line 2689 "src/compiler/internal/grammar.autogen.cc"
+#line 2702 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 48: /* optional_default_arg_value: ':' L_FUNCTION_OPEN comma_expr ':' ')'  */
-#line 407 "src/compiler/internal/grammar.y"
+#line 420 "src/compiler/internal/grammar.y"
                                           {
     if (CONFIG_INT(__RC_WOMBLES__)) {
         if(*(outp-2) != ':') {
@@ -2709,21 +2722,21 @@ yyreduce:
     (yyval.node)->v.number = FP_FUNCTIONAL + 0 /* args */;
     pop_function_context();
 }
-#line 2713 "src/compiler/internal/grammar.autogen.cc"
+#line 2726 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 49: /* new_arg: arg_type optional_star  */
-#line 429 "src/compiler/internal/grammar.y"
+#line 442 "src/compiler/internal/grammar.y"
                                               {
                                                 (yyval.number) = (yyvsp[-1].number) | (yyvsp[0].number);
                                                 if ((yyvsp[-1].number) != TYPE_VOID)
                                                   add_local_name("", (yyvsp[-1].number) | (yyvsp[0].number));
                                               }
-#line 2723 "src/compiler/internal/grammar.autogen.cc"
+#line 2736 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 50: /* new_arg: arg_type optional_star new_local_name optional_default_arg_value  */
-#line 435 "src/compiler/internal/grammar.y"
+#line 448 "src/compiler/internal/grammar.y"
                                               {
                                                 if ((yyvsp[-3].number) == TYPE_VOID)
                                                   yyerror("Illegal to declare argument of type void.");
@@ -2731,11 +2744,11 @@ yyreduce:
                                                 scratch_free((yyvsp[-1].string));
                                                 (yyval.number) = (yyvsp[-3].number) | (yyvsp[-2].number);
                                               }
-#line 2735 "src/compiler/internal/grammar.autogen.cc"
+#line 2748 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 51: /* new_arg: new_local_name  */
-#line 443 "src/compiler/internal/grammar.y"
+#line 456 "src/compiler/internal/grammar.y"
                                               {
                                                 if (exact_types) {
                                                   yyerror("Missing type for argument");
@@ -2744,20 +2757,20 @@ yyreduce:
                                                 scratch_free((yyvsp[0].string));
                                                 (yyval.number) = TYPE_ANY;
                                               }
-#line 2748 "src/compiler/internal/grammar.autogen.cc"
+#line 2761 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 52: /* argument: %empty  */
-#line 455 "src/compiler/internal/grammar.y"
+#line 468 "src/compiler/internal/grammar.y"
             {
       (yyval.argument).num_arg = 0;
       (yyval.argument).flags = 0;
     }
-#line 2757 "src/compiler/internal/grammar.autogen.cc"
+#line 2770 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 54: /* argument: argument_list L_DOT_DOT_DOT  */
-#line 461 "src/compiler/internal/grammar.y"
+#line 474 "src/compiler/internal/grammar.y"
     {
       // #1247 A-2 (upstream grammar_rules_types.cc): '...' needs a preceding
       // named parameter; with none (e.g. `foo(void ...)`) max_num_locals is 0
@@ -2781,11 +2794,11 @@ yyreduce:
           yywarn("Variable to hold remainder of arguments should be an array.");
       }
     }
-#line 2785 "src/compiler/internal/grammar.autogen.cc"
+#line 2798 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 55: /* argument_list: new_arg  */
-#line 488 "src/compiler/internal/grammar.y"
+#line 501 "src/compiler/internal/grammar.y"
     {
       if (((yyvsp[0].number) & TYPE_MASK) == TYPE_VOID && !((yyvsp[0].number) & TYPE_MOD_CLASS)) {
         if ((yyvsp[0].number) & ~TYPE_MASK)
@@ -2796,11 +2809,11 @@ yyreduce:
       }
       (yyval.argument).flags = 0;
     }
-#line 2800 "src/compiler/internal/grammar.autogen.cc"
+#line 2813 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 56: /* argument_list: argument_list ',' new_arg  */
-#line 499 "src/compiler/internal/grammar.y"
+#line 512 "src/compiler/internal/grammar.y"
     {
       if (!(yyval.argument).num_arg)    /* first arg was void w/no name */
         yyerror("argument of type void must be the only argument.");
@@ -2810,19 +2823,19 @@ yyreduce:
       (yyval.argument) = (yyvsp[-2].argument);
       (yyval.argument).num_arg++;
     }
-#line 2814 "src/compiler/internal/grammar.autogen.cc"
+#line 2827 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 57: /* type_modifier_list: %empty  */
-#line 512 "src/compiler/internal/grammar.y"
+#line 525 "src/compiler/internal/grammar.y"
             {
       (yyval.number) = 0;
     }
-#line 2822 "src/compiler/internal/grammar.autogen.cc"
+#line 2835 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 58: /* type_modifier_list: L_TYPE_MODIFIER type_modifier_list  */
-#line 516 "src/compiler/internal/grammar.y"
+#line 529 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = (yyvsp[-1].number) | (yyvsp[0].number);
       int acc_mod = (yyval.number) & DECL_ACCESS;
@@ -2836,36 +2849,36 @@ yyreduce:
       }
 #endif
     }
-#line 2840 "src/compiler/internal/grammar.autogen.cc"
+#line 2853 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 59: /* type: type_modifier_list opt_basic_type  */
-#line 533 "src/compiler/internal/grammar.y"
+#line 546 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = PACK_TYPE_MODS((yyvsp[-1].number)) | (yyvsp[0].number);
       current_type = (yyval.number);
     }
-#line 2849 "src/compiler/internal/grammar.autogen.cc"
+#line 2862 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 60: /* cast: '(' basic_type optional_star ')'  */
-#line 541 "src/compiler/internal/grammar.y"
+#line 554 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = (yyvsp[-2].number) | (yyvsp[-1].number);
     }
-#line 2857 "src/compiler/internal/grammar.autogen.cc"
+#line 2870 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 62: /* opt_basic_type: %empty  */
-#line 549 "src/compiler/internal/grammar.y"
+#line 562 "src/compiler/internal/grammar.y"
             {
       (yyval.number) = TYPE_UNKNOWN;
     }
-#line 2865 "src/compiler/internal/grammar.autogen.cc"
+#line 2878 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 65: /* new_name: optional_star identifier  */
-#line 561 "src/compiler/internal/grammar.y"
+#line 574 "src/compiler/internal/grammar.y"
     {
       if (PACKED_TYPE_MODS(current_type) & FUNC_VARARGS){
         yyerror("Illegal to declare varargs variable.");
@@ -2898,11 +2911,11 @@ yyreduce:
       }
       scratch_free((yyvsp[0].string));
     }
-#line 2902 "src/compiler/internal/grammar.autogen.cc"
+#line 2915 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 66: /* new_name: optional_star identifier L_ASSIGN expr0  */
-#line 594 "src/compiler/internal/grammar.y"
+#line 607 "src/compiler/internal/grammar.y"
     {
       parse_node_t *expr, *newnode;
       int type;
@@ -2954,17 +2967,17 @@ yyreduce:
           newnode, expr);
       scratch_free((yyvsp[-2].string));
     }
-#line 2958 "src/compiler/internal/grammar.autogen.cc"
+#line 2971 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 67: /* @5: %empty  */
-#line 649 "src/compiler/internal/grammar.y"
+#line 662 "src/compiler/internal/grammar.y"
     { (yyval.number) = current_number_of_locals; }
-#line 2964 "src/compiler/internal/grammar.autogen.cc"
+#line 2977 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 68: /* block: '{' @5 block_statements '}'  */
-#line 651 "src/compiler/internal/grammar.y"
+#line 664 "src/compiler/internal/grammar.y"
     {
       (yyval.decl).node = (yyvsp[-1].decl).node;
       (yyval.decl).num = current_number_of_locals - (yyvsp[-2].number);  /* calculate locals declared in this block */
@@ -2972,20 +2985,20 @@ yyreduce:
       // restoration action runs. Never pass a negative count to pop_n_locals.
       if ((yyval.decl).num < 0) (yyval.decl).num = 0;
     }
-#line 2976 "src/compiler/internal/grammar.autogen.cc"
+#line 2989 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 72: /* local_declarations: %empty  */
-#line 664 "src/compiler/internal/grammar.y"
+#line 677 "src/compiler/internal/grammar.y"
             {
       (yyval.decl).node = 0;
       (yyval.decl).num = 0;
     }
-#line 2985 "src/compiler/internal/grammar.autogen.cc"
+#line 2998 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 73: /* $@6: %empty  */
-#line 669 "src/compiler/internal/grammar.y"
+#line 682 "src/compiler/internal/grammar.y"
     {
       if ((yyvsp[0].number) == TYPE_VOID)
         yyerror("Illegal to declare local variable of type void.");
@@ -2994,22 +3007,22 @@ yyreduce:
        */
       current_type = (yyvsp[0].number);
     }
-#line 2998 "src/compiler/internal/grammar.autogen.cc"
+#line 3011 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 74: /* local_declarations: local_declarations basic_type $@6 local_name_list ';'  */
-#line 678 "src/compiler/internal/grammar.y"
+#line 691 "src/compiler/internal/grammar.y"
     {
       if ((yyvsp[-4].decl).node && (yyvsp[-1].decl).node) {
         CREATE_STATEMENTS((yyval.decl).node, (yyvsp[-4].decl).node, (yyvsp[-1].decl).node);
       } else (yyval.decl).node = ((yyvsp[-4].decl).node ? (yyvsp[-4].decl).node : (yyvsp[-1].decl).node);
       (yyval.decl).num = (yyvsp[-4].decl).num + (yyvsp[-1].decl).num;
     }
-#line 3009 "src/compiler/internal/grammar.autogen.cc"
+#line 3022 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 75: /* new_local_def: optional_star new_local_name  */
-#line 688 "src/compiler/internal/grammar.y"
+#line 701 "src/compiler/internal/grammar.y"
     {
       if (current_type & LOCAL_MOD_REF) {
         yyerror("Illegal to declare local variable as reference");
@@ -3027,11 +3040,11 @@ yyreduce:
 
       scratch_free((yyvsp[0].string));
     }
-#line 3031 "src/compiler/internal/grammar.autogen.cc"
+#line 3044 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 76: /* new_local_def: optional_star new_local_name L_ASSIGN expr0  */
-#line 706 "src/compiler/internal/grammar.y"
+#line 719 "src/compiler/internal/grammar.y"
     {
       int type = (current_type | (yyvsp[-3].number)) & ~DECL_MODS;
 
@@ -3062,11 +3075,11 @@ yyreduce:
           add_local_name((yyvsp[-2].string), current_type | (yyvsp[-3].number) | LOCAL_MOD_UNUSED));
       scratch_free((yyvsp[-2].string));
     }
-#line 3066 "src/compiler/internal/grammar.autogen.cc"
+#line 3079 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 77: /* single_new_local_def: arg_type optional_star new_local_name  */
-#line 740 "src/compiler/internal/grammar.y"
+#line 753 "src/compiler/internal/grammar.y"
     {
       if ((yyvsp[-2].number) == TYPE_VOID)
         yyerror("Illegal to declare local variable of type void.");
@@ -3074,11 +3087,11 @@ yyreduce:
       (yyval.number) = add_local_name((yyvsp[0].string), (yyvsp[-2].number) | (yyvsp[-1].number));
       scratch_free((yyvsp[0].string));
     }
-#line 3078 "src/compiler/internal/grammar.autogen.cc"
+#line 3091 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 78: /* single_new_local_def_with_init: single_new_local_def L_ASSIGN expr0  */
-#line 751 "src/compiler/internal/grammar.y"
+#line 764 "src/compiler/internal/grammar.y"
     {
       int type = type_of_locals_ptr[(yyvsp[-2].number)];
 
@@ -3107,90 +3120,90 @@ yyreduce:
       CREATE_BINARY_OP((yyval.node), F_ASSIGN, 0, (yyvsp[0].node), 0);
       CREATE_OPCODE_1((yyval.node)->r.expr, F_LOCAL_LVALUE, 0, (yyvsp[-2].number));
     }
-#line 3111 "src/compiler/internal/grammar.autogen.cc"
+#line 3124 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 79: /* local_name_list: new_local_def  */
-#line 783 "src/compiler/internal/grammar.y"
+#line 796 "src/compiler/internal/grammar.y"
     {
       (yyval.decl).node = (yyvsp[0].node);
       (yyval.decl).num = 1;
     }
-#line 3120 "src/compiler/internal/grammar.autogen.cc"
+#line 3133 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 80: /* local_name_list: new_local_def ',' local_name_list  */
-#line 788 "src/compiler/internal/grammar.y"
+#line 801 "src/compiler/internal/grammar.y"
     {
       if ((yyvsp[-2].node) && (yyvsp[0].decl).node) {
         CREATE_STATEMENTS((yyval.decl).node, (yyvsp[-2].node), (yyvsp[0].decl).node);
       } else (yyval.decl).node = ((yyvsp[-2].node) ? (yyvsp[-2].node) : (yyvsp[0].decl).node);
       (yyval.decl).num = 1 + (yyvsp[0].decl).num;
     }
-#line 3131 "src/compiler/internal/grammar.autogen.cc"
+#line 3144 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 81: /* $@7: %empty  */
-#line 798 "src/compiler/internal/grammar.y"
+#line 811 "src/compiler/internal/grammar.y"
     {
       if ((yyvsp[0].number) == TYPE_VOID)
         yyerror("Illegal to declare local variable of type void.");
       current_type = (yyvsp[0].number);
     }
-#line 3141 "src/compiler/internal/grammar.autogen.cc"
+#line 3154 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 82: /* local_declaration_statement: basic_type $@7 local_name_list ';'  */
-#line 804 "src/compiler/internal/grammar.y"
+#line 817 "src/compiler/internal/grammar.y"
     {
       (yyval.decl).node = (yyvsp[-1].decl).node;
       (yyval.decl).num = (yyvsp[-1].decl).num;
     }
-#line 3150 "src/compiler/internal/grammar.autogen.cc"
+#line 3163 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 83: /* block_statements: %empty  */
-#line 812 "src/compiler/internal/grammar.y"
+#line 825 "src/compiler/internal/grammar.y"
             {
       (yyval.decl).node = 0;
       (yyval.decl).num = 0;
     }
-#line 3159 "src/compiler/internal/grammar.autogen.cc"
+#line 3172 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 84: /* block_statements: statement block_statements  */
-#line 817 "src/compiler/internal/grammar.y"
+#line 830 "src/compiler/internal/grammar.y"
     {
       if ((yyvsp[-1].node) && (yyvsp[0].decl).node) {
         CREATE_STATEMENTS((yyval.decl).node, (yyvsp[-1].node), (yyvsp[0].decl).node);
       } else (yyval.decl).node = ((yyvsp[-1].node) ? (yyvsp[-1].node) : (yyvsp[0].decl).node);
       (yyval.decl).num = (yyvsp[0].decl).num;
     }
-#line 3170 "src/compiler/internal/grammar.autogen.cc"
+#line 3183 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 85: /* block_statements: local_declaration_statement block_statements  */
-#line 824 "src/compiler/internal/grammar.y"
+#line 837 "src/compiler/internal/grammar.y"
     {
       if ((yyvsp[-1].decl).node && (yyvsp[0].decl).node) {
         CREATE_STATEMENTS((yyval.decl).node, (yyvsp[-1].decl).node, (yyvsp[0].decl).node);
       } else (yyval.decl).node = ((yyvsp[-1].decl).node ? (yyvsp[-1].decl).node : (yyvsp[0].decl).node);
       (yyval.decl).num = (yyvsp[-1].decl).num + (yyvsp[0].decl).num;
     }
-#line 3181 "src/compiler/internal/grammar.autogen.cc"
+#line 3194 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 86: /* block_statements: error ';' block_statements  */
-#line 831 "src/compiler/internal/grammar.y"
+#line 844 "src/compiler/internal/grammar.y"
     {
       (yyval.decl).node = (yyvsp[0].decl).node;
       (yyval.decl).num = (yyvsp[0].decl).num;
     }
-#line 3190 "src/compiler/internal/grammar.autogen.cc"
+#line 3203 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 87: /* statement: comma_expr ';'  */
-#line 839 "src/compiler/internal/grammar.y"
+#line 852 "src/compiler/internal/grammar.y"
     {
       (yyval.node) = pop_value((yyvsp[-1].node));
 #ifdef DEBUG
@@ -3202,28 +3215,28 @@ yyreduce:
       }
 #endif
     }
-#line 3206 "src/compiler/internal/grammar.autogen.cc"
+#line 3219 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 93: /* statement: decl_block  */
-#line 856 "src/compiler/internal/grammar.y"
+#line 869 "src/compiler/internal/grammar.y"
     {
       (yyval.node) = (yyvsp[0].decl).node;
       pop_n_locals((yyvsp[0].decl).num);
     }
-#line 3215 "src/compiler/internal/grammar.autogen.cc"
+#line 3228 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 94: /* statement: ';'  */
-#line 861 "src/compiler/internal/grammar.y"
+#line 874 "src/compiler/internal/grammar.y"
     {
       (yyval.node) = 0;
     }
-#line 3223 "src/compiler/internal/grammar.autogen.cc"
+#line 3236 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 95: /* statement: L_BREAK ';'  */
-#line 865 "src/compiler/internal/grammar.y"
+#line 878 "src/compiler/internal/grammar.y"
     {
       if (context & SPECIAL_CONTEXT) {
         yyerror("Cannot break out of catch { } or time_expression { }");
@@ -3245,11 +3258,11 @@ yyreduce:
             (yyval.node) = 0;
           }
     }
-#line 3249 "src/compiler/internal/grammar.autogen.cc"
+#line 3262 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 96: /* statement: L_CONTINUE ';'  */
-#line 887 "src/compiler/internal/grammar.y"
+#line 900 "src/compiler/internal/grammar.y"
     {
       if (context & SPECIAL_CONTEXT)
         yyerror("Cannot continue out of catch { } or time_expression { }");
@@ -3258,57 +3271,57 @@ yyreduce:
           yyerror("continue statement outside loop");
       CREATE_CONTROL_JUMP((yyval.node), CJ_CONTINUE);
     }
-#line 3262 "src/compiler/internal/grammar.autogen.cc"
+#line 3275 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 97: /* $@8: %empty  */
-#line 899 "src/compiler/internal/grammar.y"
+#line 912 "src/compiler/internal/grammar.y"
     {
       (yyvsp[-3].number) = context;
       context = LOOP_CONTEXT | (context & NO_SUSPEND_CONTEXT);
     }
-#line 3271 "src/compiler/internal/grammar.autogen.cc"
+#line 3284 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 98: /* while: L_WHILE '(' comma_expr ')' $@8 statement  */
-#line 904 "src/compiler/internal/grammar.y"
+#line 917 "src/compiler/internal/grammar.y"
     {
       CREATE_LOOP((yyval.node), 1, (yyvsp[0].node), 0, optimize_loop_test((yyvsp[-3].node)));
       context = (yyvsp[-5].number);
     }
-#line 3280 "src/compiler/internal/grammar.autogen.cc"
+#line 3293 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 99: /* $@9: %empty  */
-#line 912 "src/compiler/internal/grammar.y"
+#line 925 "src/compiler/internal/grammar.y"
     {
       (yyvsp[0].number) = context;
       context = LOOP_CONTEXT | (context & NO_SUSPEND_CONTEXT);
     }
-#line 3289 "src/compiler/internal/grammar.autogen.cc"
+#line 3302 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 100: /* do: L_DO $@9 statement L_WHILE '(' comma_expr ')' ';'  */
-#line 917 "src/compiler/internal/grammar.y"
+#line 930 "src/compiler/internal/grammar.y"
     {
       CREATE_LOOP((yyval.node), 0, (yyvsp[-5].node), 0, optimize_loop_test((yyvsp[-2].node)));
       context = (yyvsp[-7].number);
     }
-#line 3298 "src/compiler/internal/grammar.autogen.cc"
+#line 3311 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 101: /* $@10: %empty  */
-#line 925 "src/compiler/internal/grammar.y"
+#line 938 "src/compiler/internal/grammar.y"
     {
       (yyvsp[-5].decl).node = pop_value((yyvsp[-5].decl).node);
       (yyvsp[-7].number) = context;
       context = LOOP_CONTEXT | (context & NO_SUSPEND_CONTEXT);
     }
-#line 3308 "src/compiler/internal/grammar.autogen.cc"
+#line 3321 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 102: /* for: L_FOR '(' first_for_expr ';' for_expr ';' for_expr ')' $@10 statement  */
-#line 931 "src/compiler/internal/grammar.y"
+#line 944 "src/compiler/internal/grammar.y"
     {
       (yyval.decl).num = (yyvsp[-7].decl).num; /* number of declarations (0/1) */
 
@@ -3324,11 +3337,11 @@ yyreduce:
 
       context = (yyvsp[-9].number);
     }
-#line 3328 "src/compiler/internal/grammar.autogen.cc"
+#line 3341 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 103: /* foreach_var: L_DEFINED_NAME  */
-#line 950 "src/compiler/internal/grammar.y"
+#line 963 "src/compiler/internal/grammar.y"
     {
       if ((yyvsp[0].ihe)->dn.local_num != -1) {
         CREATE_OPCODE_1((yyval.decl).node, F_LOCAL_LVALUE, 0, (yyvsp[0].ihe)->dn.local_num);
@@ -3349,11 +3362,11 @@ yyreduce:
         }
       (yyval.decl).num = 0;
     }
-#line 3353 "src/compiler/internal/grammar.autogen.cc"
+#line 3366 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 104: /* foreach_var: single_new_local_def  */
-#line 971 "src/compiler/internal/grammar.y"
+#line 984 "src/compiler/internal/grammar.y"
     {
       if (type_of_locals_ptr[(yyvsp[0].number)] & LOCAL_MOD_REF) {
         CREATE_OPCODE_1((yyval.decl).node, F_REF_LVALUE, 0, (yyvsp[0].number));
@@ -3363,11 +3376,11 @@ yyreduce:
       }
       (yyval.decl).num = 1;
     }
-#line 3367 "src/compiler/internal/grammar.autogen.cc"
+#line 3380 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 105: /* foreach_var: L_IDENTIFIER  */
-#line 981 "src/compiler/internal/grammar.y"
+#line 994 "src/compiler/internal/grammar.y"
     {
       char buf[256];
       char *end = EndOf(buf);
@@ -3381,41 +3394,41 @@ yyreduce:
       scratch_free((yyvsp[0].string));
       (yyval.decl).num = 0;
     }
-#line 3385 "src/compiler/internal/grammar.autogen.cc"
+#line 3398 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 106: /* foreach_vars: foreach_var  */
-#line 998 "src/compiler/internal/grammar.y"
+#line 1011 "src/compiler/internal/grammar.y"
     {
       CREATE_FOREACH((yyval.decl).node, (yyvsp[0].decl).node, 0);
       (yyval.decl).num = (yyvsp[0].decl).num;
     }
-#line 3394 "src/compiler/internal/grammar.autogen.cc"
+#line 3407 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 107: /* foreach_vars: foreach_var ',' foreach_var  */
-#line 1003 "src/compiler/internal/grammar.y"
+#line 1016 "src/compiler/internal/grammar.y"
     {
       CREATE_FOREACH((yyval.decl).node, (yyvsp[-2].decl).node, (yyvsp[0].decl).node);
       (yyval.decl).num = (yyvsp[-2].decl).num + (yyvsp[0].decl).num;
       if ((yyvsp[-2].decl).node->v.number == F_REF_LVALUE)
         yyerror("Mapping key may not be a reference in foreach()");
     }
-#line 3405 "src/compiler/internal/grammar.autogen.cc"
+#line 3418 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 108: /* $@11: %empty  */
-#line 1013 "src/compiler/internal/grammar.y"
+#line 1026 "src/compiler/internal/grammar.y"
     {
       (yyvsp[-3].decl).node->v.expr = (yyvsp[-1].node);
       (yyvsp[-5].number) = context;
       context = LOOP_CONTEXT | LOOP_FOREACH | (context & NO_SUSPEND_CONTEXT);
     }
-#line 3415 "src/compiler/internal/grammar.autogen.cc"
+#line 3428 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 109: /* foreach: L_FOREACH '(' foreach_vars L_IN expr0 ')' $@11 statement  */
-#line 1019 "src/compiler/internal/grammar.y"
+#line 1032 "src/compiler/internal/grammar.y"
     {
       (yyval.decl).num = (yyvsp[-5].decl).num;
 
@@ -3425,48 +3438,48 @@ yyreduce:
 
       context = (yyvsp[-7].number);
     }
-#line 3429 "src/compiler/internal/grammar.autogen.cc"
+#line 3442 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 110: /* for_expr: %empty  */
-#line 1032 "src/compiler/internal/grammar.y"
+#line 1045 "src/compiler/internal/grammar.y"
             {
       (yyval.node) = 0;
     }
-#line 3437 "src/compiler/internal/grammar.autogen.cc"
+#line 3450 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 112: /* first_for_expr: for_expr  */
-#line 1040 "src/compiler/internal/grammar.y"
+#line 1053 "src/compiler/internal/grammar.y"
     {
       (yyval.decl).node = (yyvsp[0].node);
       (yyval.decl).num = 0;
     }
-#line 3446 "src/compiler/internal/grammar.autogen.cc"
+#line 3459 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 113: /* first_for_expr: single_new_local_def_with_init  */
-#line 1045 "src/compiler/internal/grammar.y"
+#line 1058 "src/compiler/internal/grammar.y"
     {
       (yyval.decl).node = (yyvsp[0].node);
       (yyval.decl).num = 1;
     }
-#line 3455 "src/compiler/internal/grammar.autogen.cc"
+#line 3468 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 114: /* $@12: %empty  */
-#line 1053 "src/compiler/internal/grammar.y"
+#line 1066 "src/compiler/internal/grammar.y"
     {
       (yyvsp[-3].number) = context;
       context = (context & (LOOP_CONTEXT | NO_SUSPEND_CONTEXT)) |
           SWITCH_CONTEXT;
       (yyvsp[-2].number) = mem_block[A_CASES].current_size;
     }
-#line 3466 "src/compiler/internal/grammar.autogen.cc"
+#line 3479 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 115: /* switch: L_SWITCH '(' comma_expr ')' $@12 '{' local_declarations case switch_block '}'  */
-#line 1060 "src/compiler/internal/grammar.y"
+#line 1073 "src/compiler/internal/grammar.y"
       {
         parse_node_t *node1, *node2;
 
@@ -3495,50 +3508,50 @@ yyreduce:
         (yyval.node) = node2;
         pop_n_locals((yyvsp[-3].decl).num);
       }
-#line 3499 "src/compiler/internal/grammar.autogen.cc"
+#line 3512 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 116: /* switch_block: case switch_block  */
-#line 1092 "src/compiler/internal/grammar.y"
+#line 1105 "src/compiler/internal/grammar.y"
     {
       if ((yyvsp[0].node)){
         CREATE_STATEMENTS((yyval.node), (yyvsp[-1].node), (yyvsp[0].node));
       } else (yyval.node) = (yyvsp[-1].node);
     }
-#line 3509 "src/compiler/internal/grammar.autogen.cc"
+#line 3522 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 117: /* switch_block: statement switch_block  */
-#line 1098 "src/compiler/internal/grammar.y"
+#line 1111 "src/compiler/internal/grammar.y"
     {
       if ((yyvsp[0].node)){
         CREATE_STATEMENTS((yyval.node), (yyvsp[-1].node), (yyvsp[0].node));
       } else (yyval.node) = (yyvsp[-1].node);
     }
-#line 3519 "src/compiler/internal/grammar.autogen.cc"
+#line 3532 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 118: /* switch_block: %empty  */
-#line 1104 "src/compiler/internal/grammar.y"
+#line 1117 "src/compiler/internal/grammar.y"
             {
       (yyval.node) = 0;
     }
-#line 3527 "src/compiler/internal/grammar.autogen.cc"
+#line 3540 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 119: /* case: L_CASE case_label ':'  */
-#line 1111 "src/compiler/internal/grammar.y"
+#line 1124 "src/compiler/internal/grammar.y"
     {
       (yyval.node) = (yyvsp[-1].node);
       (yyval.node)->v.expr = 0;
 
       add_to_mem_block(A_CASES, (char *)&((yyvsp[-1].node)), sizeof((yyvsp[-1].node)));
     }
-#line 3538 "src/compiler/internal/grammar.autogen.cc"
+#line 3551 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 120: /* case: L_CASE case_label L_RANGE case_label ':'  */
-#line 1118 "src/compiler/internal/grammar.y"
+#line 1131 "src/compiler/internal/grammar.y"
     {
       const bool numeric_bounds = (yyvsp[-3].node)->kind == NODE_CASE_NUMBER && (yyvsp[-1].node)->kind == NODE_CASE_NUMBER;
       if (!numeric_bounds) {
@@ -3554,11 +3567,11 @@ yyreduce:
 
       add_to_mem_block(A_CASES, (char *)&((yyvsp[-3].node)), sizeof((yyvsp[-3].node)));
     }
-#line 3558 "src/compiler/internal/grammar.autogen.cc"
+#line 3571 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 121: /* case: L_CASE case_label L_RANGE ':'  */
-#line 1134 "src/compiler/internal/grammar.y"
+#line 1147 "src/compiler/internal/grammar.y"
     {
       if ( (yyvsp[-2].node)->kind != NODE_CASE_NUMBER )
         yyerror("String case labels not allowed as range bounds");
@@ -3572,11 +3585,11 @@ yyreduce:
 
       add_to_mem_block(A_CASES, (char *)&((yyvsp[-2].node)), sizeof((yyvsp[-2].node)));
     }
-#line 3576 "src/compiler/internal/grammar.autogen.cc"
+#line 3589 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 122: /* case: L_CASE L_RANGE case_label ':'  */
-#line 1148 "src/compiler/internal/grammar.y"
+#line 1161 "src/compiler/internal/grammar.y"
     {
       if ( (yyvsp[-1].node)->kind != NODE_CASE_NUMBER )
         yyerror("String case labels not allowed as range bounds");
@@ -3589,11 +3602,11 @@ yyreduce:
 
       add_to_mem_block(A_CASES, (char *)&((yyval.node)), sizeof((yyval.node)));
     }
-#line 3593 "src/compiler/internal/grammar.autogen.cc"
+#line 3606 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 123: /* case: L_DEFAULT ':'  */
-#line 1161 "src/compiler/internal/grammar.y"
+#line 1174 "src/compiler/internal/grammar.y"
     {
       if (context & SWITCH_DEFAULT) {
         yyerror("Duplicate default");
@@ -3606,11 +3619,11 @@ yyreduce:
         context |= SWITCH_DEFAULT;
       }
     }
-#line 3610 "src/compiler/internal/grammar.autogen.cc"
+#line 3623 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 124: /* case_label: constant  */
-#line 1177 "src/compiler/internal/grammar.y"
+#line 1190 "src/compiler/internal/grammar.y"
     {
       if ((context & SWITCH_STRINGS) && (yyvsp[0].number))
         yyerror("Mixed case label list not allowed");
@@ -3624,11 +3637,11 @@ yyreduce:
       (yyval.node)->kind = NODE_CASE_NUMBER;
       (yyval.node)->r.number = (LPC_INT)(yyvsp[0].number);
     }
-#line 3628 "src/compiler/internal/grammar.autogen.cc"
+#line 3641 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 125: /* case_label: string_con1  */
-#line 1191 "src/compiler/internal/grammar.y"
+#line 1204 "src/compiler/internal/grammar.y"
     {
       POINTER_INT str;
       str = store_prog_string((yyvsp[0].string));
@@ -3640,51 +3653,51 @@ yyreduce:
       (yyval.node)->kind = NODE_CASE_STRING;
       (yyval.node)->r.number = (LPC_INT)str;
     }
-#line 3644 "src/compiler/internal/grammar.autogen.cc"
+#line 3657 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 126: /* constant: constant '|' constant  */
-#line 1206 "src/compiler/internal/grammar.y"
+#line 1219 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = (yyvsp[-2].number) | (yyvsp[0].number);
     }
-#line 3652 "src/compiler/internal/grammar.autogen.cc"
+#line 3665 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 127: /* constant: constant '^' constant  */
-#line 1210 "src/compiler/internal/grammar.y"
+#line 1223 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = (yyvsp[-2].number) ^ (yyvsp[0].number);
     }
-#line 3660 "src/compiler/internal/grammar.autogen.cc"
+#line 3673 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 128: /* constant: constant '&' constant  */
-#line 1214 "src/compiler/internal/grammar.y"
+#line 1227 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = (yyvsp[-2].number) & (yyvsp[0].number);
     }
-#line 3668 "src/compiler/internal/grammar.autogen.cc"
+#line 3681 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 129: /* constant: constant L_EQ constant  */
-#line 1218 "src/compiler/internal/grammar.y"
+#line 1231 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = (yyvsp[-2].number) == (yyvsp[0].number);
     }
-#line 3676 "src/compiler/internal/grammar.autogen.cc"
+#line 3689 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 130: /* constant: constant L_NE constant  */
-#line 1222 "src/compiler/internal/grammar.y"
+#line 1235 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = (yyvsp[-2].number) != (yyvsp[0].number);
     }
-#line 3684 "src/compiler/internal/grammar.autogen.cc"
+#line 3697 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 131: /* constant: constant L_ORDER constant  */
-#line 1226 "src/compiler/internal/grammar.y"
+#line 1239 "src/compiler/internal/grammar.y"
     {
       switch((yyvsp[-1].number)){
         case F_GE: (yyval.number) = (yyvsp[-2].number) >= (yyvsp[0].number); break;
@@ -3692,69 +3705,69 @@ yyreduce:
         case F_GT: (yyval.number) = (yyvsp[-2].number) >  (yyvsp[0].number); break;
       }
     }
-#line 3696 "src/compiler/internal/grammar.autogen.cc"
+#line 3709 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 132: /* constant: constant '<' constant  */
-#line 1234 "src/compiler/internal/grammar.y"
+#line 1247 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = (yyvsp[-2].number) < (yyvsp[0].number);
     }
-#line 3704 "src/compiler/internal/grammar.autogen.cc"
+#line 3717 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 133: /* constant: constant L_LSH constant  */
-#line 1238 "src/compiler/internal/grammar.y"
+#line 1251 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = static_cast<LPC_INT>(static_cast<uint64_t>((yyvsp[-2].number)) << ((yyvsp[0].number) & 63));
     }
-#line 3712 "src/compiler/internal/grammar.autogen.cc"
+#line 3725 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 134: /* constant: constant L_RSH constant  */
-#line 1242 "src/compiler/internal/grammar.y"
+#line 1255 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = (yyvsp[-2].number) >> ((yyvsp[0].number) & 63);
     }
-#line 3720 "src/compiler/internal/grammar.autogen.cc"
+#line 3733 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 135: /* constant: constant '+' constant  */
-#line 1246 "src/compiler/internal/grammar.y"
+#line 1259 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = (yyvsp[-2].number) + (yyvsp[0].number);
     }
-#line 3728 "src/compiler/internal/grammar.autogen.cc"
+#line 3741 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 136: /* constant: constant '-' constant  */
-#line 1250 "src/compiler/internal/grammar.y"
+#line 1263 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = (yyvsp[-2].number) - (yyvsp[0].number);
     }
-#line 3736 "src/compiler/internal/grammar.autogen.cc"
+#line 3749 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 137: /* constant: constant '*' constant  */
-#line 1254 "src/compiler/internal/grammar.y"
+#line 1267 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = (yyvsp[-2].number) * (yyvsp[0].number);
     }
-#line 3744 "src/compiler/internal/grammar.autogen.cc"
+#line 3757 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 138: /* constant: constant '%' constant  */
-#line 1258 "src/compiler/internal/grammar.y"
+#line 1271 "src/compiler/internal/grammar.y"
     {
       if (!(yyvsp[0].number)) { yyerror("Modulo by zero"); (yyval.number) = 0; }
       else if ((yyvsp[0].number) == -1) { (yyval.number) = 0; }  // #1247 A-S2: INT_MIN % -1 == 0, direct compute traps
       else (yyval.number) = (yyvsp[-2].number) % (yyvsp[0].number);
     }
-#line 3754 "src/compiler/internal/grammar.autogen.cc"
+#line 3767 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 139: /* constant: constant '/' constant  */
-#line 1264 "src/compiler/internal/grammar.y"
+#line 1277 "src/compiler/internal/grammar.y"
     {
       if (!(yyvsp[0].number)) { yyerror("Division by zero"); (yyval.number) = 0; }
       // #1247 A-S2 (upstream grammar_rules_exprs.cc): INT_MIN / -1 traps
@@ -3763,67 +3776,67 @@ yyreduce:
       else if ((yyvsp[0].number) == -1) (yyval.number) = (LPC_INT)(0ULL - (uint64_t)(yyvsp[-2].number));
       else (yyval.number) = (yyvsp[-2].number) / (yyvsp[0].number);
     }
-#line 3767 "src/compiler/internal/grammar.autogen.cc"
+#line 3780 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 140: /* constant: '(' constant ')'  */
-#line 1273 "src/compiler/internal/grammar.y"
+#line 1286 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = (yyvsp[-1].number);
     }
-#line 3775 "src/compiler/internal/grammar.autogen.cc"
+#line 3788 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 141: /* constant: L_NUMBER  */
-#line 1277 "src/compiler/internal/grammar.y"
+#line 1290 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = (yyvsp[0].number);
     }
-#line 3783 "src/compiler/internal/grammar.autogen.cc"
+#line 3796 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 142: /* constant: '-' L_NUMBER  */
-#line 1281 "src/compiler/internal/grammar.y"
+#line 1294 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = -(yyvsp[0].number);
     }
-#line 3791 "src/compiler/internal/grammar.autogen.cc"
+#line 3804 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 143: /* constant: L_NOT L_NUMBER  */
-#line 1285 "src/compiler/internal/grammar.y"
+#line 1298 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = !(yyvsp[0].number);
     }
-#line 3799 "src/compiler/internal/grammar.autogen.cc"
+#line 3812 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 144: /* constant: '~' L_NUMBER  */
-#line 1289 "src/compiler/internal/grammar.y"
+#line 1302 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = ~(yyvsp[0].number);
     }
-#line 3807 "src/compiler/internal/grammar.autogen.cc"
+#line 3820 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 145: /* comma_expr: expr0  */
-#line 1296 "src/compiler/internal/grammar.y"
+#line 1309 "src/compiler/internal/grammar.y"
     {
       (yyval.node) = (yyvsp[0].node);
     }
-#line 3815 "src/compiler/internal/grammar.autogen.cc"
+#line 3828 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 146: /* comma_expr: comma_expr ',' expr0  */
-#line 1300 "src/compiler/internal/grammar.y"
+#line 1313 "src/compiler/internal/grammar.y"
     {
       CREATE_TWO_VALUES((yyval.node), (yyvsp[0].node)->type, pop_value((yyvsp[-2].node)), (yyvsp[0].node));
     }
-#line 3823 "src/compiler/internal/grammar.autogen.cc"
+#line 3836 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 148: /* expr0: ref lvalue  */
-#line 1311 "src/compiler/internal/grammar.y"
+#line 1324 "src/compiler/internal/grammar.y"
     {
       int op;
 
@@ -3850,11 +3863,11 @@ yyreduce:
       }
       CREATE_UNARY_OP_1((yyval.node), F_MAKE_REF, TYPE_ANY, (yyvsp[0].node), op);
     }
-#line 3854 "src/compiler/internal/grammar.autogen.cc"
+#line 3867 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 149: /* expr0: lvalue L_ASSIGN expr0  */
-#line 1338 "src/compiler/internal/grammar.y"
+#line 1351 "src/compiler/internal/grammar.y"
     {
       parse_node_t *l = (yyvsp[-2].node), *r = (yyvsp[0].node);
       int opcode = (yyvsp[-1].number);
@@ -3900,6 +3913,7 @@ yyreduce:
             (yyval.node)->type = TYPE_REAL;
           } else if (l->type == TYPE_NUMBER &&
                      (r->type == TYPE_REAL || unknown_dynamic_rhs)) {
+            warn_float_truncated_to_int(r);
             r = promote_to_int(r);
             (yyval.node)->l.expr = r;
             (yyval.node)->type = TYPE_NUMBER;
@@ -3923,20 +3937,20 @@ yyreduce:
           (yyval.node)->l.expr = do_promotions(r, l->type);
       }
     }
-#line 3927 "src/compiler/internal/grammar.autogen.cc"
+#line 3941 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 150: /* expr0: error L_ASSIGN expr0  */
-#line 1407 "src/compiler/internal/grammar.y"
+#line 1421 "src/compiler/internal/grammar.y"
     {
       yyerror("Illegal LHS");
       CREATE_ERROR((yyval.node));
     }
-#line 3936 "src/compiler/internal/grammar.autogen.cc"
+#line 3950 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 151: /* expr0: expr0 '?' expr0 ':' expr0  */
-#line 1412 "src/compiler/internal/grammar.y"
+#line 1426 "src/compiler/internal/grammar.y"
     {
       parse_node_t *p1 = (yyvsp[-2].node), *p2 = (yyvsp[0].node);
 
@@ -3960,41 +3974,41 @@ yyreduce:
       }
       (yyval.node)->type = ((p1->type == p2->type) ? p1->type : TYPE_ANY);
     }
-#line 3964 "src/compiler/internal/grammar.autogen.cc"
+#line 3978 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 152: /* expr0: expr0 L_QUESTION_QUESTION expr0  */
-#line 1436 "src/compiler/internal/grammar.y"
+#line 1450 "src/compiler/internal/grammar.y"
     {
       /* Nullish coalescing: left ?? right
        * Return left if defined, otherwise return right */
       CREATE_NULLISH((yyval.node), (yyvsp[-2].node), (yyvsp[0].node));
     }
-#line 3974 "src/compiler/internal/grammar.autogen.cc"
+#line 3988 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 153: /* expr0: expr0 L_LOR expr0  */
-#line 1442 "src/compiler/internal/grammar.y"
+#line 1456 "src/compiler/internal/grammar.y"
     {
       CREATE_LAND_LOR((yyval.node), F_LOR, (yyvsp[-2].node), (yyvsp[0].node));
       if (IS_NODE((yyvsp[-2].node), NODE_LAND_LOR, F_LOR))
         (yyvsp[-2].node)->kind = NODE_BRANCH_LINK;
     }
-#line 3984 "src/compiler/internal/grammar.autogen.cc"
+#line 3998 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 154: /* expr0: expr0 L_LAND expr0  */
-#line 1448 "src/compiler/internal/grammar.y"
+#line 1462 "src/compiler/internal/grammar.y"
     {
       CREATE_LAND_LOR((yyval.node), F_LAND, (yyvsp[-2].node), (yyvsp[0].node));
       if (IS_NODE((yyvsp[-2].node), NODE_LAND_LOR, F_LAND))
         (yyvsp[-2].node)->kind = NODE_BRANCH_LINK;
     }
-#line 3994 "src/compiler/internal/grammar.autogen.cc"
+#line 4008 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 155: /* expr0: expr0 '|' expr0  */
-#line 1454 "src/compiler/internal/grammar.y"
+#line 1468 "src/compiler/internal/grammar.y"
     {
       int t1 = (yyvsp[-2].node)->type, t3 = (yyvsp[0].node)->type;
 
@@ -4019,19 +4033,19 @@ yyreduce:
       }
       else (yyval.node) = binary_int_op((yyvsp[-2].node), (yyvsp[0].node), F_OR, "|");
     }
-#line 4023 "src/compiler/internal/grammar.autogen.cc"
+#line 4037 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 156: /* expr0: expr0 '^' expr0  */
-#line 1479 "src/compiler/internal/grammar.y"
+#line 1493 "src/compiler/internal/grammar.y"
     {
       (yyval.node) = binary_int_op((yyvsp[-2].node), (yyvsp[0].node), F_XOR, "^");
     }
-#line 4031 "src/compiler/internal/grammar.autogen.cc"
+#line 4045 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 157: /* expr0: expr0 '&' expr0  */
-#line 1483 "src/compiler/internal/grammar.y"
+#line 1497 "src/compiler/internal/grammar.y"
     {
       int t1 = (yyvsp[-2].node)->type, t3 = (yyvsp[0].node)->type;
       if (is_boolean((yyvsp[-2].node)) && is_boolean((yyvsp[0].node)))
@@ -4054,11 +4068,11 @@ yyreduce:
         CREATE_BINARY_OP((yyval.node), F_AND, t1, (yyvsp[-2].node), (yyvsp[0].node));
       } else (yyval.node) = binary_int_op((yyvsp[-2].node), (yyvsp[0].node), F_AND, "&");
     }
-#line 4058 "src/compiler/internal/grammar.autogen.cc"
+#line 4072 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 158: /* expr0: expr0 L_EQ expr0  */
-#line 1506 "src/compiler/internal/grammar.y"
+#line 1520 "src/compiler/internal/grammar.y"
     {
       if (exact_types && !compatible_types2((yyvsp[-2].node)->type, (yyvsp[0].node)->type)){
         char buf[256];
@@ -4080,11 +4094,11 @@ yyreduce:
           CREATE_BINARY_OP((yyval.node), F_EQ, TYPE_NUMBER, (yyvsp[-2].node), (yyvsp[0].node));
         }
     }
-#line 4084 "src/compiler/internal/grammar.autogen.cc"
+#line 4098 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 159: /* expr0: expr0 L_NE expr0  */
-#line 1528 "src/compiler/internal/grammar.y"
+#line 1542 "src/compiler/internal/grammar.y"
     {
       if (exact_types && !compatible_types2((yyvsp[-2].node)->type, (yyvsp[0].node)->type)){
         char buf[256];
@@ -4098,11 +4112,11 @@ yyreduce:
       }
       CREATE_BINARY_OP((yyval.node), F_NE, TYPE_NUMBER, (yyvsp[-2].node), (yyvsp[0].node));
     }
-#line 4102 "src/compiler/internal/grammar.autogen.cc"
+#line 4116 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 160: /* expr0: expr0 L_ORDER expr0  */
-#line 1542 "src/compiler/internal/grammar.y"
+#line 1556 "src/compiler/internal/grammar.y"
     {
       if (exact_types) {
         int t1 = (yyvsp[-2].node)->type;
@@ -4146,11 +4160,11 @@ yyreduce:
       }
       CREATE_BINARY_OP((yyval.node), (yyvsp[-1].number), TYPE_NUMBER, (yyvsp[-2].node), (yyvsp[0].node));
     }
-#line 4150 "src/compiler/internal/grammar.autogen.cc"
+#line 4164 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 161: /* expr0: expr0 '<' expr0  */
-#line 1586 "src/compiler/internal/grammar.y"
+#line 1600 "src/compiler/internal/grammar.y"
     {
       if (exact_types) {
         int t1 = (yyvsp[-2].node)->type, t3 = (yyvsp[0].node)->type;
@@ -4187,27 +4201,27 @@ yyreduce:
       }
       CREATE_BINARY_OP((yyval.node), F_LT, TYPE_NUMBER, (yyvsp[-2].node), (yyvsp[0].node));
     }
-#line 4191 "src/compiler/internal/grammar.autogen.cc"
+#line 4205 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 162: /* expr0: expr0 L_LSH expr0  */
-#line 1623 "src/compiler/internal/grammar.y"
+#line 1637 "src/compiler/internal/grammar.y"
     {
       (yyval.node) = binary_int_op((yyvsp[-2].node), (yyvsp[0].node), F_LSH, "<<");
     }
-#line 4199 "src/compiler/internal/grammar.autogen.cc"
+#line 4213 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 163: /* expr0: expr0 L_RSH expr0  */
-#line 1627 "src/compiler/internal/grammar.y"
+#line 1641 "src/compiler/internal/grammar.y"
     {
       (yyval.node) = binary_int_op((yyvsp[-2].node), (yyvsp[0].node), F_RSH, ">>");
     }
-#line 4207 "src/compiler/internal/grammar.autogen.cc"
+#line 4221 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 164: /* expr0: expr0 '+' expr0  */
-#line 1631 "src/compiler/internal/grammar.y"
+#line 1645 "src/compiler/internal/grammar.y"
     {
       int result_type;
 
@@ -4377,11 +4391,11 @@ yyreduce:
           break;
       }
     }
-#line 4381 "src/compiler/internal/grammar.autogen.cc"
+#line 4395 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 165: /* expr0: expr0 '-' expr0  */
-#line 1801 "src/compiler/internal/grammar.y"
+#line 1815 "src/compiler/internal/grammar.y"
     {
       int result_type;
 
@@ -4475,11 +4489,11 @@ yyreduce:
           CREATE_BINARY_OP((yyval.node), F_SUBTRACT, result_type, (yyvsp[-2].node), (yyvsp[0].node));
       }
     }
-#line 4479 "src/compiler/internal/grammar.autogen.cc"
+#line 4493 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 166: /* expr0: expr0 '*' expr0  */
-#line 1895 "src/compiler/internal/grammar.y"
+#line 1909 "src/compiler/internal/grammar.y"
     {
       int result_type;
 
@@ -4559,19 +4573,19 @@ yyreduce:
           CREATE_BINARY_OP((yyval.node), F_MULTIPLY, result_type, (yyvsp[-2].node), (yyvsp[0].node));
       }
     }
-#line 4563 "src/compiler/internal/grammar.autogen.cc"
+#line 4577 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 167: /* expr0: expr0 '%' expr0  */
-#line 1975 "src/compiler/internal/grammar.y"
+#line 1989 "src/compiler/internal/grammar.y"
     {
       (yyval.node) = binary_int_op((yyvsp[-2].node), (yyvsp[0].node), F_MOD, "%");
     }
-#line 4571 "src/compiler/internal/grammar.autogen.cc"
+#line 4585 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 168: /* expr0: expr0 '/' expr0  */
-#line 1979 "src/compiler/internal/grammar.y"
+#line 1993 "src/compiler/internal/grammar.y"
     {
       int result_type;
 
@@ -4673,11 +4687,11 @@ yyreduce:
           CREATE_BINARY_OP((yyval.node), F_DIVIDE, result_type, (yyvsp[-2].node), (yyvsp[0].node));
       }
     }
-#line 4677 "src/compiler/internal/grammar.autogen.cc"
+#line 4691 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 169: /* expr0: cast expr0  */
-#line 2081 "src/compiler/internal/grammar.y"
+#line 2095 "src/compiler/internal/grammar.y"
     {
       (yyval.node) = (yyvsp[0].node);
       (yyval.node)->type = (yyvsp[-1].number);
@@ -4698,11 +4712,11 @@ yyreduce:
         yyerror("%s", buf);
       }
     }
-#line 4702 "src/compiler/internal/grammar.autogen.cc"
+#line 4716 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 170: /* expr0: L_INC lvalue  */
-#line 2102 "src/compiler/internal/grammar.y"
+#line 2116 "src/compiler/internal/grammar.y"
     {
       CREATE_UNARY_OP((yyval.node), F_PRE_INC, 0, (yyvsp[0].node));
       if (exact_types){
@@ -4723,11 +4737,11 @@ yyreduce:
         }
       } else (yyval.node)->type = TYPE_ANY;
     }
-#line 4727 "src/compiler/internal/grammar.autogen.cc"
+#line 4741 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 171: /* expr0: L_DEC lvalue  */
-#line 2123 "src/compiler/internal/grammar.y"
+#line 2137 "src/compiler/internal/grammar.y"
     {
       CREATE_UNARY_OP((yyval.node), F_PRE_DEC, 0, (yyvsp[0].node));
       if (exact_types){
@@ -4749,11 +4763,11 @@ yyreduce:
       } else (yyval.node)->type = TYPE_ANY;
 
     }
-#line 4753 "src/compiler/internal/grammar.autogen.cc"
+#line 4767 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 172: /* expr0: L_AWAIT expr0  */
-#line 2145 "src/compiler/internal/grammar.y"
+#line 2159 "src/compiler/internal/grammar.y"
     {
       if (!compiling_async_function) {
         yyerror("await is only allowed inside an async function.");
@@ -4763,11 +4777,11 @@ yyreduce:
       }
       CREATE_UNARY_OP((yyval.node), F_AWAIT, promise_payload_type((yyvsp[0].node)->type), (yyvsp[0].node));
     }
-#line 4767 "src/compiler/internal/grammar.autogen.cc"
+#line 4781 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 173: /* expr0: L_NOT expr0  */
-#line 2155 "src/compiler/internal/grammar.y"
+#line 2169 "src/compiler/internal/grammar.y"
     {
       if ((yyvsp[0].node)->kind == NODE_NUMBER) {
         (yyval.node) = (yyvsp[0].node);
@@ -4776,11 +4790,11 @@ yyreduce:
         CREATE_UNARY_OP((yyval.node), F_NOT, TYPE_NUMBER, (yyvsp[0].node));
       }
     }
-#line 4780 "src/compiler/internal/grammar.autogen.cc"
+#line 4794 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 174: /* expr0: '~' expr0  */
-#line 2164 "src/compiler/internal/grammar.y"
+#line 2178 "src/compiler/internal/grammar.y"
     {
       if (exact_types && !IS_TYPE((yyvsp[0].node)->type, TYPE_NUMBER))
         type_error("Bad argument to ~", (yyvsp[0].node)->type);
@@ -4791,11 +4805,11 @@ yyreduce:
         CREATE_UNARY_OP((yyval.node), F_COMPL, TYPE_NUMBER, (yyvsp[0].node));
       }
     }
-#line 4795 "src/compiler/internal/grammar.autogen.cc"
+#line 4809 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 175: /* expr0: '-' expr0  */
-#line 2175 "src/compiler/internal/grammar.y"
+#line 2189 "src/compiler/internal/grammar.y"
     {
       int result_type;
       if (exact_types){
@@ -4819,11 +4833,11 @@ yyreduce:
           CREATE_UNARY_OP((yyval.node), F_NEGATE, result_type, (yyvsp[0].node));
       }
     }
-#line 4823 "src/compiler/internal/grammar.autogen.cc"
+#line 4837 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 176: /* expr0: lvalue L_INC  */
-#line 2199 "src/compiler/internal/grammar.y"
+#line 2213 "src/compiler/internal/grammar.y"
     {
       CREATE_UNARY_OP((yyval.node), F_POST_INC, 0, (yyvsp[-1].node));
       (yyval.node)->v.number = F_POST_INC;
@@ -4845,11 +4859,11 @@ yyreduce:
         }
       } else (yyval.node)->type = TYPE_ANY;
     }
-#line 4849 "src/compiler/internal/grammar.autogen.cc"
+#line 4863 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 177: /* expr0: lvalue L_DEC  */
-#line 2221 "src/compiler/internal/grammar.y"
+#line 2235 "src/compiler/internal/grammar.y"
     {
       CREATE_UNARY_OP((yyval.node), F_POST_DEC, 0, (yyvsp[-1].node));
       if (exact_types){
@@ -4870,11 +4884,11 @@ yyreduce:
         }
       } else (yyval.node)->type = TYPE_ANY;
     }
-#line 4874 "src/compiler/internal/grammar.autogen.cc"
+#line 4888 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 184: /* return: L_RETURN ';'  */
-#line 2251 "src/compiler/internal/grammar.y"
+#line 2265 "src/compiler/internal/grammar.y"
     {
       if (exact_types && !IS_TYPE(exact_types, TYPE_VOID))
         yywarn("Non-void functions must return a value.");
@@ -4884,11 +4898,11 @@ yyreduce:
        * while current_line is still on the statement, so stamp it. */
       (yyval.node)->line = current_line_base + current_line;
     }
-#line 4888 "src/compiler/internal/grammar.autogen.cc"
+#line 4902 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 185: /* return: L_RETURN comma_expr ';'  */
-#line 2261 "src/compiler/internal/grammar.y"
+#line 2275 "src/compiler/internal/grammar.y"
     {
       if (exact_types && !compatible_types((yyvsp[-1].node)->type, exact_types)) {
         char buf[256];
@@ -4903,6 +4917,7 @@ yyreduce:
       // float function is coerced, so `int f() { return sqrt(x); }` really
       // yields an int. Mixed/untyped functions keep the value as is.
       if (exact_types == TYPE_NUMBER && (yyvsp[-1].node)->type == TYPE_REAL) {
+        warn_float_truncated_to_int((yyvsp[-1].node));
         (yyvsp[-1].node) = promote_to_int((yyvsp[-1].node));
       } else if (exact_types == TYPE_REAL && (yyvsp[-1].node)->type == TYPE_NUMBER) {
         (yyvsp[-1].node) = promote_to_float((yyvsp[-1].node));
@@ -4917,60 +4932,60 @@ yyreduce:
        * the first function of an #included header). */
       (yyval.node)->line = current_line_base + current_line;
     }
-#line 4921 "src/compiler/internal/grammar.autogen.cc"
+#line 4936 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 186: /* expr_list: %empty  */
-#line 2293 "src/compiler/internal/grammar.y"
+#line 2308 "src/compiler/internal/grammar.y"
             {
       CREATE_EXPR_LIST((yyval.node), 0);
     }
-#line 4929 "src/compiler/internal/grammar.autogen.cc"
+#line 4944 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 187: /* expr_list: expr_list2  */
-#line 2297 "src/compiler/internal/grammar.y"
+#line 2312 "src/compiler/internal/grammar.y"
     {
       CREATE_EXPR_LIST((yyval.node), (yyvsp[0].node));
     }
-#line 4937 "src/compiler/internal/grammar.autogen.cc"
+#line 4952 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 188: /* expr_list: expr_list2 ','  */
-#line 2301 "src/compiler/internal/grammar.y"
+#line 2316 "src/compiler/internal/grammar.y"
     {
       CREATE_EXPR_LIST((yyval.node), (yyvsp[-1].node));
     }
-#line 4945 "src/compiler/internal/grammar.autogen.cc"
+#line 4960 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 189: /* expr_list_node: expr0  */
-#line 2308 "src/compiler/internal/grammar.y"
+#line 2323 "src/compiler/internal/grammar.y"
     {
       CREATE_EXPR_NODE((yyval.node), (yyvsp[0].node), 0);
     }
-#line 4953 "src/compiler/internal/grammar.autogen.cc"
+#line 4968 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 190: /* expr_list_node: expr0 L_DOT_DOT_DOT  */
-#line 2312 "src/compiler/internal/grammar.y"
+#line 2327 "src/compiler/internal/grammar.y"
     {
       CREATE_EXPR_NODE((yyval.node), (yyvsp[-1].node), 1);
     }
-#line 4961 "src/compiler/internal/grammar.autogen.cc"
+#line 4976 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 191: /* expr_list2: expr_list_node  */
-#line 2319 "src/compiler/internal/grammar.y"
+#line 2334 "src/compiler/internal/grammar.y"
     {
       (yyvsp[0].node)->kind = 1;
       (yyval.node) = (yyvsp[0].node);
     }
-#line 4970 "src/compiler/internal/grammar.autogen.cc"
+#line 4985 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 192: /* expr_list2: expr_list2 ',' expr_list_node  */
-#line 2324 "src/compiler/internal/grammar.y"
+#line 2339 "src/compiler/internal/grammar.y"
     {
       (yyvsp[0].node)->kind = 0;
 
@@ -4979,36 +4994,36 @@ yyreduce:
       (yyval.node)->l.expr->r.expr = (yyvsp[0].node);
       (yyval.node)->l.expr = (yyvsp[0].node);
     }
-#line 4983 "src/compiler/internal/grammar.autogen.cc"
+#line 4998 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 193: /* expr_list3: %empty  */
-#line 2336 "src/compiler/internal/grammar.y"
+#line 2351 "src/compiler/internal/grammar.y"
             {
       /* this is a dummy node */
       CREATE_EXPR_LIST((yyval.node), 0);
     }
-#line 4992 "src/compiler/internal/grammar.autogen.cc"
+#line 5007 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 194: /* expr_list3: expr_list4  */
-#line 2341 "src/compiler/internal/grammar.y"
+#line 2356 "src/compiler/internal/grammar.y"
     {
       CREATE_EXPR_LIST((yyval.node), (yyvsp[0].node));
     }
-#line 5000 "src/compiler/internal/grammar.autogen.cc"
+#line 5015 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 195: /* expr_list3: expr_list4 ','  */
-#line 2345 "src/compiler/internal/grammar.y"
+#line 2360 "src/compiler/internal/grammar.y"
     {
       CREATE_EXPR_LIST((yyval.node), (yyvsp[-1].node));
     }
-#line 5008 "src/compiler/internal/grammar.autogen.cc"
+#line 5023 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 196: /* expr_list4: assoc_pair  */
-#line 2352 "src/compiler/internal/grammar.y"
+#line 2367 "src/compiler/internal/grammar.y"
     {
       (yyval.node) = new_node_no_line();
       (yyval.node)->kind = 2;
@@ -5018,11 +5033,11 @@ yyreduce:
       /* we keep track of the end of the chain in the left nodes */
       (yyval.node)->l.expr = (yyval.node);
     }
-#line 5022 "src/compiler/internal/grammar.autogen.cc"
+#line 5037 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 197: /* expr_list4: expr_list4 ',' assoc_pair  */
-#line 2362 "src/compiler/internal/grammar.y"
+#line 2377 "src/compiler/internal/grammar.y"
     {
       parse_node_t *expr;
 
@@ -5037,19 +5052,19 @@ yyreduce:
       (yyvsp[-2].node)->kind += 2;
       (yyval.node) = (yyvsp[-2].node);
     }
-#line 5041 "src/compiler/internal/grammar.autogen.cc"
+#line 5056 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 198: /* assoc_pair: expr0 ':' expr0  */
-#line 2380 "src/compiler/internal/grammar.y"
+#line 2395 "src/compiler/internal/grammar.y"
     {
       CREATE_TWO_VALUES((yyval.node), 0, (yyvsp[-2].node), (yyvsp[0].node));
     }
-#line 5049 "src/compiler/internal/grammar.autogen.cc"
+#line 5064 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 199: /* lvalue: expr4  */
-#line 2387 "src/compiler/internal/grammar.y"
+#line 2402 "src/compiler/internal/grammar.y"
     {
 #define LV_ILLEGAL 1
 #define LV_RANGE 2
@@ -5162,19 +5177,19 @@ yyreduce:
           break;
       }
     }
-#line 5166 "src/compiler/internal/grammar.autogen.cc"
+#line 5181 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 201: /* l_new_function_open: L_FUNCTION_OPEN efun_override  */
-#line 2504 "src/compiler/internal/grammar.y"
+#line 2519 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = ((yyvsp[0].number) << 8) | FP_EFUN;
     }
-#line 5174 "src/compiler/internal/grammar.autogen.cc"
+#line 5189 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 203: /* expr4: L_DEFINED_NAME  */
-#line 2512 "src/compiler/internal/grammar.y"
+#line 2527 "src/compiler/internal/grammar.y"
     {
       int i;
       if ((i = (yyvsp[0].ihe)->dn.local_num) != -1) {
@@ -5247,11 +5262,11 @@ yyreduce:
           yyerror("%s", buf);
         }
     }
-#line 5251 "src/compiler/internal/grammar.autogen.cc"
+#line 5266 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 204: /* expr4: L_IDENTIFIER  */
-#line 2585 "src/compiler/internal/grammar.y"
+#line 2600 "src/compiler/internal/grammar.y"
     {
       char buf[256];
       char *end = EndOf(buf);
@@ -5269,30 +5284,30 @@ yyreduce:
       if (current_function_context)
         current_function_context->bindable = FP_NOT_BINDABLE;
     }
-#line 5273 "src/compiler/internal/grammar.autogen.cc"
+#line 5288 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 205: /* expr4: L_PARAMETER  */
-#line 2603 "src/compiler/internal/grammar.y"
+#line 2618 "src/compiler/internal/grammar.y"
     {
       CREATE_PARAMETER((yyval.node), TYPE_ANY, (yyvsp[0].number));
     }
-#line 5281 "src/compiler/internal/grammar.autogen.cc"
+#line 5296 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 206: /* @13: %empty  */
-#line 2607 "src/compiler/internal/grammar.y"
+#line 2622 "src/compiler/internal/grammar.y"
     {
       (yyval.contextp) = current_function_context;
       /* already flagged as an error */
       if (current_function_context)
         current_function_context = current_function_context->parent;
     }
-#line 5292 "src/compiler/internal/grammar.autogen.cc"
+#line 5307 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 207: /* expr4: '$' '(' @13 comma_expr ')'  */
-#line 2614 "src/compiler/internal/grammar.y"
+#line 2629 "src/compiler/internal/grammar.y"
     {
       parse_node_t *node;
 
@@ -5315,11 +5330,11 @@ yyreduce:
         node->v.expr = (yyvsp[-1].node);
       }
     }
-#line 5319 "src/compiler/internal/grammar.autogen.cc"
+#line 5334 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 208: /* expr4: expr4 L_ARROW identifier  */
-#line 2637 "src/compiler/internal/grammar.y"
+#line 2652 "src/compiler/internal/grammar.y"
     {
       if ((yyvsp[-2].node)->type == TYPE_ANY) {
         int cmi;
@@ -5343,11 +5358,11 @@ yyreduce:
 
       scratch_free((yyvsp[0].string));
     }
-#line 5347 "src/compiler/internal/grammar.autogen.cc"
+#line 5362 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 209: /* expr4: expr4 L_DOT identifier  */
-#line 2661 "src/compiler/internal/grammar.y"
+#line 2676 "src/compiler/internal/grammar.y"
     {
       if ((yyvsp[-2].node)->type == TYPE_ANY) {
         int cmi;
@@ -5371,11 +5386,11 @@ yyreduce:
 
       scratch_free((yyvsp[0].string));
     }
-#line 5375 "src/compiler/internal/grammar.autogen.cc"
+#line 5390 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 210: /* expr4: expr4 '[' comma_expr L_RANGE comma_expr ']'  */
-#line 2685 "src/compiler/internal/grammar.y"
+#line 2700 "src/compiler/internal/grammar.y"
     {
     if (!CONFIG_INT(__RC_OLD_RANGE_BEHAVIOR__)) {
       if (CONFIG_INT(__RC_WARN_OLD_RANGE_BEHAVIOR__)) {
@@ -5386,57 +5401,57 @@ yyreduce:
     }
       (yyval.node) = make_range_node(F_NN_RANGE, (yyvsp[-5].node), (yyvsp[-3].node), (yyvsp[-1].node));
     }
-#line 5390 "src/compiler/internal/grammar.autogen.cc"
+#line 5405 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 211: /* expr4: expr4 '[' '<' comma_expr L_RANGE comma_expr ']'  */
-#line 2696 "src/compiler/internal/grammar.y"
+#line 2711 "src/compiler/internal/grammar.y"
     {
       (yyval.node) = make_range_node(F_RN_RANGE, (yyvsp[-6].node), (yyvsp[-3].node), (yyvsp[-1].node));
     }
-#line 5398 "src/compiler/internal/grammar.autogen.cc"
+#line 5413 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 212: /* expr4: expr4 '[' '<' comma_expr L_RANGE '<' comma_expr ']'  */
-#line 2700 "src/compiler/internal/grammar.y"
+#line 2715 "src/compiler/internal/grammar.y"
     {
       if ((yyvsp[-1].node)->kind == NODE_NUMBER && (yyvsp[-1].node)->v.number <= 1)
         (yyval.node) = make_range_node(F_RE_RANGE, (yyvsp[-7].node), (yyvsp[-4].node), 0);
       else
         (yyval.node) = make_range_node(F_RR_RANGE, (yyvsp[-7].node), (yyvsp[-4].node), (yyvsp[-1].node));
     }
-#line 5409 "src/compiler/internal/grammar.autogen.cc"
+#line 5424 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 213: /* expr4: expr4 '[' comma_expr L_RANGE '<' comma_expr ']'  */
-#line 2707 "src/compiler/internal/grammar.y"
+#line 2722 "src/compiler/internal/grammar.y"
     {
       if ((yyvsp[-1].node)->kind == NODE_NUMBER && (yyvsp[-1].node)->v.number <= 1)
         (yyval.node) = make_range_node(F_NE_RANGE, (yyvsp[-6].node), (yyvsp[-4].node), 0);
       else
         (yyval.node) = make_range_node(F_NR_RANGE, (yyvsp[-6].node), (yyvsp[-4].node), (yyvsp[-1].node));
     }
-#line 5420 "src/compiler/internal/grammar.autogen.cc"
+#line 5435 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 214: /* expr4: expr4 '[' comma_expr L_RANGE ']'  */
-#line 2714 "src/compiler/internal/grammar.y"
+#line 2729 "src/compiler/internal/grammar.y"
     {
       (yyval.node) = make_range_node(F_NE_RANGE, (yyvsp[-4].node), (yyvsp[-2].node), 0);
     }
-#line 5428 "src/compiler/internal/grammar.autogen.cc"
+#line 5443 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 215: /* expr4: expr4 '[' '<' comma_expr L_RANGE ']'  */
-#line 2718 "src/compiler/internal/grammar.y"
+#line 2733 "src/compiler/internal/grammar.y"
     {
       (yyval.node) = make_range_node(F_RE_RANGE, (yyvsp[-5].node), (yyvsp[-2].node), 0);
     }
-#line 5436 "src/compiler/internal/grammar.autogen.cc"
+#line 5451 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 216: /* expr4: expr4 '[' '<' comma_expr ']'  */
-#line 2722 "src/compiler/internal/grammar.y"
+#line 2737 "src/compiler/internal/grammar.y"
     {
       if (IS_NODE((yyvsp[-4].node), NODE_CALL, F_AGGREGATE)
           && (yyvsp[-1].node)->kind == NODE_NUMBER) {
@@ -5481,11 +5496,11 @@ yyreduce:
         }
       } else (yyval.node)->type = TYPE_ANY;
     }
-#line 5485 "src/compiler/internal/grammar.autogen.cc"
+#line 5500 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 217: /* expr4: expr4 '[' comma_expr ']'  */
-#line 2767 "src/compiler/internal/grammar.y"
+#line 2782 "src/compiler/internal/grammar.y"
     {
       /* Something stupid like ({ 1, 2, 3 })[1]; we take the
        * time to optimize this because people who don't understand
@@ -5541,19 +5556,19 @@ yyreduce:
         }
       } else (yyval.node)->type = TYPE_ANY;
     }
-#line 5545 "src/compiler/internal/grammar.autogen.cc"
+#line 5560 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 219: /* expr4: '(' comma_expr ')'  */
-#line 2824 "src/compiler/internal/grammar.y"
+#line 2839 "src/compiler/internal/grammar.y"
     {
       (yyval.node) = (yyvsp[-1].node);
     }
-#line 5553 "src/compiler/internal/grammar.autogen.cc"
+#line 5568 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 223: /* @14: %empty  */
-#line 2831 "src/compiler/internal/grammar.y"
+#line 2846 "src/compiler/internal/grammar.y"
     {
       constexpr int max_local_variables = kMaxLocalVariables;
 
@@ -5574,11 +5589,11 @@ yyreduce:
       exact_types = TYPE_ANY;
       context = 0;
     }
-#line 5578 "src/compiler/internal/grammar.autogen.cc"
+#line 5593 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 224: /* expr4: L_BASIC_TYPE @14 '(' argument ')' block  */
-#line 2852 "src/compiler/internal/grammar.y"
+#line 2867 "src/compiler/internal/grammar.y"
     {
       if ((yyvsp[-2].argument).flags & ARG_IS_VARARGS) {
         yyerror("Anonymous varargs functions aren't implemented");
@@ -5614,11 +5629,11 @@ yyreduce:
       type_of_locals_ptr -= max_num_locals;
       reactivate_current_locals();
     }
-#line 5618 "src/compiler/internal/grammar.autogen.cc"
+#line 5633 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 225: /* expr4: l_new_function_open ':' ')'  */
-#line 2888 "src/compiler/internal/grammar.y"
+#line 2903 "src/compiler/internal/grammar.y"
     {
       if (CONFIG_INT(__RC_WOMBLES__)) {
         if(*(outp-2) != ':') {
@@ -5656,11 +5671,11 @@ yyreduce:
           break;
       }
     }
-#line 5660 "src/compiler/internal/grammar.autogen.cc"
+#line 5675 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 226: /* expr4: l_new_function_open ',' expr_list2 ':' ')'  */
-#line 2926 "src/compiler/internal/grammar.y"
+#line 2941 "src/compiler/internal/grammar.y"
     {
       if (CONFIG_INT(__RC_WOMBLES__)) {
         if(*(outp-2) != ':') {
@@ -5755,11 +5770,11 @@ yyreduce:
                       break;
       }
     }
-#line 5759 "src/compiler/internal/grammar.autogen.cc"
+#line 5774 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 227: /* expr4: L_FUNCTION_OPEN comma_expr ':' ')'  */
-#line 3021 "src/compiler/internal/grammar.y"
+#line 3036 "src/compiler/internal/grammar.y"
     {
       if (CONFIG_INT(__RC_WOMBLES__)) {
         if(*(outp-2) != ':') {
@@ -5782,11 +5797,11 @@ yyreduce:
         + (current_function_context->num_parameters << 8);
       pop_function_context();
     }
-#line 5786 "src/compiler/internal/grammar.autogen.cc"
+#line 5801 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 228: /* expr4: L_MAPPING_OPEN expr_list3 ']' ')'  */
-#line 3044 "src/compiler/internal/grammar.y"
+#line 3059 "src/compiler/internal/grammar.y"
     {
       if (CONFIG_INT(__RC_WOMBLES__)) {
         if(*(outp-2) != ']') {
@@ -5795,11 +5810,11 @@ yyreduce:
       }
       CREATE_CALL((yyval.node), F_AGGREGATE_ASSOC, TYPE_MAPPING, (yyvsp[-2].node));
     }
-#line 5799 "src/compiler/internal/grammar.autogen.cc"
+#line 5814 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 229: /* expr4: L_ARRAY_OPEN expr_list '}' ')'  */
-#line 3053 "src/compiler/internal/grammar.y"
+#line 3068 "src/compiler/internal/grammar.y"
     {
       if (CONFIG_INT(__RC_WOMBLES__)) {
         if(*(outp-2) != '}') {
@@ -5808,51 +5823,51 @@ yyreduce:
       }
       CREATE_CALL((yyval.node), F_AGGREGATE, TYPE_ANY | TYPE_MOD_ARRAY, (yyvsp[-2].node));
     }
-#line 5812 "src/compiler/internal/grammar.autogen.cc"
+#line 5827 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 230: /* expr_or_block: block  */
-#line 3065 "src/compiler/internal/grammar.y"
+#line 3080 "src/compiler/internal/grammar.y"
     {
       (yyval.node) = (yyvsp[0].decl).node;
       // Expression-position blocks have the same lexical lifetime as
       // statement blocks; do not leak their names into the enclosing scope.
       pop_n_locals((yyvsp[0].decl).num);
     }
-#line 5823 "src/compiler/internal/grammar.autogen.cc"
+#line 5838 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 231: /* expr_or_block: '(' comma_expr ')'  */
-#line 3072 "src/compiler/internal/grammar.y"
+#line 3087 "src/compiler/internal/grammar.y"
     {
       /* catch/acatch/time_expression bodies run for their errors and cost;
        * retain operations that can fail before discarding their result. */
       (yyval.node) = insert_pop_value_keep_errors((yyvsp[-1].node));
     }
-#line 5833 "src/compiler/internal/grammar.autogen.cc"
+#line 5848 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 232: /* @15: %empty  */
-#line 3081 "src/compiler/internal/grammar.y"
+#line 3096 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = PACK_SAVED_CONTEXT(context, current_type);
       context = SPECIAL_CONTEXT | NO_SUSPEND_CONTEXT;
     }
-#line 5842 "src/compiler/internal/grammar.autogen.cc"
+#line 5857 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 233: /* catch: L_CATCH @15 expr_or_block  */
-#line 3086 "src/compiler/internal/grammar.y"
+#line 3101 "src/compiler/internal/grammar.y"
     {
       CREATE_CATCH((yyval.node), (yyvsp[0].node));
       context = SAVED_CONTEXT_FLAGS((yyvsp[-1].number));
       current_type = SAVED_CONTEXT_TYPE((yyvsp[-1].number));
     }
-#line 5852 "src/compiler/internal/grammar.autogen.cc"
+#line 5867 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 234: /* @16: %empty  */
-#line 3095 "src/compiler/internal/grammar.y"
+#line 3110 "src/compiler/internal/grammar.y"
     {
       if (!compiling_async_function) {
         yyerror("acatch is only allowed inside an async function.");
@@ -5861,21 +5876,21 @@ yyreduce:
       context = SPECIAL_CONTEXT | ASYNC_CATCH_CONTEXT |
           (context & NO_SUSPEND_CONTEXT);
     }
-#line 5865 "src/compiler/internal/grammar.autogen.cc"
+#line 5880 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 235: /* acatch: L_ACATCH @16 expr_or_block  */
-#line 3104 "src/compiler/internal/grammar.y"
+#line 3119 "src/compiler/internal/grammar.y"
     {
       CREATE_ACATCH((yyval.node), (yyvsp[0].node));
       context = SAVED_CONTEXT_FLAGS((yyvsp[-1].number));
       current_type = SAVED_CONTEXT_TYPE((yyvsp[-1].number));
     }
-#line 5875 "src/compiler/internal/grammar.autogen.cc"
+#line 5890 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 236: /* @17: %empty  */
-#line 3113 "src/compiler/internal/grammar.y"
+#line 3128 "src/compiler/internal/grammar.y"
     {
       /* __TREE__ {} is a block in expression position: it owes the same two
        * duties as expr_or_block -- end the block's local scope and leave the
@@ -5883,11 +5898,11 @@ yyreduce:
        * has been reduced, so the entry type has to be saved here. */
       (yyval.number) = current_type;
     }
-#line 5887 "src/compiler/internal/grammar.autogen.cc"
+#line 5902 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 237: /* tree: L_TREE @17 block  */
-#line 3121 "src/compiler/internal/grammar.y"
+#line 3136 "src/compiler/internal/grammar.y"
     {
 #ifdef DEBUG
       (yyval.node) = new_node_no_line();
@@ -5898,72 +5913,72 @@ yyreduce:
       pop_n_locals((yyvsp[0].decl).num);
       current_type = (yyvsp[-1].number);
     }
-#line 5902 "src/compiler/internal/grammar.autogen.cc"
+#line 5917 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 238: /* tree: L_TREE '(' comma_expr ')'  */
-#line 3132 "src/compiler/internal/grammar.y"
+#line 3147 "src/compiler/internal/grammar.y"
     {
 #ifdef DEBUG
       (yyval.node) = new_node_no_line();
       lpc_tree_form((yyvsp[-1].node), (yyval.node));
 #endif
     }
-#line 5913 "src/compiler/internal/grammar.autogen.cc"
+#line 5928 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 239: /* sscanf: L_SSCANF '(' expr0 ',' expr0 lvalue_list ')'  */
-#line 3142 "src/compiler/internal/grammar.y"
+#line 3157 "src/compiler/internal/grammar.y"
     {
       int p = (yyvsp[-1].node)->v.number;
       CREATE_LVALUE_EFUN((yyval.node), TYPE_NUMBER, (yyvsp[-1].node));
       CREATE_BINARY_OP_1((yyval.node)->l.expr, F_SSCANF, 0, (yyvsp[-4].node), (yyvsp[-2].node), p);
     }
-#line 5923 "src/compiler/internal/grammar.autogen.cc"
+#line 5938 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 240: /* parse_command: L_PARSE_COMMAND '(' expr0 ',' expr0 ',' expr0 lvalue_list ')'  */
-#line 3151 "src/compiler/internal/grammar.y"
+#line 3166 "src/compiler/internal/grammar.y"
     {
       int p = (yyvsp[-1].node)->v.number;
       CREATE_LVALUE_EFUN((yyval.node), TYPE_NUMBER, (yyvsp[-1].node));
       CREATE_TERNARY_OP_1((yyval.node)->l.expr, F_PARSE_COMMAND, 0,
           (yyvsp[-6].node), (yyvsp[-4].node), (yyvsp[-2].node), p);
     }
-#line 5934 "src/compiler/internal/grammar.autogen.cc"
+#line 5949 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 241: /* @18: %empty  */
-#line 3161 "src/compiler/internal/grammar.y"
+#line 3176 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = PACK_SAVED_CONTEXT(context, current_type);
       context = SPECIAL_CONTEXT | NO_SUSPEND_CONTEXT;
     }
-#line 5943 "src/compiler/internal/grammar.autogen.cc"
+#line 5958 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 242: /* time_expression: L_TIME_EXPRESSION @18 expr_or_block  */
-#line 3166 "src/compiler/internal/grammar.y"
+#line 3181 "src/compiler/internal/grammar.y"
     {
       CREATE_TIME_EXPRESSION((yyval.node), (yyvsp[0].node));
       context = SAVED_CONTEXT_FLAGS((yyvsp[-1].number));
       current_type = SAVED_CONTEXT_TYPE((yyvsp[-1].number));
     }
-#line 5953 "src/compiler/internal/grammar.autogen.cc"
+#line 5968 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 243: /* lvalue_list: %empty  */
-#line 3175 "src/compiler/internal/grammar.y"
+#line 3190 "src/compiler/internal/grammar.y"
             {
       (yyval.node) = new_node_no_line();
       (yyval.node)->r.expr = 0;
       (yyval.node)->v.number = 0;
     }
-#line 5963 "src/compiler/internal/grammar.autogen.cc"
+#line 5978 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 244: /* lvalue_list: ',' lvalue lvalue_list  */
-#line 3181 "src/compiler/internal/grammar.y"
+#line 3196 "src/compiler/internal/grammar.y"
     {
       parse_node_t *insert;
 
@@ -5974,103 +5989,103 @@ yyreduce:
       (yyvsp[0].node)->r.expr = insert;
       (yyval.node)->v.number++;
     }
-#line 5978 "src/compiler/internal/grammar.autogen.cc"
+#line 5993 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 245: /* string: string_con2  */
-#line 3195 "src/compiler/internal/grammar.y"
+#line 3210 "src/compiler/internal/grammar.y"
     {
       CREATE_STRING((yyval.node), (yyvsp[0].string));
       scratch_free((yyvsp[0].string));
     }
-#line 5987 "src/compiler/internal/grammar.autogen.cc"
+#line 6002 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 247: /* string_con1: '(' string_con1 ')'  */
-#line 3204 "src/compiler/internal/grammar.y"
+#line 3219 "src/compiler/internal/grammar.y"
     {
       (yyval.string) = (yyvsp[-1].string);
     }
-#line 5995 "src/compiler/internal/grammar.autogen.cc"
+#line 6010 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 248: /* string_con1: string_con1 '+' string_con1  */
-#line 3208 "src/compiler/internal/grammar.y"
+#line 3223 "src/compiler/internal/grammar.y"
     {
       (yyval.string) = scratch_join((yyvsp[-2].string), (yyvsp[0].string));
     }
-#line 6003 "src/compiler/internal/grammar.autogen.cc"
+#line 6018 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 250: /* string_con2: string_con2 L_STRING  */
-#line 3216 "src/compiler/internal/grammar.y"
+#line 3231 "src/compiler/internal/grammar.y"
     {
       (yyval.string) = scratch_join((yyvsp[-1].string), (yyvsp[0].string));
     }
-#line 6011 "src/compiler/internal/grammar.autogen.cc"
+#line 6026 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 251: /* class_init: identifier ':' expr0  */
-#line 3223 "src/compiler/internal/grammar.y"
+#line 3238 "src/compiler/internal/grammar.y"
     {
       (yyval.node) = new_node();
       (yyval.node)->l.expr = (parse_node_t *)(yyvsp[-2].string);
       (yyval.node)->v.expr = (yyvsp[0].node);
       (yyval.node)->r.expr = 0;
     }
-#line 6022 "src/compiler/internal/grammar.autogen.cc"
+#line 6037 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 252: /* opt_class_init: %empty  */
-#line 3233 "src/compiler/internal/grammar.y"
+#line 3248 "src/compiler/internal/grammar.y"
             {
       (yyval.node) = 0;
     }
-#line 6030 "src/compiler/internal/grammar.autogen.cc"
+#line 6045 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 253: /* opt_class_init: opt_class_init ',' class_init  */
-#line 3237 "src/compiler/internal/grammar.y"
+#line 3252 "src/compiler/internal/grammar.y"
     {
       (yyval.node) = (yyvsp[0].node);
       (yyval.node)->r.expr = (yyvsp[-2].node);
     }
-#line 6039 "src/compiler/internal/grammar.autogen.cc"
+#line 6054 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 254: /* @19: %empty  */
-#line 3245 "src/compiler/internal/grammar.y"
+#line 3260 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = context;
       (yyvsp[0].number) = num_refs;
       context |= ARG_LIST;
     }
-#line 6049 "src/compiler/internal/grammar.autogen.cc"
+#line 6064 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 255: /* function_call: efun_override '(' @19 expr_list ')'  */
-#line 3251 "src/compiler/internal/grammar.y"
+#line 3266 "src/compiler/internal/grammar.y"
     {
       context = (yyvsp[-2].number);
       (yyval.node) = validate_efun_call((yyvsp[-4].number),(yyvsp[-1].node));
       (yyval.node) = check_refs(num_refs - (yyvsp[-3].number), (yyvsp[-1].node), (yyval.node));
       num_refs = (yyvsp[-3].number);
     }
-#line 6060 "src/compiler/internal/grammar.autogen.cc"
+#line 6075 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 256: /* @20: %empty  */
-#line 3258 "src/compiler/internal/grammar.y"
+#line 3273 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = context;
       (yyvsp[0].number) = num_refs;
       context |= ARG_LIST;
     }
-#line 6070 "src/compiler/internal/grammar.autogen.cc"
+#line 6085 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 257: /* function_call: L_NEW '(' @20 expr_list ')'  */
-#line 3264 "src/compiler/internal/grammar.y"
+#line 3279 "src/compiler/internal/grammar.y"
     {
       ident_hash_elem_t *ihe;
       int f;
@@ -6095,11 +6110,11 @@ yyreduce:
       (yyval.node) = check_refs(num_refs - (yyvsp[-3].number), (yyvsp[-1].node), (yyval.node));
       num_refs = (yyvsp[-3].number);
     }
-#line 6099 "src/compiler/internal/grammar.autogen.cc"
+#line 6114 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 258: /* function_call: L_NEW '(' L_CLASS L_DEFINED_NAME opt_class_init ')'  */
-#line 3289 "src/compiler/internal/grammar.y"
+#line 3304 "src/compiler/internal/grammar.y"
     {
       parse_node_t *node;
 
@@ -6134,11 +6149,11 @@ yyreduce:
         }
       }
     }
-#line 6138 "src/compiler/internal/grammar.autogen.cc"
+#line 6153 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 259: /* function_call: L_NEW '(' L_CLASS L_IDENTIFIER opt_class_init ')'  */
-#line 3324 "src/compiler/internal/grammar.y"
+#line 3339 "src/compiler/internal/grammar.y"
     {
       parse_node_t *node;
       char buf[256];
@@ -6156,21 +6171,21 @@ yyreduce:
         node = node->r.expr;
       }
     }
-#line 6160 "src/compiler/internal/grammar.autogen.cc"
+#line 6175 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 260: /* @21: %empty  */
-#line 3342 "src/compiler/internal/grammar.y"
+#line 3357 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = context;
       (yyvsp[0].number) = num_refs;
       context |= ARG_LIST;
     }
-#line 6170 "src/compiler/internal/grammar.autogen.cc"
+#line 6185 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 261: /* function_call: L_DEFINED_NAME '(' @21 expr_list ')'  */
-#line 3348 "src/compiler/internal/grammar.y"
+#line 3363 "src/compiler/internal/grammar.y"
     {
       int f;
       int i;
@@ -6304,21 +6319,21 @@ yyreduce:
       (yyval.node) = check_refs(num_refs - (yyvsp[-3].number), (yyvsp[-1].node), (yyval.node));
       num_refs = (yyvsp[-3].number);
     }
-#line 6308 "src/compiler/internal/grammar.autogen.cc"
+#line 6323 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 262: /* @22: %empty  */
-#line 3482 "src/compiler/internal/grammar.y"
+#line 3497 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = context;
       (yyvsp[0].number) = num_refs;
       context |= ARG_LIST;
     }
-#line 6318 "src/compiler/internal/grammar.autogen.cc"
+#line 6333 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 263: /* function_call: function_name '(' @22 expr_list ')'  */
-#line 3488 "src/compiler/internal/grammar.y"
+#line 3503 "src/compiler/internal/grammar.y"
     {
       char *name = (yyvsp[-4].string);
 
@@ -6385,21 +6400,21 @@ yyreduce:
       num_refs = (yyvsp[-3].number);
       scratch_free(name);
     }
-#line 6389 "src/compiler/internal/grammar.autogen.cc"
+#line 6404 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 264: /* @23: %empty  */
-#line 3555 "src/compiler/internal/grammar.y"
+#line 3570 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = context;
       (yyvsp[0].number) = num_refs;
       context |= ARG_LIST;
     }
-#line 6399 "src/compiler/internal/grammar.autogen.cc"
+#line 6414 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 265: /* function_call: expr4 '[' comma_expr ']' '(' @23 expr_list ')'  */
-#line 3561 "src/compiler/internal/grammar.y"
+#line 3576 "src/compiler/internal/grammar.y"
     {
       parse_node_t *expr;
       parse_node_t *index_expr;
@@ -6444,21 +6459,21 @@ yyreduce:
       (yyval.node) = check_refs(num_refs - (yyvsp[-3].number), (yyvsp[-1].node), (yyval.node));
       num_refs = (yyvsp[-3].number);
     }
-#line 6448 "src/compiler/internal/grammar.autogen.cc"
+#line 6463 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 266: /* @24: %empty  */
-#line 3606 "src/compiler/internal/grammar.y"
+#line 3621 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = context;
       (yyvsp[0].number) = num_refs;
       context |= ARG_LIST;
     }
-#line 6458 "src/compiler/internal/grammar.autogen.cc"
+#line 6473 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 267: /* function_call: expr4 L_ARROW identifier '(' @24 expr_list ')'  */
-#line 3612 "src/compiler/internal/grammar.y"
+#line 3627 "src/compiler/internal/grammar.y"
     {
       ident_hash_elem_t *ihe;
       int f;
@@ -6503,21 +6518,21 @@ yyreduce:
       (yyval.node) = check_refs(num_refs - (yyvsp[-3].number), (yyvsp[-1].node), (yyval.node));
       num_refs = (yyvsp[-3].number);
     }
-#line 6507 "src/compiler/internal/grammar.autogen.cc"
+#line 6522 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 268: /* @25: %empty  */
-#line 3657 "src/compiler/internal/grammar.y"
+#line 3672 "src/compiler/internal/grammar.y"
     {
       (yyval.number) = context;
       (yyvsp[0].number) = num_refs;
       context |= ARG_LIST;
     }
-#line 6517 "src/compiler/internal/grammar.autogen.cc"
+#line 6532 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 269: /* function_call: '(' '*' comma_expr ')' '(' @25 expr_list ')'  */
-#line 3663 "src/compiler/internal/grammar.y"
+#line 3678 "src/compiler/internal/grammar.y"
     {
       parse_node_t *expr;
 
@@ -6539,11 +6554,11 @@ yyreduce:
       (yyval.node) = check_refs(num_refs - (yyvsp[-3].number), (yyvsp[-1].node), (yyval.node));
       num_refs = (yyvsp[-3].number);
     }
-#line 6543 "src/compiler/internal/grammar.autogen.cc"
+#line 6558 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 270: /* efun_override: L_EFUN L_COLON_COLON identifier  */
-#line 3688 "src/compiler/internal/grammar.y"
+#line 3703 "src/compiler/internal/grammar.y"
     {
       svalue_t *res;
       ident_hash_elem_t *ihe;
@@ -6563,11 +6578,11 @@ yyreduce:
       }
       scratch_free((yyvsp[0].string));
     }
-#line 6567 "src/compiler/internal/grammar.autogen.cc"
+#line 6582 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 271: /* efun_override: L_EFUN L_COLON_COLON L_NEW  */
-#line 3708 "src/compiler/internal/grammar.y"
+#line 3723 "src/compiler/internal/grammar.y"
     {
       svalue_t *res;
 
@@ -6580,11 +6595,11 @@ yyreduce:
         (yyval.number) = -1;
       } else (yyval.number) = new_efun;
     }
-#line 6584 "src/compiler/internal/grammar.autogen.cc"
+#line 6599 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 273: /* function_name: L_COLON_COLON identifier  */
-#line 3725 "src/compiler/internal/grammar.y"
+#line 3740 "src/compiler/internal/grammar.y"
     {
       int l = strlen((yyvsp[0].string)) + 1;
       char *p;
@@ -6600,11 +6615,11 @@ yyreduce:
       (yyval.string)[1] = ':';
       (yyval.string)[2] = ':';
     }
-#line 6604 "src/compiler/internal/grammar.autogen.cc"
+#line 6619 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 274: /* function_name: L_BASIC_TYPE L_COLON_COLON identifier  */
-#line 3741 "src/compiler/internal/grammar.y"
+#line 3756 "src/compiler/internal/grammar.y"
     {
       int z, l = strlen((yyvsp[0].string)) + 1;
       char *p;
@@ -6619,11 +6634,11 @@ yyreduce:
       (yyval.string)[z-2] = ':';
       (yyval.string)[z-1] = ':';
     }
-#line 6623 "src/compiler/internal/grammar.autogen.cc"
+#line 6638 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 275: /* function_name: identifier L_COLON_COLON identifier  */
-#line 3756 "src/compiler/internal/grammar.y"
+#line 3771 "src/compiler/internal/grammar.y"
     {
       int l = strlen((yyvsp[-2].string));
       /* "ob" and "name" -> ":ob::name" */
@@ -6635,11 +6650,11 @@ yyreduce:
       scratch_free((yyvsp[-2].string));
       scratch_free((yyvsp[0].string));
     }
-#line 6639 "src/compiler/internal/grammar.autogen.cc"
+#line 6654 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 276: /* cond: L_IF '(' comma_expr ')' statement optional_else_part  */
-#line 3771 "src/compiler/internal/grammar.y"
+#line 3786 "src/compiler/internal/grammar.y"
     {
       /* x != 0 -> x */
       if (IS_NODE((yyvsp[-3].node), NODE_BINARY_OP, F_NE)) {
@@ -6670,27 +6685,27 @@ yyreduce:
       }
       CREATE_IF((yyval.node), (yyvsp[-3].node), (yyvsp[-1].node), (yyvsp[0].node));
     }
-#line 6674 "src/compiler/internal/grammar.autogen.cc"
+#line 6689 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 277: /* optional_else_part: %empty  */
-#line 3805 "src/compiler/internal/grammar.y"
+#line 3820 "src/compiler/internal/grammar.y"
     {
       (yyval.node) = 0;
     }
-#line 6682 "src/compiler/internal/grammar.autogen.cc"
+#line 6697 "src/compiler/internal/grammar.autogen.cc"
     break;
 
   case 278: /* optional_else_part: L_ELSE statement  */
-#line 3809 "src/compiler/internal/grammar.y"
+#line 3824 "src/compiler/internal/grammar.y"
     {
       (yyval.node) = (yyvsp[0].node);
     }
-#line 6690 "src/compiler/internal/grammar.autogen.cc"
+#line 6705 "src/compiler/internal/grammar.autogen.cc"
     break;
 
 
-#line 6694 "src/compiler/internal/grammar.autogen.cc"
+#line 6709 "src/compiler/internal/grammar.autogen.cc"
 
         default: break;
       }
@@ -6925,5 +6940,5 @@ yyreturnlab:
   return yyresult;
 }
 
-#line 3813 "src/compiler/internal/grammar.y"
+#line 3828 "src/compiler/internal/grammar.y"
 

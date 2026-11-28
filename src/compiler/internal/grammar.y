@@ -232,7 +232,7 @@ all:
 ;
 
 program:
-  program def possible_semi_colon { CREATE_TWO_VALUES($$, 0, $1, $2); }
+  program def possible_semi_colon { if (class_def_cooldown) class_def_cooldown--; CREATE_TWO_VALUES($$, 0, $1, $2); }
   | /* empty */  %empty { $$ = 0; }
 ;
 
@@ -285,8 +285,21 @@ def:
   function
   |   type name_list ';'
                                   {
-                                    if (!($1 & ~(DECL_MODS)) && (pragmas & PRAGMA_STRICT_TYPES))
-                                      yyerror("Missing type for global variable declaration");
+                                    if (!($1 & ~(DECL_MODS))) {
+                                      /* A typeless declaration right after a class body is
+                                       * almost certainly the C-style combined form
+                                       * 'class Foo { int x; } var;'. LPC does not support it:
+                                       * it parses as a class declaration plus a separate
+                                       * typeless global, so 'var' would silently get unknown
+                                       * type and every later '->' would fail confusingly. */
+                                      if (class_def_cooldown == 1) {
+                                        yyerror("Variable declaration cannot follow a class body "
+                                                "directly; declare it separately with the class "
+                                                "type: 'class Name varname;'");
+                                      } else if (pragmas & PRAGMA_STRICT_TYPES) {
+                                        yyerror("Missing type for global variable declaration");
+                                      }
+                                    }
                                     // Global initializer blocks use compiler locals while
                                     // building the single __INIT frame. Their names must
                                     // leave scope before the next top-level definition,
@@ -1380,6 +1393,7 @@ expr0:
             $$->type = TYPE_REAL;
           } else if (l->type == TYPE_NUMBER &&
                      (r->type == TYPE_REAL || unknown_dynamic_rhs)) {
+            warn_float_truncated_to_int(r);
             r = promote_to_int(r);
             $$->l.expr = r;
             $$->type = TYPE_NUMBER;
@@ -2272,6 +2286,7 @@ return:
       // float function is coerced, so `int f() { return sqrt(x); }` really
       // yields an int. Mixed/untyped functions keep the value as is.
       if (exact_types == TYPE_NUMBER && $2->type == TYPE_REAL) {
+        warn_float_truncated_to_int($2);
         $2 = promote_to_int($2);
       } else if (exact_types == TYPE_REAL && $2->type == TYPE_NUMBER) {
         $2 = promote_to_float($2);

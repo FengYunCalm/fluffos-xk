@@ -4,6 +4,7 @@
 #include "compile_arena.h"
 #include "diagnostic.h"
 
+#include <cmath>    // for trunc
 #include <cstdlib>  // for qsort
 #include <cstdio>   // for sprintf
 #include <locale.h>
@@ -206,6 +207,8 @@ int exact_types, global_modifiers;
 LPC_INT current_type;
 
 int var_defined;
+
+int class_def_cooldown;
 
 unsigned short *comp_def_index_map, *func_index_map;
 unsigned short *prog_flags, *comp_sorted_funcs;
@@ -1935,6 +1938,26 @@ parse_node_t* promote_to_float(parse_node_t* node) {
   return expr;
 }
 
+/* Warn that a value the compiler knows is a float is about to be truncated
+ * into an int slot (assignment, initializer, compound assignment, return).
+ * The coercion itself is deliberate: `x *= 0.85` really does store 0 in an int
+ * x, and `int b = 2.75` really does store 2 -- but silently. Only call this for
+ * a statically float value: the call_other() and index paths that reach
+ * promote_to_int() have no static type to be sure about. A float literal with
+ * no fractional part loses nothing, and to_int() states the intent, so neither
+ * warns. #pragma no_warnings suppresses it, as yywarn() already honours. */
+void warn_float_truncated_to_int(parse_node_t* node) {
+  if (node->type != TYPE_REAL) {
+    return;
+  }
+  if (node->kind == NODE_REAL && node->v.real == std::trunc(node->v.real)) {
+    return;
+  }
+  yywarn("%s",
+         "Float value truncated to int; the fractional part is discarded. Use to_int() to make "
+         "the conversion explicit, or declare the destination float.");
+}
+
 parse_node_t* promote_to_int(parse_node_t* node) {
   parse_node_t* expr;
   if (node->kind == NODE_REAL) {
@@ -2026,6 +2049,7 @@ parse_node_t* do_promotions(parse_node_t* node, int type) {
     }
   }
   if (type == TYPE_NUMBER && node->type == TYPE_REAL) {
+    warn_float_truncated_to_int(node);
     return promote_to_int(node);
   }
   if (type != TYPE_ANY && type != node->type) {
@@ -2883,6 +2907,7 @@ static void prolog(std::unique_ptr<LexStream> stream, const char* name) {
   num_parse_error = 0;
   global_modifiers = 0;
   var_defined = 0;
+  class_def_cooldown = 0;
   compile_max_num_locals = 0;
 
   /* Initialize memory blocks where the result of the compilation

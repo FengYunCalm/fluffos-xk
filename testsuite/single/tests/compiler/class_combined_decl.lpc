@@ -1,0 +1,15 @@
+// 'class Foo { int x; } var;' used to compile with var silently typed
+// unknown, so every later use failed with a confusing message. It is a
+// targeted compile error now, while the legitimate neighbouring forms keep
+// compiling.
+void do_tests() {
+  string err;
+
+  err = catch(load_object("/clone/class_combined_repro"));
+  ASSERT_NE(0, err);
+
+  object ok = load_object("/clone/class_combined_ok");
+  ASSERT_NE(0, ok);
+  ASSERT_EQ("jeremy", ok->probe());
+  ASSERT_EQ("kyle", ok->probe2());
+}
