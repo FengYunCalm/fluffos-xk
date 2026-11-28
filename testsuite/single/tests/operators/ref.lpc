@@ -1,0 +1,70 @@
+// `&` is accepted wherever `ref` is: in a parameter declaration, at a call
+// argument, and in a foreach declaration. Both spellings are the same thing.
+
+void increment_ref(int ref value) {
+  value++;
+}
+
+void increment_amp(int & value) {
+  value++;
+}
+
+void append_item(mixed ref *arr, mixed item) {
+  arr += ({ item });
+}
+
+int sum_ref(int ref a, int ref b) {
+  a++;
+  b++;
+  return a + b;
+}
+
+void do_tests() {
+  {
+    int x = 10;
+    increment_ref(ref x);
+    ASSERT_EQ(11, x);
+    increment_amp(ref x);
+    ASSERT_EQ(12, x);
+  }
+
+  {
+    int x = 10;
+    increment_ref(& x);
+    ASSERT_EQ(11, x);
+    increment_amp(& x);
+    ASSERT_EQ(12, x);
+  }
+
+  {
+    int a = 1, b = 2;
+    ASSERT_EQ(5, sum_ref(& a, & b));
+    ASSERT_EQ(2, a);
+    ASSERT_EQ(3, b);
+  }
+
+  {
+    mixed *arr = ({ 1, 2, 3 });
+    append_item(& arr, 4);
+    ASSERT_EQ(({ 1, 2, 3, 4 }), arr);
+  }
+
+  {
+    int *nums = ({ 1, 2, 3 });
+    foreach (int & n in nums) {
+      n *= 2;
+    }
+    ASSERT_EQ(({ 2, 4, 6 }), nums);
+  }
+
+  {
+    int *nums = ({ 1, 2, 3 });
+    foreach (int ref n in nums) {
+      n += 1;
+    }
+    ASSERT_EQ(({ 2, 3, 4 }), nums);
+  }
+
+  // The argument still has to be an lvalue.
+  ASSERT(catch(call_other(this_object(), "increment_amp", 1 + 1)));
+}

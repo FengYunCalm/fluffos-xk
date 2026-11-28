@@ -279,7 +279,8 @@ constant = constant, "|", constant
 
 commaExpr = expr0, { ",", expr0 } ;
 
-ref = LRef ;
+ref = LRef
+      | "&" ;
 
 expr0 = ref, lvalue
         | lvalue, LAssign, expr0
