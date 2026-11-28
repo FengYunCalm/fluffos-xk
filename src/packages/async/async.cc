@@ -93,6 +93,8 @@ struct Request {
   int handle;
   uint64_t db_generation;
   std::string data;
+  /* db_exec() parameters, copied off the LPC array before the worker runs. */
+  db_params_t db_params;
   function_to_call_t* fun;
   /* Bound args trailing the callback (async_db_exec's spec allows a trailing
      `...`), heap-copied off the VM stack -- mirrors call_out()'s cop->vs
@@ -583,7 +585,8 @@ void* dbexecthread(struct Request* req) {
       db->type->cleanup(&(db->c));
     }
 
-    ret = db->type->execute(&(db->c), req->data.c_str());
+    ret = db->type->execute(&(db->c), req->data.c_str(),
+                            req->db_params.empty() ? nullptr : &req->db_params);
     if (ret == -1) {
       if (db->type->error) {
         char* tmp = db->type->error(&(db->c));
@@ -766,14 +769,21 @@ int add_write(const char* fname, const char* buf, int size, char flags, function
 
 #ifdef F_ASYNC_DB_EXEC
 int add_db_exec(int handle, uint64_t generation, const char* sql, function_to_call_t* fun,
-                array_t* bound_args) {
+                array_t* bound_args, const db_params_t* params) {
   auto* req = new Request();
   req->fun = fun;
   req->bound_args = bound_args;
+  if (params != nullptr) {
+    req->db_params = *params;
+  }
   req->type = ADBEXEC;
   req->handle = handle;
   req->db_generation = generation;
-  if (!admit_request(req, sql ? std::strlen(sql) : 0, 0)) {
+  size_t charged = sql ? std::strlen(sql) : 0;
+  for (const auto& param : req->db_params) {
+    charged += param.bytes.size();
+  }
+  if (!admit_request(req, charged, 0)) {
     bind_request_owner(req);
     return 0;
   }
@@ -1311,22 +1321,29 @@ void f_async_getdir_promise() {
 #endif
 
 #ifdef F_ASYNC_DB_EXEC_PROMISE
-/* Submit one parameterless exec and return its promise: the single
- * implementation behind async_db_exec() without a callback and
- * async_db_exec_promise(). Takes the handle and SQL from the stack top
- * (handle, sql) and does not pop them. */
-static promise_t* submit_db_exec_promise(const char* efun) {
+/* Submit one exec and return its promise: the single implementation behind
+ * async_db_exec() without a callback and async_db_exec_promise(). Takes
+ * (handle, sql[, params]) from the stack top and does not pop them. */
+static promise_t* submit_db_exec_promise(const char* efun, int argc) {
+  svalue_t* const sql_value = argc == 3 ? sp - 1 : sp;
+  svalue_t* const handle_value = sp - (argc - 1);
+
+  db_params_t params;
+  if (argc == 3) {
+    db_params_from_array(sp->u.arr, &params);
+  }
+
   array_t* info = allocate_empty_array(1);
   info->item[0].type = T_STRING;
   info->item[0].subtype = STRING_MALLOC;
-  info->item[0].u.string = string_copy(sp->u.string, efun);
+  info->item[0].u.string = string_copy(sql_value->u.string, efun);
   valid_database("exec", info);
 
 #ifdef PACKAGE_ASYNC
   db_lock_mutex();
 #endif
   uint64_t generation = 0;
-  if (!db_capture_generation((sp - 1)->u.number, &generation)) {
+  if (!db_capture_generation(handle_value->u.number, &generation)) {
 #ifdef PACKAGE_ASYNC
     db_unlock_mutex();
 #endif
@@ -1338,13 +1355,18 @@ static promise_t* submit_db_exec_promise(const char* efun) {
 
   auto* req = make_promise_request(TYPE_NUMBER);
   req->type = ADBEXEC;
-  req->handle = static_cast<int>((sp - 1)->u.number);
+  req->handle = static_cast<int>(handle_value->u.number);
   req->db_generation = generation;
-  auto const* sql = sp->u.string;
-  bool admitted = admit_request(req, std::strlen(sql), 0);
+  auto const* sql = sql_value->u.string;
+  size_t charged = std::strlen(sql);
+  for (const auto& param : params) {
+    charged += param.bytes.size();
+  }
+  bool admitted = admit_request(req, charged, 0);
   if (admitted) {
     try {
       req->data = sql;
+      req->db_params = std::move(params);
     } catch (...) {
       reject_request(req, "async request allocation failed");
       admitted = false;
@@ -1360,10 +1382,13 @@ static promise_t* submit_db_exec_promise(const char* efun) {
 
 #ifdef F_ASYNC_DB_EXEC
 void f_async_db_exec() {
-  /* async_db_exec(handle, sql) -- no callback: hand back a promise. */
-  if (st_num_arg == 2) {
-    promise_t* promise = submit_db_exec_promise("async_db_exec");
-    pop_2_elems();
+  /* async_db_exec(handle, sql[, params]) -- no callback: hand back a promise.
+   * A third argument that is an array is the parameter list; a function pointer
+   * is the callback of the form below. */
+  if (st_num_arg == 2 || (st_num_arg == 3 && sp->type == T_ARRAY)) {
+    int const argc = st_num_arg;
+    promise_t* promise = submit_db_exec_promise("async_db_exec", argc);
+    pop_n_elems(argc);
     push_refed_promise(promise);
     return;
   }
@@ -1430,7 +1455,7 @@ void f_async_db_exec() {
   db_unlock_mutex();
 #endif
 
-  add_db_exec((sp - 1)->u.number, generation, sp->u.string, cb.release(), bound_args);
+  add_db_exec((sp - 1)->u.number, generation, sp->u.string, cb.release(), bound_args, nullptr);
   fp_ref_handed_off = true;
   bound_args_handed_off = true;
   pop_2_elems();
@@ -1442,8 +1467,9 @@ void f_async_db_exec() {
 
 #ifdef F_ASYNC_DB_EXEC_PROMISE
 void f_async_db_exec_promise() {
-  promise_t* promise = submit_db_exec_promise("async_db_exec_promise");
-  pop_2_elems();
+  int const argc = st_num_arg;
+  promise_t* promise = submit_db_exec_promise("async_db_exec_promise", argc);
+  pop_n_elems(argc);
   push_refed_promise(promise);
 }
 #endif

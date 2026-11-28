@@ -66,6 +66,7 @@
 #include "base/package_api.h"
 
 #include <cstring>
+#include <utility>
 
 #include "packages/db/db.h"
 
@@ -102,11 +103,13 @@ void db_unlock_mutex() {
 #ifdef USE_MSQL
 static int msql_connect(dbconn_t*, const char*, const char*, const char*, const char*);
 static int msql_close(dbconn_t*);
-static int msql_execute(dbconn_t*, const char*);
+static int msql_execute(dbconn_t*, const char*, const db_params_t*);
 static array_t* msql_fetch(dbconn_t*, int);
 static void msql_cleanup(dbconn_t*);
 static char* msql_errormsg(dbconn_t*);
 
+/* mSQL has no transactions and no statement parameters, so commit, rollback
+ * and a bound parameter list are all unsupported here. */
 static db_defn_t msql = {"mSQL", msql_connect, msql_close,   msql_execute, msql_fetch,
                          NULL,   NULL,         msql_cleanup, NULL,         msql_errormsg};
 #endif
@@ -114,39 +117,46 @@ static db_defn_t msql = {"mSQL", msql_connect, msql_close,   msql_execute, msql_
 #ifdef USE_MYSQL
 static int MySQL_connect(dbconn_t*, const char*, const char*, const char*, const char*);
 static int MySQL_close(dbconn_t*);
-static int MySQL_execute(dbconn_t*, const char*);
+static int MySQL_execute(dbconn_t*, const char*, const db_params_t*);
 static array_t* MySQL_fetch(dbconn_t*, int);
+static int MySQL_commit(dbconn_t*);
+static int MySQL_rollback(dbconn_t*);
 static void MySQL_cleanup(dbconn_t*);
 static char* MySQL_errormsg(dbconn_t*);
 
-static db_defn_t mysql = {"MySQL", MySQL_connect, MySQL_close,   MySQL_execute, MySQL_fetch,
-                          nullptr, nullptr,       MySQL_cleanup, nullptr,       MySQL_errormsg};
+static db_defn_t mysql = {"MySQL",     MySQL_connect, MySQL_close,    MySQL_execute,
+                          MySQL_fetch, MySQL_commit,  MySQL_rollback, MySQL_cleanup,
+                          nullptr,     MySQL_errormsg};
 #endif
 
 #ifdef USE_POSTGRES
 static int Postgres_connect(dbconn_t*, const char*, const char*, const char*, const char*);
 static int Postgres_close(dbconn_t*);
-static int Postgres_execute(dbconn_t*, const char*);
+static int Postgres_execute(dbconn_t*, const char*, const db_params_t*);
 static array_t* Postgres_fetch(dbconn_t*, int);
+static int Postgres_commit(dbconn_t*);
+static int Postgres_rollback(dbconn_t*);
 static void Postgres_cleanup(dbconn_t*);
 static char* Postgres_errormsg(dbconn_t*);
 
-static db_defn_t postgres = {
-    "Postgres", Postgres_connect, Postgres_close, Postgres_execute, Postgres_fetch, NULL,
-    NULL,       Postgres_cleanup, NULL,           Postgres_errormsg};
+static db_defn_t postgres = {"Postgres",     Postgres_connect, Postgres_close,    Postgres_execute,
+                             Postgres_fetch, Postgres_commit,  Postgres_rollback, Postgres_cleanup,
+                             NULL,           Postgres_errormsg};
 #endif
 
 #ifdef USE_SQLITE3
 static int SQLite3_connect(dbconn_t*, const char*, const char*, const char*, const char*);
 static int SQLite3_close(dbconn_t*);
-static int SQLite3_execute(dbconn_t*, const char*);
+static int SQLite3_execute(dbconn_t*, const char*, const db_params_t*);
 static array_t* SQLite3_fetch(dbconn_t*, int);
+static int SQLite3_commit(dbconn_t*);
+static int SQLite3_rollback(dbconn_t*);
 static void SQLite3_cleanup(dbconn_t*);
 static char* SQLite3_errormsg(dbconn_t*);
 
-static db_defn_t SQLite3 = {
-    "SQLite3", SQLite3_connect, SQLite3_close, SQLite3_execute, SQLite3_fetch, NULL,
-    NULL,      SQLite3_cleanup, NULL,          SQLite3_errormsg};
+static db_defn_t SQLite3 = {"SQLite3",     SQLite3_connect, SQLite3_close,    SQLite3_execute,
+                            SQLite3_fetch, SQLite3_commit,  SQLite3_rollback, SQLite3_cleanup,
+                            NULL,          SQLite3_errormsg};
 #endif
 
 static db_defn_t no_db = {"None",  nullptr, nullptr, nullptr, nullptr,
@@ -178,6 +188,39 @@ svalue_t* valid_database(const char* action, array_t* info) {
   }
 
   error("Database security violation attempted\n");
+}
+
+/* Copy an LPC parameter array into backend-neutral values. The copy is what the
+ * backends see, so a worker thread executing a statement never reads a VM
+ * value. Raises an error for an element that is not an int, float, string or
+ * buffer. */
+void db_params_from_array(array_t* list, db_params_t* out) {
+  out->reserve(list->size);
+  for (int i = 0; i < list->size; i++) {
+    const svalue_t* value = &list->item[i];
+    db_param_t param{};
+    switch (value->type) {
+      case T_NUMBER:
+        param.kind = db_param_t::INTEGER;
+        param.integer = value->u.number;
+        break;
+      case T_REAL:
+        param.kind = db_param_t::REAL;
+        param.real = static_cast<double>(value->u.real);
+        break;
+      case T_STRING:
+        param.kind = db_param_t::TEXT;
+        param.bytes.assign(value->u.string, SVALUE_STRLEN(value));
+        break;
+      case T_BUFFER:
+        param.kind = db_param_t::BLOB;
+        param.bytes.assign(reinterpret_cast<const char*>(value->u.buf->item), value->u.buf->size);
+        break;
+      default:
+        error("db_exec: parameter %d must be an int, float, string or buffer\n", i + 1);
+    }
+    out->push_back(std::move(param));
+  }
 }
 
 /* int db_close(int handle);
@@ -427,11 +470,18 @@ void f_db_connect() {
 }
 #endif
 
-/* mixed db_exec(int handle, string sql)
+/* mixed db_exec(int handle, string sql, void | mixed *params)
  *
  * Executes the SQL statement passed for the named connection handle.
  * If data needs to be retrieved from this execution, it should be done
  * through db_fetch() after making the call to db_exec()
+ *
+ * The optional third argument binds values to the statement's '?' placeholders,
+ * in order, so a caller can keep data out of the SQL text. Values are copied
+ * off the array before the backend runs: int, float, string and buffer bind as
+ * themselves, and any other type is an error. Omitting the argument (or
+ * passing an empty array) runs the statement exactly as written, which is the
+ * behaviour every existing caller relies on.
  *
  * Returns number of rows in result set on success, an error string on failure
  * NOTE: the number of rows on INSERT, UPDATE, and DELETE statements will
@@ -442,16 +492,27 @@ void f_db_exec() {
   int ret = 0;
   db_t* db;
   array_t* info;
+  /* Stack layout: handle, sql, params?. The count is taken before
+   * valid_database() runs a master apply, which overwrites st_num_arg. */
+  int const argc = st_num_arg;
+  svalue_t* const sql_value = argc == 3 ? sp - 1 : sp;
+  svalue_t* const handle_value = sp - (argc - 1);
+
+  db_params_t params;
+  if (argc == 3) {
+    db_params_from_array(sp->u.arr, &params);
+  }
+
   info = allocate_empty_array(1);
   info->item[0].type = T_STRING;
   info->item[0].subtype = STRING_MALLOC;
-  info->item[0].u.string = string_copy(sp->u.string, "f_db_exec");
+  info->item[0].u.string = string_copy(sql_value->u.string, "f_db_exec");
   valid_database("exec", info);
 
 #ifdef PACKAGE_ASYNC
   db_lock_mutex();
 #endif
-  db = find_db_conn((sp - 1)->u.number);
+  db = find_db_conn(handle_value->u.number);
   if (!db) {
 #ifdef PACKAGE_ASYNC
     db_unlock_mutex();
@@ -469,10 +530,10 @@ void f_db_exec() {
   }
 
   if (db->type->execute) {
-    ret = db->type->execute(&(db->c), sp->u.string);
+    ret = db->type->execute(&(db->c), sql_value->u.string, params.empty() ? nullptr : &params);
   }
 
-  pop_stack();
+  pop_n_elems(argc - 1);
   if (ret == -1) {
     if (db->type->error) {
       char* errormsg;
@@ -807,7 +868,124 @@ static int MySQL_close(dbconn_t* c) {
   return 1;
 }
 
-static int MySQL_execute(dbconn_t* c, const char* s) {
+/* Render one bound value as a quoted SQL literal. Escaping goes through
+ * mysql_real_escape_string(), which honours the connection's charset, so the
+ * value can never end the quotes it is placed in. Blobs use a hex literal,
+ * which needs no charset at all. Returns false when the value does not fit.
+ */
+static bool MySQL_quote_value(MYSQL* handle, const db_param_t& param, std::string* out) {
+  switch (param.kind) {
+    case db_param_t::INTEGER:
+      *out = std::to_string(param.integer);
+      return true;
+    case db_param_t::REAL: {
+      char buff[64];
+      snprintf(buff, sizeof(buff), "%.17g", param.real);
+      *out = buff;
+      return true;
+    }
+    case db_param_t::BLOB: {
+      static const char kHex[] = "0123456789abcdef";
+      out->assign("X'");
+      for (unsigned char byte : param.bytes) {
+        out->push_back(kHex[byte >> 4]);
+        out->push_back(kHex[byte & 0x0f]);
+      }
+      out->push_back('\'');
+      return true;
+    }
+    case db_param_t::TEXT: {
+      out->assign(1, '\'');
+      out->resize(1 + param.bytes.size() * 2 + 2);
+      unsigned long const escaped = mysql_real_escape_string(
+          handle, &(*out)[1], param.bytes.data(), static_cast<unsigned long>(param.bytes.size()));
+      out->resize(1 + escaped);
+      out->push_back('\'');
+      return true;
+    }
+  }
+  return false;
+}
+
+/* MySQL_execute with a parameter list: each '?' outside a string literal,
+ * quoted identifier or comment is replaced by its value's literal, because a
+ * prepared statement would give the result set its own fetch path. A count
+ * mismatch is refused rather than running the statement with '?' left in it. */
+static int MySQL_execute_with_params(dbconn_t* c, const char* s, const db_params_t* params) {
+  std::string statement;
+  statement.reserve(std::strlen(s) + 32);
+  size_t used = 0;
+  const char* p = s;
+
+  while (*p != '\0') {
+    /* Copy a quoted run verbatim: a '?' inside a literal, a quoted identifier
+     * or a comment is data, not a placeholder. */
+    if (*p == '\'' || *p == '"' || *p == '`') {
+      char const quote = *p;
+      statement.push_back(*p++);
+      while (*p != '\0') {
+        if (*p == '\\' && p[1] != '\0') {
+          statement.push_back(*p++);
+          statement.push_back(*p++);
+          continue;
+        }
+        char const ch = *p++;
+        statement.push_back(ch);
+        if (ch == quote) {
+          break;
+        }
+      }
+      continue;
+    }
+    if ((*p == '-' && p[1] == '-') || *p == '#') {
+      while (*p != '\0') {
+        statement.push_back(*p++);
+      }
+      break;
+    }
+    if (*p == '/' && p[1] == '*') {
+      const char* end = std::strstr(p + 2, "*/");
+      if (end == nullptr) {
+        snprintf(c->mysql.errormsg, sizeof(c->mysql.errormsg), "unterminated comment in statement");
+        return -1;
+      }
+      statement.append(p, end + 2 - p);
+      p = end + 2;
+      continue;
+    }
+    if (*p != '?') {
+      statement.push_back(*p++);
+      continue;
+    }
+    if (used >= params->size()) {
+      snprintf(c->mysql.errormsg, sizeof(c->mysql.errormsg),
+               "statement has more placeholders than the %zu given values", params->size());
+      return -1;
+    }
+    std::string literal;
+    if (!MySQL_quote_value(c->mysql.handle, (*params)[used], &literal)) {
+      snprintf(c->mysql.errormsg, sizeof(c->mysql.errormsg), "value %zu could not be quoted",
+               used + 1);
+      return -1;
+    }
+    used++;
+    statement += literal;
+    p++;
+  }
+
+  if (used != params->size()) {
+    snprintf(c->mysql.errormsg, sizeof(c->mysql.errormsg),
+             "statement has %zu placeholders but %zu values were given", used, params->size());
+    return -1;
+  }
+
+  return MySQL_execute(c, statement.c_str(), nullptr);
+}
+
+static int MySQL_execute(dbconn_t* c, const char* s, const db_params_t* params) {
+  if (params != nullptr) {
+    return MySQL_execute_with_params(c, s, params);
+  }
   if (!mysql_query(c->mysql.handle, s)) {
     c->mysql.results = mysql_store_result(c->mysql.handle);
     if (c->mysql.results) {
@@ -821,6 +999,14 @@ static int MySQL_execute(dbconn_t* c, const char* s) {
   }
 
   return -1;
+}
+
+static int MySQL_commit(dbconn_t* c) {
+  return mysql_commit(c->mysql.handle) == 0 ? 1 : 0;
+}
+
+static int MySQL_rollback(dbconn_t* c) {
+  return mysql_rollback(c->mysql.handle) == 0 ? 1 : 0;
 }
 
 static array_t* MySQL_fetch(dbconn_t* c, int row) {
@@ -1011,7 +1197,11 @@ static int msql_close(dbconn_t* c) {
   return 1;
 }
 
-static int msql_execute(dbconn_t* c, const char* s) {
+static int msql_execute(dbconn_t* c, const char* s, const db_params_t* params) {
+  if (params != nullptr) {
+    /* mSQL has no way to bind a value to a placeholder. */
+    return -1;
+  }
   if (msqlQuery(c->msql.handle, s) != -1) {
     c->msql.result_set = msqlStoreResult();
     if (!c->msql.result_set) {
@@ -1148,6 +1338,11 @@ static int SQLite3_connect(dbconn_t* c, const char* host, const char* database,
     return 0;
   }
 
+  /* A contended writer waits instead of failing at once: on a busy database a
+   * statement would otherwise return SQLITE_BUSY to LPC code that never asked
+   * for it. */
+  sqlite3_busy_timeout(c->SQLite3.handle, 5000);
+
   return 1;
 }
 
@@ -1178,6 +1373,66 @@ static int SQLite3_close(dbconn_t* c) {
 
 static void SQLite3_cleanup(dbconn_t* c) {
   SQLite3_release_result(c);
+}
+
+/* Bind one statement's '?' placeholders in order. A count mismatch is refused:
+ * SQLite reads an unbound placeholder as NULL, so a forgotten value would
+ * silently match nothing instead of failing. */
+static int SQLite3_bind(dbconn_t* c, sqlite3_stmt* stmt, const db_params_t* params) {
+  int const expected = sqlite3_bind_parameter_count(stmt);
+  if (expected != static_cast<int>(params->size())) {
+    snprintf(c->SQLite3.errormsg, sizeof(c->SQLite3.errormsg),
+             "statement expects %d parameters, %zu given", expected, params->size());
+    return -1;
+  }
+  for (size_t i = 0; i < params->size(); i++) {
+    const db_param_t& param = (*params)[i];
+    int const index = static_cast<int>(i) + 1;
+    int rc = SQLITE_OK;
+    switch (param.kind) {
+      case db_param_t::INTEGER:
+        rc = sqlite3_bind_int64(stmt, index, param.integer);
+        break;
+      case db_param_t::REAL:
+        rc = sqlite3_bind_double(stmt, index, param.real);
+        break;
+      case db_param_t::TEXT:
+        rc = sqlite3_bind_text(stmt, index, param.bytes.c_str(),
+                               static_cast<int>(param.bytes.size()), SQLITE_TRANSIENT);
+        break;
+      case db_param_t::BLOB:
+        rc = sqlite3_bind_blob(stmt, index, param.bytes.data(),
+                               static_cast<int>(param.bytes.size()), SQLITE_TRANSIENT);
+        break;
+    }
+    if (rc != SQLITE_OK) {
+      snprintf(c->SQLite3.errormsg, sizeof(c->SQLite3.errormsg),
+               "sqlite3_bind failed for parameter %zu: %s", i + 1,
+               sqlite3_errmsg(c->SQLite3.handle));
+      return -1;
+    }
+  }
+  return 0;
+}
+
+/* COMMIT, ROLLBACK and the like: an ordinary statement with no result set. */
+static int SQLite3_command(dbconn_t* c, const char* sql) {
+  char* message = nullptr;
+  if (sqlite3_exec(c->SQLite3.handle, sql, nullptr, nullptr, &message) != SQLITE_OK) {
+    snprintf(c->SQLite3.errormsg, sizeof(c->SQLite3.errormsg), "%s",
+             message ? message : "sqlite3 command failed");
+    sqlite3_free(message);
+    return 0;
+  }
+  return 1;
+}
+
+static int SQLite3_commit(dbconn_t* c) {
+  return SQLite3_command(c, "COMMIT");
+}
+
+static int SQLite3_rollback(dbconn_t* c) {
+  return SQLite3_command(c, "ROLLBACK");
 }
 
 // Materialise one result row of `stmt`.
@@ -1214,7 +1469,7 @@ static array_t* SQLite3_read_row(sqlite3_stmt* stmt) {
   return row;
 }
 
-static int SQLite3_execute(dbconn_t* c, const char* s) {
+static int SQLite3_execute(dbconn_t* c, const char* s, const db_params_t* params) {
   SQLite3_release_result(c);
   if (*(c->SQLite3.errormsg)) {
     c->SQLite3.errormsg[0] = 0;
@@ -1222,6 +1477,7 @@ static int SQLite3_execute(dbconn_t* c, const char* s) {
 
   const char* tail = s;
   int last_row_count = 0;
+  bool params_bound = false;
 
   for (;;) {
     sqlite3_stmt* stmt = nullptr;
@@ -1239,6 +1495,20 @@ static int SQLite3_execute(dbconn_t* c, const char* s) {
     if (stmt == nullptr) {
       // Trailing whitespace or comments only: nothing left to execute.
       break;
+    }
+
+    if (params != nullptr) {
+      if (params_bound) {
+        snprintf(c->SQLite3.errormsg, sizeof(c->SQLite3.errormsg),
+                 "parameters bind one statement, but the SQL holds more than one");
+        sqlite3_finalize(stmt);
+        return -1;
+      }
+      if (SQLite3_bind(c, stmt, params) != 0) {
+        sqlite3_finalize(stmt);
+        return -1;
+      }
+      params_bound = true;
     }
 
     // The statement is stepped exactly once; the rows are cached so a later
@@ -1362,8 +1632,44 @@ static int Postgres_close(dbconn_t* c) {
   return 1;
 }
 
-static int Postgres_execute(dbconn_t* c, const char* s) {
-  c->postgres.res = PQexec(c->postgres.conn, s);
+static int Postgres_execute(dbconn_t* c, const char* s, const db_params_t* params) {
+  if (params != nullptr) {
+    /* One parameter per '?', in order. Values travel in their natural format:
+     * a number as its decimal text, a string as text and a buffer as binary. */
+    std::vector<const char*> values(params->size());
+    std::vector<int> lengths(params->size(), 0);
+    std::vector<int> formats(params->size(), 0);
+    std::vector<std::string> texts(params->size());
+    for (size_t i = 0; i < params->size(); i++) {
+      const db_param_t& param = (*params)[i];
+      switch (param.kind) {
+        case db_param_t::INTEGER:
+          texts[i] = std::to_string(param.integer);
+          values[i] = texts[i].c_str();
+          break;
+        case db_param_t::REAL: {
+          char buff[64];
+          snprintf(buff, sizeof(buff), "%.17g", param.real);
+          texts[i] = buff;
+          values[i] = texts[i].c_str();
+          break;
+        }
+        case db_param_t::TEXT:
+          values[i] = param.bytes.c_str();
+          lengths[i] = static_cast<int>(param.bytes.size());
+          break;
+        case db_param_t::BLOB:
+          values[i] = param.bytes.empty() ? "" : param.bytes.data();
+          lengths[i] = static_cast<int>(param.bytes.size());
+          formats[i] = 1;
+          break;
+      }
+    }
+    c->postgres.res = PQexecParams(c->postgres.conn, s, static_cast<int>(params->size()), nullptr,
+                                   values.data(), lengths.data(), formats.data(), 0);
+  } else {
+    c->postgres.res = PQexec(c->postgres.conn, s);
+  }
   if (!c->postgres.res) {
     return -1;
   }
@@ -1379,6 +1685,25 @@ static int Postgres_execute(dbconn_t* c, const char* s) {
 
   debug_message("FT: Query failed: \"%s\"\n", PQresultErrorMessage(c->postgres.res));
   return -1;
+}
+
+/* COMMIT and ROLLBACK are ordinary commands; the result only has to report
+ * whether the server accepted them. */
+static int Postgres_end_transaction(dbconn_t* c, const char* command) {
+  Postgres_cleanup(c);
+  c->postgres.res = PQexec(c->postgres.conn, command);
+  if (!c->postgres.res) {
+    return 0;
+  }
+  return PQresultStatus(c->postgres.res) == PGRES_COMMAND_OK ? 1 : 0;
+}
+
+static int Postgres_commit(dbconn_t* c) {
+  return Postgres_end_transaction(c, "COMMIT");
+}
+
+static int Postgres_rollback(dbconn_t* c) {
+  return Postgres_end_transaction(c, "ROLLBACK");
 }
 
 static int Postgres_connect(dbconn_t* c, const char* host, const char* database,

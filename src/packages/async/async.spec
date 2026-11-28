@@ -11,5 +11,5 @@ mixed async_getdir_promise(string);
 /* Two forms of one efun: with a callback it reports through it (legacy ABI),
  * without one it returns a promise. */
 mixed async_db_exec(int, string, ...);
-mixed async_db_exec_promise(int, string);
+mixed async_db_exec_promise(int, string, void | mixed *);
 #endif

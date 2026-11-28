@@ -2,6 +2,8 @@
 #define PACKAGES_DB_H
 
 #include <cstdint>
+#include <string>
+#include <vector>
 
 struct array_t;
 
@@ -48,6 +50,19 @@ union dbconn_t {
 #endif
 };
 
+/* One bound value of db_exec()'s parameter list. The efun copies it off the
+ * LPC array before any backend runs, so a worker thread that executes the
+ * statement never reads a VM value. */
+struct db_param_t {
+  enum kind_t : uint8_t { INTEGER, REAL, TEXT, BLOB } kind;
+  int64_t integer;
+  double real;
+  /* Text bytes, or the blob's bytes; empty for the numeric kinds. */
+  std::string bytes;
+};
+
+using db_params_t = std::vector<db_param_t>;
+
 /*
  * Structure so we can have a lookup table for the specific database
  */
@@ -55,7 +70,9 @@ struct db_defn_t {
   const char* name;
   int (*connect)(dbconn_t*, const char*, const char*, const char*, const char*);
   int (*close)(dbconn_t*);
-  int (*execute)(dbconn_t*, const char*);
+  /* params == nullptr runs the statement as written, the original behaviour.
+   * Otherwise each value binds, in order, to the statement's '?' placeholders. */
+  int (*execute)(dbconn_t*, const char*, const db_params_t*);
   array_t* (*fetch)(dbconn_t*, int);
   int (*commit)(dbconn_t*);
   int (*rollback)(dbconn_t*);
@@ -76,6 +93,8 @@ struct db_t {
 
 void db_cleanup(void);
 svalue_t* valid_database(const char* action, array_t* info);
+/* Copy an LPC parameter array into backend-neutral values; see db_param_t. */
+void db_params_from_array(array_t* list, db_params_t* out);
 // These helpers require the caller to hold the database mutex when async I/O
 // is enabled. They make handle admission and worker execution use the same
 // ready slot and generation.

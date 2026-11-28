@@ -72,3 +72,157 @@ void close_current() {
     conn = 0;
   }
 }
+
+/* db_exec parameters and real transactions.
+ *
+ * Returns "" on success, or a description of the first check that failed, so a
+ * C++ test can drive the whole sequence in one apply.
+ */
+string db_params_and_transactions() {
+  int handle = db_connect("", "/audit_db_params.sqlite", "", __USE_SQLITE3__);
+  if (!intp(handle) || handle <= 0) {
+    return "connect: " + sprintf("%O", handle);
+  }
+
+  mixed result = db_exec(handle, "DROP TABLE IF EXISTS probe");
+  if (!intp(result)) {
+    return "drop: " + sprintf("%O", result);
+  }
+  result =
+      db_exec(handle, "CREATE TABLE probe (id INTEGER PRIMARY KEY, name TEXT, score REAL, data BLOB)");
+  if (!intp(result)) {
+    return "create: " + sprintf("%O", result);
+  }
+
+  /* A value that would rewrite the statement if it were pasted into the SQL
+   * text must stay one literal string. */
+  string attack = "' OR 1=1 --";
+  result = db_exec(handle, "INSERT INTO probe (name) VALUES (?)", ({ attack }));
+  if (!intp(result)) {
+    return "insert literal: " + sprintf("%O", result);
+  }
+  result = db_exec(handle, "SELECT id FROM probe WHERE name = ?", ({ attack }));
+  if (result != 1) {
+    return "literal matched " + sprintf("%O", result) + " rows";
+  }
+  result = db_exec(handle, "SELECT id FROM probe WHERE name = ?", ({ "other" }));
+  if (result != 0) {
+    return "a different value matched " + sprintf("%O", result) + " rows";
+  }
+
+  /* Every supported type round-trips. */
+  buffer blob = allocate_buffer(2);
+  write_buffer(blob, 0, "xy");
+  result = db_exec(handle, "INSERT INTO probe (id, name, score, data) VALUES (?, ?, ?, ?)",
+                   ({ 2, "bob", 1.5, blob }));
+  if (!intp(result)) {
+    return "insert typed: " + sprintf("%O", result);
+  }
+  result = db_exec(handle, "SELECT id, name, score, data FROM probe WHERE id = ?", ({ 2 }));
+  if (result != 1) {
+    return "typed select: " + sprintf("%O", result);
+  }
+  mixed *row = db_fetch(handle, 1);
+  if (!arrayp(row) || sizeof(row) != 4) {
+    return "typed row: " + sprintf("%O", row);
+  }
+  if (row[0] != 2 || row[1] != "bob" || row[2] != 1.5) {
+    return "typed values: " + sprintf("%O", row);
+  }
+  if (!bufferp(row[3]) || read_buffer(row[3], 0, 2) != "xy") {
+    return "typed blob: " + sprintf("%O", row[3]);
+  }
+
+  /* A placeholder without a value, a value without a placeholder and more than
+   * one statement are all refused instead of running with NULL. */
+  if (!stringp(db_exec(handle, "SELECT ?", ({ 1, 2 })))) {
+    return "surplus value did not fail";
+  }
+  if (!stringp(db_exec(handle, "SELECT ?, ?", ({ 1 })))) {
+    return "missing value did not fail";
+  }
+  if (!stringp(db_exec(handle, "SELECT 1", ({ 1 })))) {
+    return "unused value did not fail";
+  }
+  if (!stringp(db_exec(handle, "SELECT ?; SELECT ?", ({ 1, 2 })))) {
+    return "parameters over two statements did not fail";
+  }
+  if (!stringp(catch(db_exec(handle, "SELECT ?", ({ ({ 1 }) }))))) {
+    return "an array parameter was accepted";
+  }
+
+  /* An empty list is the same as no list at all. */
+  if (db_exec(handle, "SELECT 1", ({})) != 1) {
+    return "an empty parameter list changed the statement";
+  }
+
+  /* ROLLBACK discards, COMMIT keeps. */
+  if (!intp(db_exec(handle, "BEGIN"))) {
+    return "begin failed";
+  }
+  result = db_exec(handle, "INSERT INTO probe (id, name) VALUES (?, ?)", ({ 3, "rolled back" }));
+  if (!intp(result)) {
+    return "insert before rollback: " + sprintf("%O", result);
+  }
+  if (db_rollback(handle) != 1) {
+    return "rollback failed";
+  }
+  if (db_exec(handle, "SELECT id FROM probe WHERE id = ?", ({ 3 })) != 0) {
+    return "a rolled back row is visible";
+  }
+
+  if (!intp(db_exec(handle, "BEGIN"))) {
+    return "begin failed";
+  }
+  result = db_exec(handle, "INSERT INTO probe (id, name) VALUES (?, ?)", ({ 4, "committed" }));
+  if (!intp(result)) {
+    return "insert before commit: " + sprintf("%O", result);
+  }
+  if (db_commit(handle) != 1) {
+    return "commit failed";
+  }
+  if (db_exec(handle, "SELECT id FROM probe WHERE id = ?", ({ 4 })) != 1) {
+    return "a committed row is missing";
+  }
+  if (db_commit(handle) != 0) {
+    return "commit outside a transaction did not fail";
+  }
+  if (db_rollback(handle) != 0) {
+    return "rollback outside a transaction did not fail";
+  }
+
+  /* A contended writer waits rather than failing at once. */
+  if (db_exec(handle, "PRAGMA busy_timeout") != 1) {
+    return "busy_timeout pragma did not answer";
+  }
+  row = db_fetch(handle, 1);
+  if (!arrayp(row) || row[0] != 5000) {
+    return "busy_timeout: " + sprintf("%O", row);
+  }
+
+  db_exec(handle, "DROP TABLE probe");
+  db_close(handle);
+  return "";
+}
+
+/* The promise form of async_db_exec binds the same parameter list. The values
+ * are copied before the worker runs, so the statement never reads a live LPC
+ * value off the VM stack. */
+mixed start_params_promise() {
+  conn = db_connect("", "/audit_db_async_params.sqlite", "", __USE_SQLITE3__);
+  if (!intp(conn) || conn <= 0) {
+    return conn;
+  }
+  db_exec(conn, "DROP TABLE IF EXISTS async_probe");
+  db_exec(conn, "CREATE TABLE async_probe (name TEXT)");
+  db_exec(conn, "INSERT INTO async_probe (name) VALUES (?)", ({ "bob" }));
+  return async_db_exec(conn, "SELECT name FROM async_probe WHERE name = ?", ({ "bob" }));
+}
+
+mixed start_bad_params_promise() {
+  conn = db_connect("", "/audit_db_async_params.sqlite", "", __USE_SQLITE3__);
+  if (!intp(conn) || conn <= 0) {
+    return conn;
+  }
+  return async_db_exec(conn, "SELECT ?", ({ 1, 2 }));
+}

@@ -12,6 +12,8 @@ title: async / async_db_exec
 
     mixed async_db_exec( int handle, string sql_query, function callback );
     promise async_db_exec( int handle, string sql_query );
+    promise async_db_exec( int handle, string sql_query, mixed *params );
+    promise async_db_exec_promise( int handle, string sql_query, mixed *params );
 
 ### DESCRIPTION
 
@@ -52,6 +54,18 @@ title: async / async_db_exec
     callback receives) and rejects with the database error string. The callback
     form is unchanged and returns 0; `async_db_exec_promise()` remains the
     explicit spelling of the promise form.
+
+    A third argument that is an array is the parameter list of db_exec(3): the
+    values are copied before the request is handed to a worker thread, so the
+    statement never reads a live LPC value there.
+
+    ```c
+    mixed rows = await async_db_exec(handle, "INSERT INTO log (who, what) VALUES (?, ?)",
+                                     ({ "bob", "entered" }));
+    ```
+
+    The callback form takes no parameter list: its third argument is the
+    function pointer, and anything after it belongs to the callback.
 
 ### SEE ALSO
 

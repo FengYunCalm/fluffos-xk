@@ -14,13 +14,17 @@ title: db / db_rollback
 
 ### DESCRIPTION
 
-    For transactional databases this will rollback the last set of actions.
+    For transactional databases this will roll back the last set of actions
+    started by db_exec(3, "BEGIN"), so they never reach the database.
 
-    Returns 1 on success, 0 otherwise
+    Returns 1 on success, 0 otherwise. Rolling back without an open transaction
+    fails and returns 0.
 
-### NOTES
+### BACKENDS
 
-    Not yet implemented!
+    SQLite3 runs ROLLBACK on the connection. MySQL calls mysql_rollback().
+    Postgres runs ROLLBACK and reports whether the server accepted it. mSQL has
+    no transactions and always returns 0.
 
 ### SEE ALSO
 

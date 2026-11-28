@@ -113,6 +113,14 @@ void close_and_reopen(object_t* object) {
   vm_apply_return_clear();
 }
 
+void assert_empty_string_result(object_t* object, const char* method) {
+  auto* result = safe_apply(method, object, 0, ORIGIN_DRIVER);
+  ASSERT_NE(result, nullptr) << method << " did not return";
+  ASSERT_EQ(result->type, T_STRING) << method << " did not return a string";
+  EXPECT_EQ(std::string(result->u.string), std::string()) << method << " reported a failure";
+  vm_apply_return_clear();
+}
+
 void assert_stale_callback_result(object_t* object) {
   auto* result = safe_apply("callback_result", object, 0, ORIGIN_DRIVER);
   ASSERT_NE(result, nullptr);
@@ -491,6 +499,62 @@ TEST_F(DbIoTest, AuditConnectionGenerationRejectsStalePromiseRequest) {
 }
 
 #if defined(USE_SQLITE3)
+TEST_F(DbIoTest, ParameterizedExecKeepsValuesOutOfTheStatementText) {
+  auto* object = load_object_for_test("single/tests/efuns/audit_db_identity");
+  ASSERT_NE(object, nullptr);
+  ProbeGuard probe(object);
+  set_main_thread();
+  std::remove("audit_db_params.sqlite");
+
+  /* The LPC probe binds a quote-and-comment payload, round-trips every
+   * supported type, checks that a placeholder/value mismatch is refused rather
+   * than run with NULL, and drives BEGIN/COMMIT/ROLLBACK plus the busy timeout
+   * through the same connection. */
+  assert_empty_string_result(object, "db_params_and_transactions");
+}
+
+TEST_F(DbIoTest, AsyncExecBindsItsParametersBeforeTheWorkerRuns) {
+  auto* object = load_object_for_test("single/tests/efuns/audit_db_identity");
+  ASSERT_NE(object, nullptr);
+  ProbeGuard probe(object);
+  set_main_thread();
+  std::remove("audit_db_async_params.sqlite");
+
+  auto* result = safe_apply("start_params_promise", object, 0, ORIGIN_DRIVER);
+  ASSERT_NE(result, nullptr);
+  ASSERT_EQ(result->type, T_PROMISE);
+  auto* promise = result->u.prom;
+  promise->ref++;
+  vm_apply_return_clear();
+  complete_all_asyncio();
+  ASSERT_EQ(promise->state, PROMISE_FULFILLED);
+  EXPECT_EQ(promise->result.type, T_NUMBER);
+  EXPECT_EQ(promise->result.u.number, 1);
+  promise->handled = true;
+  free_promise(promise);
+}
+
+TEST_F(DbIoTest, AsyncExecRejectsAParameterCountMismatch) {
+  auto* object = load_object_for_test("single/tests/efuns/audit_db_identity");
+  ASSERT_NE(object, nullptr);
+  ProbeGuard probe(object);
+  set_main_thread();
+  std::remove("audit_db_async_params.sqlite");
+
+  auto* result = safe_apply("start_bad_params_promise", object, 0, ORIGIN_DRIVER);
+  ASSERT_NE(result, nullptr);
+  ASSERT_EQ(result->type, T_PROMISE);
+  auto* promise = result->u.prom;
+  promise->ref++;
+  vm_apply_return_clear();
+  complete_all_asyncio();
+  ASSERT_EQ(promise->state, PROMISE_REJECTED);
+  ASSERT_EQ(promise->result.type, T_STRING);
+  EXPECT_NE(std::string(promise->result.u.string).find("parameters"), std::string::npos);
+  promise->handled = true;
+  free_promise(promise);
+}
+
 TEST_F(DbIoTest, AuditBackendCleanupSqliteOpenFailureClosesAndNullsPartialHandle) {
   reset_db_api_probe();
   sqlite_open_mode.store(kSqliteInjectedFailure);

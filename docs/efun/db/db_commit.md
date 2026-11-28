@@ -14,13 +14,17 @@ title: db / db_commit
 
 ### DESCRIPTION
 
-    For transactional databases this will commit the last set of actions.
+    For transactional databases this will commit the last set of actions
+    started by db_exec(3, "BEGIN").
 
-    Returns 1 on success, 0 otherwise
+    Returns 1 on success, 0 otherwise. Committing without an open transaction
+    fails and returns 0.
 
-### NOTES
+### BACKENDS
 
-    Not yet implemented!
+    SQLite3 runs COMMIT on the connection. MySQL calls mysql_commit(). Postgres
+    runs COMMIT and reports whether the server accepted it. mSQL has no
+    transactions and always returns 0.
 
 ### SEE ALSO
 
