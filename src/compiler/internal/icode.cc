@@ -621,6 +621,11 @@ void i_generate_node(parse_node_t* expr) {
       if ((expr->v.number == F_GLOBAL) || (expr->v.number == F_GLOBAL_LVALUE) ||
           (expr->v.number == F_ASSIGN_GLOBAL) || (expr->v.number == F_VOID_ASSIGN_GLOBAL)) {
         INS_GLOBAL_INDEX(expr->l.number);
+      } else if (expr->v.number == F_MAP_MEMBER || expr->v.number == F_MAP_MEMBER_LVALUE ||
+                 expr->v.number == F_MAP_MEMBER_OPTIONAL) {
+        /* The operand is a program string index, like a global's variable
+         * slot number is two bytes wide. */
+        ins_short(static_cast<short>(expr->l.number));
       } else {
         ins_byte(expr->l.number);
       }

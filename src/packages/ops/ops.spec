@@ -50,6 +50,13 @@ operator local, local_lvalue;
 operator ref, ref_lvalue;
 operator global, global_lvalue;
 operator member, member_lvalue;
+
+/* Mapping member access. '.key' on a mapping reads the key; the lvalue form
+ * addresses the key's slot for a store. The optional forms short-circuit to 0
+ * instead of erroring when the value is not a mapping. */
+operator map_member, map_member_lvalue;
+operator map_member_optional;
+operator map_index_optional;
 operator index, index_lvalue;
 operator rindex, rindex_lvalue;
 operator nn_range, nn_range_lvalue, rn_range, rn_range_lvalue;
@@ -69,6 +76,9 @@ operator assign_local, assign_global, void_assign_global;
 
 operator add, subtract, multiply, divide, mod, and, or, xor, lsh, rsh;
 operator not, negate, compl;
+
+/* Coerces an interpolated template-literal value to a string. */
+operator template_coerce;
 
 operator function_constructor;
 operator simul_efun;

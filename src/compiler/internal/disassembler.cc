@@ -527,6 +527,23 @@ static void disassemble(FILE* f, char* code, int start, int end, program_t* prog
         buff = fmt::sprintf("LV%d", EXTRACT_UCHAR(pc));
         pc++;
         break;
+      case F_MAP_MEMBER:
+      case F_MAP_MEMBER_LVALUE:
+      case F_MAP_MEMBER_OPTIONAL: {
+        short sindex;
+        COPY_SHORT(&sindex, pc);
+        if (sindex < NUM_STRS) {
+          buff = fmt::sprintf(".%s", disassem_string(STRS[sindex]));
+        } else {
+          buff = fmt::sprintf("<out of range %d>", sindex);
+        }
+        pc += 2;
+        break;
+      }
+      case F_MAP_INDEX_OPTIONAL:
+      case F_TEMPLATE_COERCE:
+        /* no operand */
+        break;
       case F_LOCAL_OP:
       case F_INDEX_LOCAL_OP: {
         int op = EXTRACT_UCHAR(pc);

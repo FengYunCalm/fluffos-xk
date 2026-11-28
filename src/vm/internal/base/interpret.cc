@@ -4003,6 +4003,143 @@ void eval_instruction(char* p) {
           apply_incdec(lvslot.target(), 1, false, true);
         }
         break;
+      case F_MAP_MEMBER: {
+        /* Mapping member access: `m.key`. The key is a program string. */
+        unsigned short offset = 0;
+        LOAD2(offset, pc);
+        if (offset >= current_prog->num_strings) {
+          error("Invalid Program: string %d out of range in F_MAP_MEMBER!\n", offset);
+        }
+        if (sp->type != T_MAPPING) {
+          error("Tried to take a member of something that isn't a mapping.\n");
+        }
+        mapping_t* map = sp->u.map;
+        svalue_t* value = find_string_in_mapping(map, current_prog->strings[offset]);
+        if (value->type == T_OBJECT && (value->u.ob->flags & O_DESTRUCTED)) {
+          assign_svalue(value, &const0u);
+        }
+        assign_svalue_no_free(sp, value);
+        free_mapping(map);
+        break;
+      }
+      case F_MAP_MEMBER_OPTIONAL: {
+        /* `m?.key`: not a mapping short-circuits to 0 instead of erroring. */
+        unsigned short offset = 0;
+        LOAD2(offset, pc);
+        if (offset >= current_prog->num_strings) {
+          error("Invalid Program: string %d out of range in F_MAP_MEMBER_OPTIONAL!\n", offset);
+        }
+        if (sp->type != T_MAPPING) {
+          free_svalue(sp, "F_MAP_MEMBER_OPTIONAL");
+          sp->type = T_NUMBER;
+          sp->subtype = 0;
+          sp->u.number = 0;
+          break;
+        }
+        mapping_t* map = sp->u.map;
+        svalue_t* value = find_string_in_mapping(map, current_prog->strings[offset]);
+        if (value->type == T_OBJECT && (value->u.ob->flags & O_DESTRUCTED)) {
+          assign_svalue(value, &const0u);
+        }
+        assign_svalue_no_free(sp, value);
+        free_mapping(map);
+        break;
+      }
+      case F_MAP_MEMBER_LVALUE: {
+        unsigned short offset = 0;
+        LOAD2(offset, pc);
+        if (offset >= current_prog->num_strings) {
+          error("Invalid Program: string %d out of range in F_MAP_MEMBER_LVALUE!\n", offset);
+        }
+        if (sp->type != T_MAPPING) {
+          error("Tried to take a member of something that isn't a mapping.\n");
+        }
+        mapping_t* map = sp->u.map;
+        svalue_t key;
+        key.type = T_STRING;
+        key.subtype = STRING_SHARED;
+        key.u.string = current_prog->strings[offset];
+        svalue_t* slot = find_for_insert(map, &key, 0);
+        if (slot == nullptr) {
+          mapping_too_large();
+        }
+        /* The mapping lives in this stack slot, so its reference moves to the
+         * lvalue: park it rather than dropping it, or a temporary container
+         * (f().key = v) would be freed under the store. */
+        sp->type = T_LVALUE;
+        sp->subtype = 0;
+        sp->u.lvalue = slot;
+#ifdef REF_RESERVED_WORD
+        lv_owner_type = T_MAPPING;
+        lv_owner = reinterpret_cast<refed_t*>(map);
+#endif
+        if (map->ref == 1) {
+          park_lvalue_owner(T_MAPPING, reinterpret_cast<refed_t*>(map));
+        } else {
+          map->ref--;
+        }
+        break;
+      }
+      case F_MAP_INDEX_OPTIONAL: {
+        /* `m?.[k]`: stack is [key][mapping]. Not a mapping short-circuits. */
+        if (sp->type != T_MAPPING) {
+          free_svalue(sp, "F_MAP_INDEX_OPTIONAL");
+          free_svalue(sp - 1, "F_MAP_INDEX_OPTIONAL");
+          sp--;
+          sp->type = T_NUMBER;
+          sp->subtype = 0;
+          sp->u.number = 0;
+          break;
+        }
+        mapping_t* map = sp->u.map;
+        svalue_t* value = find_in_mapping(map, *(sp - 1));
+        if (value->type == T_OBJECT && (value->u.ob->flags & O_DESTRUCTED)) {
+          assign_svalue(value, &const0u);
+        }
+        assign_svalue(--sp, value);
+        free_mapping(map);
+        break;
+      }
+      case F_TEMPLATE_COERCE: {
+        /* Coerce an interpolated template value to a string: strings pass
+         * through, numbers print in decimal, floats with %g (no trailing
+         * zeros), everything else uses the %O literal representation. */
+        switch (sp->type) {
+          case T_STRING:
+            break;
+          case T_NUMBER: {
+            char buff[100];
+            sprintf(buff, "%" LPC_INT_FMTSTR_P, sp->u.number);
+            sp->type = T_STRING;
+            sp->subtype = STRING_MALLOC;
+            sp->u.string = string_copy(buff, "F_TEMPLATE_COERCE");
+            break;
+          }
+          case T_REAL: {
+            char buff[400];
+            sprintf(buff, "%g", static_cast<double>(sp->u.real));
+            sp->type = T_STRING;
+            sp->subtype = STRING_MALLOC;
+            sp->u.string = string_copy(buff, "F_TEMPLATE_COERCE");
+            break;
+          }
+          default: {
+            outbuffer_t outbuf;
+            outbuf_zero(&outbuf);
+            svalue_to_string(sp, &outbuf, 0, 0, 1);
+            outbuf_fix(&outbuf);
+            free_svalue(sp, "F_TEMPLATE_COERCE");
+            sp->type = T_STRING;
+            sp->subtype = STRING_MALLOC;
+            sp->u.string = string_copy(outbuf.buffer ? outbuf.buffer : "", "F_TEMPLATE_COERCE");
+            if (outbuf.buffer) {
+              FREE(outbuf.buffer);
+            }
+            break;
+          }
+        }
+        break;
+      }
       case F_MEMBER: {
         array_t* arr;
 

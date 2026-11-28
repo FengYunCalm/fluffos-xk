@@ -376,6 +376,20 @@ export function tokenize(src) {
     }
     if (c === ':' && src[i + 1] === ')') { push('functional', ':)'); i += 2; continue; }
 
+    // Optional chaining: "?." is a token only when no digit follows (a
+    // ternary before a float literal stays '?' plus a number), and ".?[" only
+    // when the bracket follows. The driver's lexer draws the same lines.
+    if (c === '?' && src[i + 1] === '.' && !isDigit(src[i + 2] ?? '')) {
+      push('operator', '?.');
+      i += 2;
+      continue;
+    }
+    if (c === '.' && src[i + 1] === '?' && src[i + 2] === '[') {
+      push('operator', '.?');
+      i += 2;
+      continue;
+    }
+
     // operators, longest-match from the grammar contract
     let matched = false;
     for (const op of OPERATORS) {

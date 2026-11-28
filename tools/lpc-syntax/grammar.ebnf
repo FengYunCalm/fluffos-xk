@@ -351,6 +351,9 @@ expr4 = functionCall
         | "$", "(", commaExpr, ")"
         | expr4, LArrow, identifier
         | expr4, LDot, identifier
+        | expr4, LOptionalDot, identifier
+        | expr4, LOptionalDot, "[", commaExpr, "]"
+        | expr4, LDotOptional, "[", commaExpr, "]"
         | expr4, "[", commaExpr, LRange, commaExpr, "]"
         | expr4, "[", "<", commaExpr, LRange, commaExpr, "]"
         | expr4, "[", "<", commaExpr, LRange, "<", commaExpr, "]"

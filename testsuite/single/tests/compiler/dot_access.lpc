@@ -1,0 +1,55 @@
+// Mapping member access with '.' and '->' reads and writes a key; optional
+// chaining (?., ?.[], .?[]) short-circuits to 0 instead of erroring when the
+// value is not a mapping. Class member access keeps its own opcode.
+
+class Point {
+  int x;
+  int y;
+}
+
+void do_tests() {
+  mapping m = ([ "name": "bob", "hp": 10 ]);
+
+  // Reads.
+  ASSERT_EQ("bob", m.name);
+  ASSERT_EQ(10, m.hp);
+  ASSERT_EQ(10, m->hp);
+  // A missing key reads as the undefined value, like m["missing"] does.
+  ASSERT_EQ(1, undefinedp(m.missing));
+  ASSERT_EQ(1, undefinedp(m["missing"]));
+
+  // Writes, including a key that does not exist yet.
+  m.hp = 5;
+  ASSERT_EQ(5, m["hp"]);
+  m.hp += 2;
+  ASSERT_EQ(7, m["hp"]);
+  m.hp++;
+  ASSERT_EQ(8, m["hp"]);
+  m.fresh = "yes";
+  ASSERT_EQ("yes", m["fresh"]);
+
+  // A key with a shared string, and one store through a mapping element.
+  mapping nested = ([ "inner": ([ "deep": 1 ]) ]);
+  nested.inner.deep = 2;
+  ASSERT_EQ(2, nested["inner"]["deep"]);
+
+  // Mixed values resolve at run time: a class member when a class in scope has
+  // it, a mapping key otherwise.
+  mixed box;
+  box = ([ "name": "sam" ]);
+  ASSERT_EQ("sam", box.name);
+  class Point p = new(class Point);
+  p.x = 3;
+  box = p;
+  ASSERT_EQ(3, box.x);
+
+  // Optional chaining: a mapping behaves like plain access, anything else is 0.
+  ASSERT_EQ("bob", m?.name);
+  ASSERT_EQ(0, ({ 1, 2 })?.name);
+  ASSERT_EQ(0, "text"?.length);
+  ASSERT_EQ("bob", m?.name);
+  ASSERT_EQ(8, m?.["hp"]);
+  ASSERT_EQ(8, m.?["hp"]);
+  ASSERT_EQ(0, ({ 1, 2 })?.[0]);
+  ASSERT_EQ(0, "text".?[0]);
+}

@@ -2396,6 +2396,12 @@ int yylex() {
           }
           return L_QUESTION_QUESTION;
         }
+        /* ?.name is optional chaining. A ternary followed by a float literal
+         * (.5) stays a '?' plus a number. */
+        if (*outp == '.' && !isdigit(static_cast<unsigned char>(*(outp + 1)))) {
+          outp++;
+          return L_OPTIONAL_DOT;
+        }
         return c;
 #else
       /*
@@ -2453,6 +2459,11 @@ int yylex() {
         outp--;
         return ':';
       case '.':
+        /* .?[ is the mapping optional index; a bare '.?' is nothing else. */
+        if (*outp == '?' && *(outp + 1) == '[') {
+          outp++;
+          return L_DOT_OPTIONAL;
+        }
         if (*outp++ == '.') {
           if (*outp++ == '.') {
             return L_DOT_DOT_DOT;

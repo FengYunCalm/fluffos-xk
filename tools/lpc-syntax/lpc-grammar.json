@@ -71,6 +71,7 @@
     "-=",
     "->",
     "..",
+    ".?",
     "/=",
     ":)",
     "::",
@@ -79,6 +80,7 @@
     "==",
     ">=",
     ">>",
+    "?.",
     "??",
     "^=",
     "|=",
@@ -374,6 +376,18 @@
       "category": "operator",
       "spellings": [
         "::"
+      ]
+    },
+    "L_OPTIONAL_DOT": {
+      "category": "operator",
+      "spellings": [
+        "?."
+      ]
+    },
+    "L_DOT_OPTIONAL": {
+      "category": "operator",
+      "spellings": [
+        ".?"
       ]
     },
     "L_ARRAY_OPEN": {
@@ -1866,6 +1880,34 @@
         "expr4",
         "L_DOT",
         "identifier"
+      ]
+    },
+    {
+      "lhs": "expr4",
+      "rhs": [
+        "expr4",
+        "L_OPTIONAL_DOT",
+        "identifier"
+      ]
+    },
+    {
+      "lhs": "expr4",
+      "rhs": [
+        "expr4",
+        "L_OPTIONAL_DOT",
+        "'['",
+        "comma_expr",
+        "']'"
+      ]
+    },
+    {
+      "lhs": "expr4",
+      "rhs": [
+        "expr4",
+        "L_DOT_OPTIONAL",
+        "'['",
+        "comma_expr",
+        "']'"
       ]
     },
     {

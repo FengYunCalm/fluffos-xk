@@ -245,9 +245,12 @@ check('unsupported backtick syntax is not accepted as a token',
       kinds('`v`').some((k) => k === 'unknown:`'));
 check('functional open/close', kinds('(: foo :)').join(',') ===
       'functional:(:,identifier:foo,functional::)');
-check('local lexer does not expose upstream optional-chaining operators',
-      !grammar.operators.includes('?.') && !grammar.operators.includes('.?') &&
-      kinds('m?.k').some((k) => k === 'punctuation:?'));
+check('optional chaining operators',
+      grammar.operators.includes('?.') && grammar.operators.includes('.?') &&
+      kinds('m?.k').join(',').includes('operator:?.') &&
+      kinds('m.?[k]').join(',').includes('operator:.?') &&
+      // A ternary before a float literal keeps its own tokens.
+      kinds('a ? .5 : 1').join(',').includes('punctuation:?'));
 check('text block single', kinds('@END\nline one\nEND\n')[0].startsWith('textblock:@END'));
 check('text block array', kinds('@@T\nx\nT\n')[0].startsWith('textblock:@@T'));
 check('range vs ellipsis vs dot',

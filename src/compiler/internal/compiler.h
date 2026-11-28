@@ -266,6 +266,7 @@ void prepare_cases(parse_node_t*, int);
 parse_node_t* check_refs(int, parse_node_t*, parse_node_t*);
 
 int lookup_any_class_member(char*, lpc_type_t*);
+int lookup_any_class_member_soft(char*, lpc_type_t*);
 int lookup_class_member(int, char*, lpc_type_t*);
 parse_node_t* reorder_class_values(int, parse_node_t*);
 

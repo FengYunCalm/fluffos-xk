@@ -164,6 +164,44 @@ However, the latter form (a[key] = value) is much more efficient since
 the former (in the present implementation) involves the creation of a new
 mapping while the latter does not.
 
+
+## Member access
+
+A key whose name is a valid identifier can be read and written with `.` or `->`
+instead of `[ ]`. A key that does not exist yet is created by the store:
+
+```c
+mapping npc = ([ "name": "bob", "hp": 10 ]);
+
+write(npc.name);        // "bob"
+npc.hp -= 3;            // reads and writes the "hp" key
+npc.guild = "mages";    // creates the key
+```
+
+Class members use the same spelling, so the compiler picks the class member
+when the value's type is a class and a mapping key otherwise. On a `mixed`
+value with no matching class member in scope, the access is a mapping key read,
+and a value that is not a mapping reports that at run time.
+
+## Optional chaining
+
+`?.`, `?.[ ]` and `.?[ ]` read a key but yield 0 instead of an error when the
+value is not a mapping. They always mean a mapping key: there is no class-member
+or object fallback.
+
+```c
+mixed cfg = 0;
+
+cfg?.name            // 0, no error
+cfg?.["name"]        // 0, no error
+cfg.?["name"]        // same thing, for chains that end in an index
+
+if (npc?.stats?.["hp"] > 0) { ... }   // safe on a partly-missing tree
+```
+
+Optional chaining is a read-only form: it short-circuits to 0, so it cannot be
+an assignment destination, and `m?.key = 1` is a compile error.
+
 The subtraction operator is not defined for mappings (use map_delete()).
 
 The sizeof() efun may be used to determine how many (key, value) pairs

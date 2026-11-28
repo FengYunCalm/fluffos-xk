@@ -85,6 +85,9 @@ static const char *missing_efun_package(const char *name) {
 %token L_BREAK L_CONTINUE
 %token L_RETURN
 %token L_ARROW L_DOT L_INHERIT L_COLON_COLON
+
+/* Optional chaining, mapping-only: expr?.name, expr?.[idx], expr.?[idx] */
+%token L_OPTIONAL_DOT L_DOT_OPTIONAL
 %token L_ARRAY_OPEN L_MAPPING_OPEN L_FUNCTION_OPEN L_NEW_FUNCTION_OPEN
 
 %token L_SSCANF L_CATCH L_ACATCH
@@ -2422,6 +2425,10 @@ lvalue:
         case NODE_BINARY_OP:
           if ($$->v.number >= F_LOCAL && $$->v.number <= F_MEMBER)
             $$->v.number++; /* make it an lvalue */
+          else if ($$->v.number == F_MAP_MEMBER)
+            /* map_member/map_member_lvalue sit outside the [F_LOCAL, F_MEMBER]
+             * run, but pair up the same way: the lvalue form is the next one. */
+            $$->v.number++;
           else if ($$->v.number >= F_INDEX
               && $$->v.number <= F_RE_RANGE) {
             parse_node_t *node = $$;
@@ -2661,8 +2668,12 @@ expr4:
         } else {
           CREATE_ERROR($$);
         }
+      } else if ($1->type == TYPE_MAPPING) {
+        CREATE_UNARY_OP_1($$, F_MAP_MEMBER, TYPE_ANY, $1, 0);
+        $$->l.number = store_prog_string($3);
+        $$->type = TYPE_ANY;
       } else if (!IS_CLASS($1->type)) {
-        yyerror("Left argument of -> is not a class");
+        yyerror("Left argument of -> is not a class or mapping");
         CREATE_ERROR($$);
       } else {
         CREATE_UNARY_OP_1($$, F_MEMBER, 0, $1, 0);
@@ -2679,14 +2690,22 @@ expr4:
         int cmi;
         lpc_type_t tp;
 
-        if ((cmi = lookup_any_class_member($3, &tp)) != -1) {
+        if ((cmi = lookup_any_class_member_soft($3, &tp)) != -1) {
           CREATE_UNARY_OP_1($$, F_MEMBER, tp, $1, 0);
           $$->l.number = cmi;
         } else {
-          CREATE_ERROR($$);
+          /* A mixed value with no matching class member is read as a mapping
+           * key; at run time a non-mapping reports that itself. */
+          CREATE_UNARY_OP_1($$, F_MAP_MEMBER, TYPE_ANY, $1, 0);
+          $$->l.number = store_prog_string($3);
+          $$->type = TYPE_ANY;
         }
+      } else if ($1->type == TYPE_MAPPING) {
+        CREATE_UNARY_OP_1($$, F_MAP_MEMBER, TYPE_ANY, $1, 0);
+        $$->l.number = store_prog_string($3);
+        $$->type = TYPE_ANY;
       } else if (!IS_CLASS($1->type)) {
-        yyerror("Left argument of . is not a class");
+        yyerror("Left argument of . is not a class or mapping");
         CREATE_ERROR($$);
       } else {
         CREATE_UNARY_OP_1($$, F_MEMBER, 0, $1, 0);
@@ -2696,6 +2715,25 @@ expr4:
       }
 
       scratch_free($3);
+    }
+  | expr4 L_OPTIONAL_DOT identifier
+    {
+      /* Mapping-only, and short-circuits to 0 instead of erroring when the
+       * value is not a mapping at run time. */
+      CREATE_UNARY_OP_1($$, F_MAP_MEMBER_OPTIONAL, TYPE_ANY, $1, 0);
+      $$->l.number = store_prog_string($3);
+      $$->type = TYPE_ANY;
+      scratch_free($3);
+    }
+  | expr4 L_OPTIONAL_DOT '[' comma_expr ']'
+    {
+      CREATE_BINARY_OP($$, F_MAP_INDEX_OPTIONAL, TYPE_ANY, $4, $1);
+      $$->type = TYPE_ANY;
+    }
+  | expr4 L_DOT_OPTIONAL '[' comma_expr ']'
+    {
+      CREATE_BINARY_OP($$, F_MAP_INDEX_OPTIONAL, TYPE_ANY, $4, $1);
+      $$->type = TYPE_ANY;
     }
   | expr4 '[' comma_expr L_RANGE comma_expr ']'
     {

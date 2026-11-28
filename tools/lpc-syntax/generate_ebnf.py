@@ -240,6 +240,12 @@ TOKEN_SPEC = {
     "L_ARROW": ("operator", ["->"]), "L_COLON_COLON": ("operator", ["::"]),
     "L_RANGE": ("operator", [".."]), "L_DOT_DOT_DOT": ("operator", ["..."]),
     "L_DOT": ("operator", ["."]),
+    # Mapping member access and optional chaining (see mappings.md).
+    "L_OPTIONAL_DOT": ("operator", ["?."]),
+    "L_DOT_OPTIONAL": ("operator", [".?"]),
+    # Template literal fragments; the lexer returns these with payloads.
+    "L_TEMPLATE_HEAD": ("string", None), "L_TEMPLATE_MIDDLE": ("string", None),
+    "L_TEMPLATE_TAIL": ("string", None),
     "L_FUNCTION_OPEN": ("operator", ["(:"]),
     "L_ARRAY_OPEN": ("operator", None), "L_MAPPING_OPEN": ("operator", None),
     "L_NEW_FUNCTION_OPEN": ("operator", None),
